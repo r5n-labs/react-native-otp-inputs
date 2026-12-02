@@ -1,0 +1,4 @@
+# Hoisted layout: React Native tooling (Jest preset transformIgnorePatterns, Metro, bob) and the
+# single shared React copy across packages assume a flat node_modules.
+[install]
+linker = "hoisted"

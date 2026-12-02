@@ -1,124 +1,51 @@
 {
-  "name": "react-native-otp-inputs",
-  "version": "7.4.0",
-  "description": "One-time password inputs built in pure JS for React-Native",
-  "main": "lib/commonjs/index.js",
-  "module": "lib/module/index.js",
-  "types": "lib/typescript/index.d.ts",
-  "react-native": "src/index.tsx",
-  "files": [
-    "src",
-    "lib"
+  "name": "otp-inputs",
+  "private": true,
+  "description": "Monorepo for react-native-otp-inputs and the framework-agnostic @r5n/otp-* packages.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/r5n-labs/react-native-otp-inputs.git"
+  },
+  "packageManager": "bun@1.4.5",
+  "engines": {
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
+  },
+  "workspaces": [
+    "packages/*"
   ],
   "scripts": {
-    "bootstrap": "yarn example && yarn && husky install",
-    "example": "yarn --cwd Example",
-    "lint": "eslint --ext .js,.ts,.tsx .",
-    "prepare": "bob build",
-    "release": "release-it --ci",
-    "test": "jest --coverage --runInBand --detectOpenHandles",
-    "test:unit": "jest -u",
-    "test:watch": "jest --watch",
-    "typescript": "tsc --noEmit"
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "format": "biome format --write .",
+    "typecheck": "bun run --workspaces typecheck",
+    "test": "bun run --workspaces test",
+    "test:coverage": "bun run --workspaces test:coverage",
+    "build": "bun run --workspaces build",
+    "check:packages": "bun run --workspaces check:package",
+    "check:tarballs": "bun scripts/check-tarballs.ts",
+    "typecheck:scripts": "tsc -p scripts/tsconfig.json",
+    "size": "size-limit",
+    "changeset": "changeset",
+    "verify": "bun run lint && bun run build && bun run typecheck && bun run typecheck:scripts && bun run test:coverage && bun run check:packages && bun run check:tarballs && bun run size"
   },
-  "repository": "https://github.com/dsznajder/react-native-otp-inputs",
-  "author": " Damian Sznajder <damsznajder@gmail.com>, Michal Kantor <kantorm96@gmail.com>",
-  "license": "MIT",
-  "keywords": [
-    "otp",
-    "react-native",
-    "one-time-password",
-    "one-time-code",
-    "inputs"
-  ],
   "devDependencies": {
-    "@babel/core": "7.18.6",
-    "@babel/preset-typescript": "7.18.6",
-    "@commitlint/config-conventional": "17.0.3",
-    "@react-native-clipboard/clipboard": "1.10.0",
-    "@react-native-community/bob": "0.17.1",
-    "@release-it/conventional-changelog": "5.0.0",
-    "@types/jest": "28.1.3",
-    "@types/react": "18.0.14",
-    "@types/react-native": "0.69.1",
-    "commitlint": "17.0.3",
-    "eslint": "8.18.0",
-    "eslint-config-satya164": "3.1.11",
-    "eslint-plugin-simple-import-sort": "7.0.0",
-    "husky": "8.0.1",
-    "jest": "28.1.2",
-    "metro-react-native-babel-preset": "0.71.2",
-    "prettier": "2.7.1",
-    "react": "~17.0.2",
-    "react-native": "0.69.1",
-    "react-native-builder-bob": "0.18.3",
-    "react-test-renderer": "~17.0.2",
-    "release-it": "15.1.1",
-    "typescript": "4.7.4"
+    "@arethetypeswrong/cli": "^0.18.5",
+    "@biomejs/biome": "2.6.9",
+    "@changesets/changelog-github": "^2.0.0",
+    "@changesets/cli": "^3.1.0",
+    "@size-limit/preset-small-lib": "^14.3.0",
+    "@types/node": "^26.6.11",
+    "@vitest/coverage-v8": "^5.1.2",
+    "happy-dom": "^21.0.4",
+    "lefthook": "^2.2.4",
+    "publint": "^0.3.25",
+    "size-limit": "^14.3.0",
+    "tsdown": "^0.23.8",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   },
-  "peerDependencies": {
-    "@react-native-clipboard/clipboard": "*",
-    "react": "*",
-    "react-native": "*"
-  },
-  "jest": {
-    "preset": "react-native"
-  },
-  "commitlint": {
-    "extends": [
-      "@commitlint/config-conventional"
-    ]
-  },
-  "prettier": {
-    "bracketSpacing": true,
-    "bracketSameLine": false,
-    "printWidth": 100,
-    "semi": true,
-    "singleQuote": true,
-    "tabWidth": 2,
-    "trailingComma": "all",
-    "useTabs": false
-  },
-  "husky": {
-    "hooks": {
-      "pre-commit": "yarn lint && yarn typescript",
-      "commit-msg": "commitlint -E HUSKY_GIT_PARAMS"
-    }
-  },
-  "release-it": {
-    "git": {
-      "requireUpstream": true,
-      "tag": true,
-      "tagName": "react-native-otp-inputs@${version}",
-      "commit": true,
-      "commitMessage": "chore(:bookmark:): react-native-otp-inputs ${version}"
-    },
-    "github": {
-      "release": true,
-      "releaseName": "react-native-otp-inputs@${version}",
-      "draft": false
-    },
-    "npm": {
-      "publish": false
-    },
-    "plugins": {
-      "@release-it/conventional-changelog": {
-        "preset": "angular"
-      }
-    }
-  },
-  "react-native-builder-bob": {
-    "source": "src",
-    "output": "lib",
-    "targets": [
-      "commonjs",
-      "module",
-      [
-        "typescript",
-        {
-          "project": "tsconfig.build.json"
-        }
-      ]
-    ]
-  }
+  "trustedDependencies": [
+    "lefthook"
+  ]
 }

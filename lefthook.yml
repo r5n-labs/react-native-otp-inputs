@@ -1,0 +1,6 @@
+# Git hooks (https://lefthook.dev). `bun install` installs them through the lefthook package.
+# Reinstall manually with `bunx lefthook install`.
+pre-commit:
+  jobs:
+    - name: biome
+      run: bunx biome check --staged --no-errors-on-unmatched --files-ignore-unknown=true

@@ -7,6 +7,7 @@ export type ScriptErrorTag =
   | 'CommandFailed'
   | 'WorkspaceInvalid'
   | 'TarballRejected'
+  | 'TemplateInvalid'
   | 'RegistryUnavailable'
   | 'GuardRejected'
   | 'ReleaseFailed';
@@ -45,6 +46,12 @@ const isGitHubActions = (): boolean => process.env.GITHUB_ACTIONS === 'true';
 export const reportError = (title: string, message: string): void => {
   const escaped = message.replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A');
   console.error(isGitHubActions() ? `::error title=${title}::${escaped}` : `error: ${message}`);
+};
+
+/** Prints a warning as a GitHub annotation in Actions, as plain text elsewhere. */
+export const reportWarning = (title: string, message: string): void => {
+  const escaped = message.replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A');
+  console.warn(isGitHubActions() ? `::warning title=${title}::${escaped}` : `warning: ${message}`);
 };
 
 /** Runs a script entry point, turning failures into a readable message and exit code 1. */

@@ -20,8 +20,9 @@ permissions: {}
 jobs:
   select-mode:
     name: Select mode
-    # Never on forks, and only for the release branch.
-    if: github.repository == 'r5n-labs/react-native-otp-inputs' && github.ref == 'refs/heads/master'
+    # Never on forks (another owner), and only for the release branch. The repository name is not
+    # part of the condition, so renaming the repository does not need a change here.
+    if: github.repository_owner == 'r5n-labs' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

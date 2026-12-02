@@ -8,7 +8,7 @@ export interface CommandResult {
 }
 
 export interface RunOptions {
-  /** Describes the step for error messages, for example `pack @r5n/otp-core`. */
+  /** Describes the step for error messages, for example `pack @acme/widgets`. */
   readonly operation: string;
   readonly cwd?: string;
   readonly env?: NodeJS.ProcessEnv;

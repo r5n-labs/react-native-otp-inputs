@@ -1,7 +1,9 @@
 /**
  * Packs every public workspace package with `bun pm pack` (exactly as the release does) and checks
- * each tarball: only allow-listed files, README and LICENSE present, every `exports`/`main`/
- * `types`/`bin` target present, and no `workspace:`/`file:`-style ranges in the packed manifest.
+ * each tarball against rules derived from its own manifest and `r5n.kind` (see `lib/tarball.ts`):
+ * only files its `files` field lists, README and LICENSE present, every `exports`/`main`/`types`/
+ * `bin` target present, kind rules (no sources in `headless` and `react` packages), and no
+ * `workspace:`/`file:`-style ranges in the packed manifest.
  *
  * Usage: bun scripts/check-tarballs.ts [--keep] [package name or directory ...]
  * Build the packages first (`bun run build`).
@@ -9,32 +11,30 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { parseArgs } from 'node:util';
+import { parseCli } from './lib/cli.ts';
 import { isScriptError, runMain, scriptError } from './lib/errors.ts';
-import { formatBytes, inspectTarball, packPackage, type TarballReport } from './lib/tarball.ts';
 import {
-  listWorkspacePackages,
-  publicPackages,
-  selectPackages,
-  type WorkspacePackage,
-} from './lib/workspace.ts';
+  formatBytes,
+  inspectTarball,
+  packPackage,
+  type TarballContext,
+  type TarballReport,
+  workspaceTarballContext,
+} from './lib/tarball.ts';
+import { type PublicPackage, publicPackages, selectPackages } from './lib/workspace.ts';
 
 type Outcome =
-  | { readonly kind: 'checked'; readonly pkg: WorkspacePackage; readonly report: TarballReport }
-  | { readonly kind: 'error'; readonly pkg: WorkspacePackage; readonly message: string };
+  | { readonly kind: 'checked'; readonly pkg: PublicPackage; readonly report: TarballReport }
+  | { readonly kind: 'error'; readonly pkg: PublicPackage; readonly message: string };
 
 const USAGE = 'Usage: bun scripts/check-tarballs.ts [--keep] [package name or directory ...]';
 
-const check = (
-  pkg: WorkspacePackage,
-  destination: string,
-  versions: ReadonlyMap<string, string>,
-): Outcome => {
+const check = (pkg: PublicPackage, destination: string, context: TarballContext): Outcome => {
   try {
     return {
       kind: 'checked',
       pkg,
-      report: inspectTarball(packPackage(pkg, destination), pkg, versions),
+      report: inspectTarball(packPackage(pkg, destination), pkg, context),
     };
   } catch (error) {
     if (!isScriptError(error)) {
@@ -74,22 +74,25 @@ const print = (outcome: Outcome): void => {
 };
 
 runMain('Tarball check', async () => {
-  const { values, positionals } = parseArgs({
-    options: {
-      keep: { type: 'boolean', default: false },
-      help: { type: 'boolean', default: false },
+  const { values, positionals } = parseCli(
+    {
+      options: {
+        keep: { type: 'boolean', default: false },
+        help: { type: 'boolean', default: false },
+      },
+      allowPositionals: true,
     },
-    allowPositionals: true,
-  });
+    USAGE,
+  );
   if (values.help) {
     console.log(USAGE);
     return;
   }
   const packages = selectPackages(publicPackages(), positionals);
-  const versions = new Map(listWorkspacePackages().map((pkg) => [pkg.name, pkg.version]));
-  const destination = mkdtempSync(join(tmpdir(), 'otp-tarballs-'));
+  const context = workspaceTarballContext();
+  const destination = mkdtempSync(join(tmpdir(), 'r5n-tarballs-'));
   try {
-    const outcomes = packages.map((pkg) => check(pkg, destination, versions));
+    const outcomes = packages.map((pkg) => check(pkg, destination, context));
     outcomes.forEach(print);
     const failed = outcomes.filter(isFailure).map((outcome) => outcome.pkg.name);
     if (failed.length > 0) {

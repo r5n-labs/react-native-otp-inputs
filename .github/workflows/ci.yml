@@ -8,7 +8,7 @@ on:
   # (pushed with GITHUB_TOKEN) do not trigger workflows themselves.
   workflow_dispatch:
   # Weekly, so a new React Native or React release that breaks the `latest` compatibility jobs
-  # turns master red even when nobody opens a pull request (see the compatibility job).
+  # turns master red even when nobody opens a pull request (see the compatibility jobs).
   schedule:
     - cron: "17 5 * * 1"
 
@@ -42,8 +42,11 @@ jobs:
       - name: Typecheck
         run: bun run typecheck
 
-      - name: Typecheck release scripts
+      - name: Typecheck repository scripts
         run: bun run typecheck:scripts
+
+      - name: Test repository scripts
+        run: bun run test:scripts
 
       - name: Test with coverage
         run: bun run test:coverage
@@ -82,38 +85,59 @@ jobs:
       - name: Size budgets
         run: bun run size
 
-  # Runs each adapter's own test suite in an isolated install against both ends of its supported
-  # peer range, with @r5n/otp-core installed from a packed tarball. See .github/RELEASING.md for
-  # what each target pins and what it does not prove.
-  #   React Native: Jest with the React Native preset, whose native layer is mocked. It proves the
-  #     JavaScript works with those React Native and React versions, not native builds or devices.
-  #     floor: react-native 0.76.9 and react 18.3.1 today. Tests that need React 19.2 (<Activity>)
-  #     or a newer Jest mock are skipped there.
+  # Reads the package manifests and prints the compatibility matrices (scripts/ci-matrix.ts), so a
+  # new package of a known kind (`r5n.kind` in its package.json) needs no change to this file.
+  plan:
+    name: Plan compatibility jobs
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      floor: ${{ steps.matrix.outputs.floor }}
+      latest: ${{ steps.matrix.outputs.latest }}
+      has-floor: ${{ steps.matrix.outputs.has-floor }}
+      has-latest: ${{ steps.matrix.outputs.has-latest }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up toolchain
+        uses: ./.github/actions/setup
+        with:
+          install: "false"
+
+      - name: Derive the matrices from the package manifests
+        id: matrix
+        run: bun scripts/ci-matrix.ts --github-output
+
+  # Runs each package's own test suite in an isolated install against both ends of its supported
+  # peer range, with its workspace dependencies built and installed from packed tarballs. See
+  # .github/RELEASING.md for what each target pins and what it does not prove.
+  #   react-native kind: Jest with the React Native preset, whose native layer is mocked. It proves
+  #     the JavaScript works with those React Native and React versions, not native builds or
+  #     devices. Tests that need a newer React or Jest mock than the floor has are skipped there.
+  #     floor: the minimum of the react-native and react peer ranges (newest patch of each).
   #     latest: react-native@latest with the React version its renderer expects.
-  #   React: Vitest (client, server rendering, hydration) plus a type check of the sources.
+  #   react kind: Vitest (client, server rendering, hydration) plus a type check of the sources.
   #     floor: the oldest React the peer range allows (newest patch of its minimum minor).
   #     latest: react@latest, which Dependabot does not bring (React Native pins React).
-  # The floor jobs are pinned by the peer ranges and are required checks. The latest jobs resolve
-  # whatever the registry serves today, so a React Native or React release could turn an unrelated
-  # pull request red. They are therefore not required checks, and on pull requests a failure is
-  # reported without failing the run (continue-on-error). On pushes to master and on the weekly
-  # schedule a failure fails the run, so new releases are still noticed. Pinning them by a lockfile
-  # instead would only test what Dependabot already brings, which excludes React (ignored there).
-  compatibility:
-    name: ${{ matrix.package }} ${{ matrix.target }}
+  # The floor jobs are pinned by the peer ranges, so they gate pull requests (through the `ci` job
+  # below). The latest jobs resolve whatever the registry serves today, so a React Native or React
+  # release could turn an unrelated pull request red. They are therefore not required, and on pull
+  # requests a failure is reported without failing the run (continue-on-error). On pushes to master
+  # and on the weekly schedule a failure fails the run, so new releases are still noticed. Pinning
+  # them by a lockfile instead would only test what Dependabot already brings, which excludes React
+  # (ignored there).
+  compatibility-floor:
+    name: ${{ matrix.name }}
+    needs: plan
+    if: needs.plan.outputs.has-floor == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    continue-on-error: ${{ matrix.target == 'latest' && github.event_name == 'pull_request' }}
     strategy:
       fail-fast: false
-      matrix:
-        package: [React Native, React]
-        target: [floor, latest]
-        include:
-          - package: React Native
-            script: scripts/compat-rn.ts
-          - package: React
-            script: scripts/compat-react.ts
+      matrix: ${{ fromJSON(needs.plan.outputs.floor) }}
     steps:
       - name: Check out
         uses: actions/checkout@v7
@@ -123,14 +147,38 @@ jobs:
       - name: Set up toolchain
         uses: ./.github/actions/setup
 
-      - name: Build @r5n/otp-core
-        run: bun run --filter @r5n/otp-core build
-
-      - name: Run the ${{ matrix.package }} tests against ${{ matrix.target }}
+      - name: Test ${{ matrix.package }} against the ${{ matrix.target }} peer versions
         env:
           SCRIPT: ${{ matrix.script }}
           TARGET: ${{ matrix.target }}
-        run: bun "$SCRIPT" --target "$TARGET"
+          PACKAGE_DIR: ${{ matrix.dir }}
+        run: bun "$SCRIPT" --target "$TARGET" --package-dir "$PACKAGE_DIR"
+
+  compatibility-latest:
+    name: ${{ matrix.name }}
+    needs: plan
+    if: needs.plan.outputs.has-latest == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    continue-on-error: ${{ github.event_name == 'pull_request' }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.latest) }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up toolchain
+        uses: ./.github/actions/setup
+
+      - name: Test ${{ matrix.package }} against the ${{ matrix.target }} peer versions
+        env:
+          SCRIPT: ${{ matrix.script }}
+          TARGET: ${{ matrix.target }}
+          PACKAGE_DIR: ${{ matrix.dir }}
+        run: bun "$SCRIPT" --target "$TARGET" --package-dir "$PACKAGE_DIR"
 
   workflows:
     name: Workflow lint
@@ -148,3 +196,29 @@ jobs:
         uses: docker://rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
         with:
           args: -color
+
+  # The one check to require in branch protection. The compatibility jobs are named after the
+  # packages they test, so their names change when a package is added; this job does not. It
+  # fails when a required job did not pass, and also when `plan` failed, which would otherwise
+  # leave the compatibility jobs skipped.
+  #
+  # `!cancelled()` instead of `always()`: naming a status function turns off the implicit
+  # `success()`, so the job still runs, and fails, when a needed job failed. It is skipped when
+  # the whole run is cancelled (a newer push superseded it), which would otherwise start this job
+  # only to report a red check for a run nobody waits for.
+  ci:
+    name: CI passed
+    if: ${{ !cancelled() }}
+    needs: [plan, check, packages, workflows, compatibility-floor]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require every job to have passed or been skipped
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          failed=$(jq -r 'to_entries[] | select(.value.result | IN("success", "skipped") | not) | "\(.key): \(.value.result)"' <<< "$NEEDS")
+          if [ -n "$failed" ]; then
+            echo "::error::Jobs that did not pass: ${failed//$'\n'/, }"
+            exit 1
+          fi

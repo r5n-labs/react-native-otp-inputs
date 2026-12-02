@@ -1,8 +1,12 @@
 # Releasing
 
 Releases are automated with [Changesets](https://github.com/changesets/changesets) and
-[`.github/workflows/release.yml`](./workflows/release.yml). Each package has its own version:
-`react-native-otp-inputs`, `@r5n/otp-core` and `@r5n/otp-react`.
+[`.github/workflows/release.yml`](./workflows/release.yml). Each published package has its own
+version. Which packages exist is read from the workspace (`packages/*`) and from the `r5n` block of
+each `package.json` (see [Package metadata](#package-metadata-that-drives-the-tooling)); no
+workflow or script names a package. Today they are `react-native-otp-inputs`, `@r5n/otp-core` and
+`@r5n/otp-react`. How the repository is laid out and how to add a package:
+[`docs/monorepo.md`](../docs/monorepo.md).
 
 ## How a release happens
 
@@ -19,8 +23,18 @@ Releases are automated with [Changesets](https://github.com/changesets/changeset
    `publish` job (Node.js only, no dependency install) runs
    [`scripts/publish.ts`](../scripts/publish.ts). For each package, dependencies first, it calls
    `npm publish <tarball> --provenance` and then creates the `<name>@<version>` tag and GitHub
-   release from the changelog entry. Only `react-native-otp-inputs` releases are marked
-   "Latest".
+   release from the changelog entry. Only stable releases of a package whose `r5n` block says
+   `"flagship": true` are marked "Latest" (today `react-native-otp-inputs`); a repository has one
+   "Latest" badge, so give the flagship flag to one package per product at most, and expect the
+   most recent flagship release to hold it. A prerelease, a maintenance release or a package
+   without the flag never takes it.
+
+A package that is not on npm and still has the placeholder version `0.0.0` has had no release
+prepared (the usual cause is a missing changeset: the generator creates packages at `0.0.0` and
+writes one, but a package added by hand may not have it). `pack` skips it with a warning ("add a
+changeset for `<name>`"), skips the packages that install it, because npm could not install them
+either, and packs everything else, so one forgotten changeset does not hold back a security fix for
+another package. `publish` never sends `0.0.0` to npm, whatever the plan says.
 
 Do not run `changeset publish`, `changeset pack` or `npm publish` inside a package folder.
 Changesets 3.1 does not detect Bun and packs with npm, which leaves `"@r5n/otp-core":
@@ -28,8 +42,10 @@ Changesets 3.1 does not detect Bun and packs with npm, which leaves `"@r5n/otp-c
 
 A package that fails to publish does not stop the others: packages that do not depend on it are
 still published and released, its dependants are skipped, and the job fails at the end with a list
-of every failure. For example, a failed `@r5n/otp-react` does not hold back
-`react-native-otp-inputs`, but a failed `@r5n/otp-core` holds back both.
+of every failure. A package is held back only by the workspace packages it installs
+(`dependencies`, `peerDependencies`, `optionalDependencies`): for example, a failed
+`@r5n/otp-react` does not hold back `react-native-otp-inputs`, but a failed `@r5n/otp-core` holds
+back both.
 
 Every step can be repeated safely: versions already on npm and releases that already exist are
 skipped. After a partial failure (for example, npm succeeded but a GitHub release was not
@@ -37,6 +53,115 @@ created), fix the cause and use "Re-run failed jobs" on that run in the
 [release workflow runs](https://github.com/r5n-labs/react-native-otp-inputs/actions/workflows/release.yml)
 within the 7 days the tarball artefact is kept. A new run (`workflow_dispatch` on `master`) only
 publishes versions that are missing from npm; it does not recreate missing GitHub releases.
+
+## Package metadata that drives the tooling
+
+Each published package declares what it is in an `r5n` block of its `package.json` (npm ignores
+unknown fields):
+
+```json
+"r5n": {
+  "product": "otp-inputs",
+  "kind": "react-native",
+  "flagship": true,
+  "tarball": { "allow": [{ "path": "src/**", "reason": "..." }] }
+}
+```
+
+| Field      | Meaning                                                                                                                        |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `product`  | Required. Groups the packages of one product (`docs/<product>/`, one flagship at most).                                        |
+| `kind`     | Required. `headless`, `react` or `react-native`: selects the compatibility jobs, the tarball rules and the generator template. |
+| `flagship` | Optional. Its stable releases get GitHub's "Latest" badge (`scripts/publish.ts`).                                              |
+| `tarball`  | Optional. Documented exceptions to the tarball rules (below). Each needs a `reason`.                                           |
+
+A package without the block, or with an unknown key, fails every script that reads the workspace
+with a message that names the package. The tooling that reads it:
+
+- [`scripts/ci-matrix.ts`](../scripts/ci-matrix.ts) turns `kind` and the peer ranges into the
+  compatibility jobs of [`ci.yml`](./workflows/ci.yml): a `react` package gets the React floor and
+  latest jobs, a `react-native` package the React Native ones, a `headless` package none. Adding a
+  package of a known kind needs no change to `ci.yml`. Print the result with
+  `bun run ci:matrix`.
+- [`scripts/check-tarballs.ts`](../scripts/check-tarballs.ts) and `scripts/publish.ts pack` derive
+  the tarball rules from the package itself (below).
+- [`scripts/publish.ts`](../scripts/publish.ts) publishes every public workspace package in
+  dependency order and reads `flagship`.
+- [`scripts/new-package.ts`](../scripts/new-package.ts) writes the block for a new package.
+
+### Tarball rules
+
+`bun run check:tarballs` (and the `pack` step of the release) packs each package with
+`bun pm pack` and checks the tarball against rules derived from the packed `package.json`; there is
+no per-package table to maintain:
+
+- What may ship is what `files` lists (a negated entry excludes), plus `package.json`, the README,
+  the licence and `CHANGELOG.md`, and the targets of `main`, `module`, `types`, `bin` and
+  `exports`. A package without `files` is rejected, and so is a `files` entry that matches nothing
+  (an unbuilt package).
+- Every target of `main`, `module`, `types`, `bin`, the other entry fields and every `exports`
+  condition must be in the tarball, also in nested `package.json` stubs such as `dom/package.json`.
+  `exports` must define `"."`.
+- Never in a tarball, whatever `files` says: test and type-test files, `__tests__`-style folders,
+  coverage, `tsconfig*.json`, tool configuration, editor and CI folders, lockfiles, build caches,
+  logs, and credentials (`.env*`, `.npmrc`, keys and certificates).
+- The `kind` adds rules. A `headless` or `react` package ships its build output only: no `src/` and
+  no source maps. A `react-native` package may ship `src/` (Metro resolves the `source` condition)
+  and then its source maps. Peer dependencies must match the kind: `headless` has no `react` or
+  `react-native` peer, `react` has `react` and no `react-native`, `react-native` has both.
+- The packed manifest must be the workspace package (name and version), not `"private"`, and have
+  no `workspace:`, `catalog:`, `link:`, `file:`, `portal:` or `patch:` range. A range for another
+  workspace package must accept its version, and that package must be public: a private workspace
+  package is never published, so `dependencies`, `peerDependencies` and `optionalDependencies` may
+  not name one (also reported when the workspace is read, by every script and by the `plan` job;
+  `devDependencies` may, for example a shared test helper). `repository` must point to the GitHub repository of
+  the root `package.json`, with `repository.directory` equal to the package folder, because npm
+  provenance compares it.
+
+A package that really needs something else documents it in `r5n.tarball.allow`:
+
+```json
+"tarball": {
+  "allow": [{ "path": "templates/**", "reason": "read by the CLI at runtime" }]
+}
+```
+
+`path` is a `files`-style glob relative to the package (`*` stays within a folder, `**` crosses
+folders). Files it matches are exempt from the allow-list, kind and source-map rules and the
+forbidden-file patterns, but never from the credentials rule. An exception that matches no file in
+the tarball is itself reported: remove it when it is no longer needed.
+
+## Adding a package
+
+```sh
+bun run new-package -- --product calendar --kind react-native --name calendar-react-native --scope @r5n
+```
+
+creates `packages/calendar-react-native/` from `templates/react-native/` (manifest with its `r5n`
+block, build, TypeScript and test configuration, a smoke test, a README and a size-limit entry),
+`docs/calendar/README.md` and the changeset of the first release
+(`.changeset/calendar-react-native-initial-release.md`, a minor bump; edit its line when the first
+release has more to say), refuses to overwrite anything, and prints the steps below that it cannot
+do. `--dry-run` shows what it would do. The package then passes `bun run verify` and the CI
+compatibility jobs with no change to `ci.yml`, `release.yml`, `publish.ts` or `tarball.ts`.
+
+What stays manual, and why it matters for releases:
+
+1. `bun install`, and commit the updated `bun.lock` (CI installs with a frozen lockfile).
+2. A `.github/CODEOWNERS` entry, once the repository has that file (see
+   [GitHub](#github) step 5).
+3. The npm name and scope: confirm that the name is free and that you own the scope.
+4. After the first publish, a trusted publisher for the package on npm (see [npm](#npm)); the first
+   publish of a package needs the token fallback or a manual publish, because trusted publishing
+   can only be configured for a package that exists.
+5. The package in the "Package" dropdown of the issue forms in
+   [`ISSUE_TEMPLATE`](./ISSUE_TEMPLATE).
+
+The `--name` is checked against the rules npm applies to new packages (lower case, no
+`node_modules`, `favicon.ico` or core module name, at most one `/`), and `--description` may not
+contain placeholder text. A package that depends on another one lists it as `"workspace:^"` in
+`dependencies` and `bun install` links it; the other package must be public (see
+[Tarball rules](#tarball-rules)).
 
 ## Setup that requires the repository owner
 
@@ -49,10 +174,11 @@ These cannot be done from a pull request. Status as read through the GitHub API 
    ([create an organisation](https://www.npmjs.com/org/create)) and give the publishing
    maintainers access. The `@r5n` scope is an unverified assumption of the v8 plan. If it changes,
    rename the packages before the first release.
-2. **Trusted publishing for `react-native-otp-inputs`.** After this release pipeline is on
-   `master` (npm expects the workflow file in the repository) and no more than two days before
-   merging the version pull request (a new configuration expires unless it publishes within two
-   days), open the package's
+2. **Trusted publishing, per package.** Every published package needs its own trusted publisher.
+   Today `react-native-otp-inputs` is the one that already exists on npm. After this release
+   pipeline is on `master` (npm expects the workflow file in the repository) and no more than two
+   days before merging the version pull request (a new configuration expires unless it publishes
+   within two days), open the package's
    [settings](https://www.npmjs.com/package/react-native-otp-inputs/access) and add a trusted
    publisher: GitHub Actions, organisation `r5n-labs`, repository `react-native-otp-inputs`,
    workflow filename `release.yml`, environment `npm`. Every field must match exactly. Under
@@ -68,8 +194,9 @@ These cannot be done from a pull request. Status as read through the GitHub API 
 
    A connection's fields cannot be edited later; if one exists without `npm publish`, delete it
    and add a new one.
-3. **First publish of `@r5n/otp-core` and `@r5n/otp-react`.** Trusted publishing can only be
-   configured for a package that already exists, so their first versions need a token:
+3. **First publish of a new package** (today `@r5n/otp-core` and `@r5n/otp-react`). Trusted
+   publishing can only be configured for a package that already exists, so the first version
+   needs a token:
    1. On npm, open **Access Tokens** from your profile picture and generate a new granular access
       token ([how](https://docs.npmjs.com/creating-and-viewing-access-tokens)). Under **Packages
       and scopes**, choose **Read and write (publish and stage)**, then **Only
@@ -81,15 +208,15 @@ These cannot be done from a pull request. Status as read through the GitHub API 
       step 2 below), not as a repository secret. Only the publish job runs in that environment,
       and only from `master`; a repository secret would be readable by every workflow. npm tries
       OIDC first and uses the token only as a fallback, and the script never prints it.
-   3. Right after the first release, add trusted publishers for both packages as in step 2
-      (`npm trust github @r5n/otp-core ...` and `@r5n/otp-react`, with `--allow-publish`).
+   3. Right after the first release, add a trusted publisher for each new package as in step 2
+      (`npm trust github <package> ... --allow-publish`).
 
-   Alternatively, publish the first versions of the two packages by hand, with your own
-   two-factor prompt: run `bun scripts/publish.ts pack --out-dir <dir>` on the merged version
-   commit, then `npm publish <dir>/<tarball> --access public --tag <dist-tag>` for core, then
-   react, with the dist-tags from `<dir>/release-plan.json`. Then re-run the release workflow,
-   which skips them and publishes `react-native-otp-inputs`.
-4. **Lock down tokens.** Once all three packages have published through trusted publishing, delete
+   Alternatively, publish the first versions by hand, with your own two-factor prompt: run
+   `bun scripts/publish.ts pack --out-dir <dir>` on the merged version commit, then
+   `npm publish <dir>/<tarball> --access public --tag <dist-tag>` for each new package in the
+   order of `<dir>/release-plan.json`, with the dist-tags it records. Then re-run the release
+   workflow, which skips them and publishes the rest.
+4. **Lock down tokens.** Once every package has published through trusted publishing, delete
    the token on npm and the `NPM_TOKEN` environment secret, and set each package's publishing
    access to "Require two-factor authentication and disallow tokens".
 
@@ -108,11 +235,16 @@ read and write]. Every workflow declares its own permissions.
    secret [none yet]. Restrict its deployment branches to `master`, and optionally add required
    reviewers so that each publish waits for approval.
 3. [Rules](https://github.com/r5n-labs/react-native-otp-inputs/settings/rules): protect `master`
-   [not protected]. Require pull requests, block force pushes and deletion, and require these
-   status checks: `Lint, build, typecheck, test`, `Package checks`, `React Native floor`,
-   `React floor`, `Workflow lint`. Do not require `React Native latest` or `React latest`: they
-   test whatever the registry serves that day (see the comment in
-   [`ci.yml`](./workflows/ci.yml)). Optionally restrict creation of tags matching `*@*` to
+   [not protected]. Require pull requests, block force pushes and deletion, and require one status
+   check: **`CI passed`**. It is the last job of [`ci.yml`](./workflows/ci.yml) and fails when
+   `Lint, build, typecheck, test`, `Package checks`, `Workflow lint`, the planning job or any
+   floor compatibility job did not pass (it is skipped when the whole run is cancelled by a newer
+   push), so it covers every package, present and future. Do not require the compatibility jobs by name: they are named after the packages they
+   test (`React floor`, `React Native floor`, and `React floor: <package>` once a second package
+   has that kind), so their names change when a package is added; and the `latest` jobs test
+   whatever the registry serves that day (see the comment in [`ci.yml`](./workflows/ci.yml)). If
+   you have already required the individual job names, replace them by `CI passed` before adding a
+   second package of a kind. Optionally restrict creation of tags matching `*@*` to
    administrators and GitHub Actions, and require review from code owners (step 5).
 4. [Security settings](https://github.com/r5n-labs/react-native-otp-inputs/settings/security_analysis):
    enable private vulnerability reporting **before merging the v8 branch**: [`SECURITY.md`](../SECURITY.md),
@@ -130,13 +262,112 @@ read and write]. Every workflow declares its own permissions.
    # Changes here can publish to npm or change what is published.
    /.github/                <owners>
    /scripts/                <owners>
+   /templates/              <owners>
    /.changeset/config.json  <owners>
+   /.size-limit.mjs         <owners>
    /package.json            <owners>
    /bun.lock                <owners>
    /packages/*/package.json <owners>
    ```
 
-## Releasing v8: recommended plan
+## What the compatibility jobs prove
+
+The workspace tests each package with one pinned React (and React Native) version. The
+compatibility jobs back the peer ranges by running the package's own test suite, sources and tests
+unchanged, in an isolated install with other versions, with the package's workspace dependencies
+built and packed from the workspace. They are generated from the manifests (see
+[Package metadata](#package-metadata-that-drives-the-tooling)): every public package of kind
+`react` or `react-native` gets a `floor` and a `latest` job, named `React floor`,
+`React Native latest` and so on (`React floor: <package>` when several packages share the kind).
+The floor jobs gate pull requests through `CI passed`; the `latest` jobs are not required, and
+fail a run only on `master` and on the weekly schedule (see the comment in
+[`ci.yml`](./workflows/ci.yml)).
+
+**`react-native` kind** ([`scripts/compat-rn.ts`](../scripts/compat-rn.ts), Jest):
+
+| Target | React Native                                                           | React                                                     | Test renderer                                                 |
+| ------ | ---------------------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------- |
+| floor  | newest patch of the `react-native` peer minimum's minor (0.76.9 today) | newest patch of the `react` peer minimum's minor (18.3.1) | `@testing-library/react-native` 13 with `react-test-renderer` |
+| latest | the `latest` dist-tag                                                  | the version its renderer pins                             | `@testing-library/react-native` 14 with `test-renderer`       |
+
+Both run the same tests. A test that needs a newer React or Jest mock than the floor has can skip
+itself there; `react-native-otp-inputs` does so for `<Activity>` (React 19.2) and for queued
+announcements (missing from the React Native 0.76 Jest mock), and its other tests cover the same
+behaviour on every version.
+
+The suite uses the React Native Jest preset, whose native modules are mocked, and Babel compiles the
+sources. A green floor job means the JavaScript works with those versions of React Native and React.
+It does not build the iOS or Android app, exercise a real keyboard, SMS autofill, the clipboard or a
+screen reader on a device, or compare the old architecture with the New Architecture. The built
+`lib` (ES modules and CommonJS) is checked by the `Package checks` job instead (publint, Are the
+Types Wrong, tarball contents). Check device behaviour by hand before a major release, and raise
+the floor (with a changeset) rather than let it fail.
+
+**`react` kind** ([`scripts/compat-react.ts`](../scripts/compat-react.ts), Vitest with happy-dom):
+
+| Target | React and React DOM                            | Types                               |
+| ------ | ---------------------------------------------- | ----------------------------------- |
+| floor  | newest patch of the peer minimum's minor       | newest `@types/react` of that minor |
+| latest | the `latest` dist-tag (Dependabot skips React) | newest `@types/react` of that minor |
+
+The job type-checks the library sources against those types, then runs the package's tests (for
+`@r5n/otp-react`: client, server rendering and hydration). It does not run a real browser. To try a
+lower floor before changing the peer range, pass a version:
+`bun scripts/compat-react.ts --target floor --react 18.2.0`.
+
+The floor is the lowest version the peer range accepts: `>=X.Y[.Z]`, `^X.Y[.Z]`, `~X.Y[.Z]` and
+`||` alternatives (`^18.2 || ^19` has the floor 18.2.0) all work, with or without an upper bound
+(`>=18.2 <20`). A range with no lower bound (`*`, `<20`), an exclusive one (`>18.2.0`) or a
+prerelease cannot give a floor: the plan job then fails for every pull request, with the package,
+the field and the file to edit named, and it also fails when a kind's peers are missing. Run a
+target locally with
+`bun scripts/compat-rn.ts --target floor` or `bun scripts/compat-react.ts --target floor` (or
+`latest`); add `--package-dir packages/<folder>` to choose a package (without it the script tests
+the only package of its kind, and fails asking for the option when there are several) and `--keep`
+to inspect the install.
+
+The scripts build and pack the workspace packages the package references, because none of them is
+on npm at this version, and install them from the tarballs: every workspace package named in
+`dependencies`, `devDependencies`, `peerDependencies` or `optionalDependencies` (a shared test
+helper, a peer on the core), and what those packages install in turn. A workspace peer is installed
+as a dependency of the fixture. A `workspace:` reference to a package that is not in the workspace
+fails early, naming the package, the field and the dependency.
+
+## Checking a release locally
+
+Nothing here writes to npm or GitHub.
+
+```sh
+bun run build
+bun run check:tarballs                               # tarball rules, derived from each package
+bun scripts/publish.ts plan                          # what is unpublished or has no release
+bun scripts/publish.ts pack --out-dir <empty dir>    # pack and check what would be published (warns about packages at 0.0.0)
+bun scripts/publish.ts publish --from <empty dir>    # npm publish --dry-run, prints gh commands
+```
+
+`publish --execute` refuses to run outside GitHub Actions on the base branch of the repository in
+the root `package.json`.
+
+## Prereleases and maintenance releases
+
+- **Prereleases:** run `bun run changeset pre enter next` in a pull request. Versions such as
+  `8.1.0-next.0` are published under their prerelease identifier as the npm dist-tag (`next`)
+  and marked as GitHub prereleases. Leave with `bun run changeset pre exit`. A prerelease never
+  takes `latest`: an identifier that npm or this tooling reserves (`latest`, `latest-<n>`, `x`) or
+  a number (`1.0.0-0`) is published under `next`, and a prerelease never takes GitHub's "Latest"
+  either.
+- **Older stable lines:** a stable version below the registry's `latest` is published under
+  `latest-<major>` (for example `7.4.1` while 8.x is current), never under `latest`.
+- **Security fixes for an older line** (for example `react-native-otp-inputs` 7.x, supported until
+  30 June 2027, see [`SECURITY.md`](../SECURITY.md)): the
+  workflow only publishes from `master`. Branch from the release tag (`react-native-otp-inputs@7.4.0`),
+  fix and bump there, and publish manually with two-factor authentication using
+  `npm publish --tag latest-7`, so that `latest` keeps pointing to 8.x. Then tag and create the
+  GitHub release by hand.
+
+## One-off: releasing react-native-otp-inputs 8
+
+This section is the plan for one release and is not part of the generic release flow above.
 
 `react-native-otp-inputs` 8 is smoke-tested on the iOS Simulator (iOS 27.1) and on an Android
 emulator (API 35, Pixel 7), both in Expo Go debug builds, and in unit tests; release builds,
@@ -219,72 +450,3 @@ until 8.0.0 is on `latest`, make the README's install line `react-native-otp-inp
 
 Without prerelease mode, merging the v8 branch opens that final version pull request directly,
 and merging it puts 8.0.0 on `latest` at once.
-
-## What the compatibility jobs prove
-
-The workspace tests each adapter with one pinned React version. The compatibility jobs back the
-peer ranges by running the adapter's own test suite, sources and tests unchanged, in an isolated
-install with other versions and with `@r5n/otp-core` packed from the workspace. The floor jobs are
-required checks; the `latest` jobs are not, and fail a run only on `master` and on the weekly
-schedule (see the comment in [`ci.yml`](./workflows/ci.yml)).
-
-**React Native** ([`scripts/compat-rn.ts`](../scripts/compat-rn.ts), Jest):
-
-| Target | React Native                        | React                         | Test renderer                                                 |
-| ------ | ----------------------------------- | ----------------------------- | ------------------------------------------------------------- |
-| floor  | newest patch of 0.76 (0.76.9 today) | newest patch of 18.3 (18.3.1) | `@testing-library/react-native` 13 with `react-test-renderer` |
-| latest | the `latest` dist-tag               | the version its renderer pins | `@testing-library/react-native` 14 with `test-renderer`       |
-
-Both run the same tests. On the floor, the tests that need `<Activity>` (React 19.2) and the one
-for queued announcements (missing from the React Native 0.76 Jest mock) are skipped; the rest of
-those tests cover the same behaviour on every version.
-
-The suite uses the React Native Jest preset, whose native modules are mocked, and Babel compiles the
-sources. A green floor job means the JavaScript works with those versions of React Native and React.
-It does not build the iOS or Android app, exercise a real keyboard, SMS autofill, the clipboard or a
-screen reader on a device, or compare the old architecture with the New Architecture. The built
-`lib` (ES modules and CommonJS) is checked by the `Package checks` job instead (publint, Are the
-Types Wrong, tarball contents). Check device behaviour by hand before a major release, and raise
-the floor (with a changeset) rather than let it fail.
-
-**React** ([`scripts/compat-react.ts`](../scripts/compat-react.ts), Vitest with happy-dom):
-
-| Target | React and React DOM                            | Types                               |
-| ------ | ---------------------------------------------- | ----------------------------------- |
-| floor  | newest patch of the peer minimum's minor       | newest `@types/react` of that minor |
-| latest | the `latest` dist-tag (Dependabot skips React) | newest `@types/react` of that minor |
-
-The job type-checks the library sources against those types, then runs the client, server
-rendering and hydration tests. It does not run a real browser; browser behaviour was verified by
-hand in Chrome. To try a lower floor before changing the peer range, pass a version:
-`bun scripts/compat-react.ts --target floor --react 18.2.0`.
-
-Run a target locally with `bun run --filter @r5n/otp-core build` and then
-`bun scripts/compat-rn.ts --target floor` or `bun scripts/compat-react.ts --target floor` (or
-`latest`). Add `--keep` to inspect the install.
-
-## Checking a release locally
-
-Nothing here writes to npm or GitHub.
-
-```sh
-bun run build
-bun run check:tarballs                               # allow-list, entry points, no workspace: ranges
-bun scripts/publish.ts plan                          # what is unpublished or has no release
-bun scripts/publish.ts pack --out-dir /tmp/release   # pack and check what would be published
-bun scripts/publish.ts publish --from /tmp/release   # npm publish --dry-run, prints gh commands
-```
-
-`publish --execute` refuses to run outside GitHub Actions on `master` of
-`r5n-labs/react-native-otp-inputs`.
-
-## Prereleases and maintenance releases
-
-- **Prereleases:** run `bun run changeset pre enter next` in a pull request. Versions such as
-  `8.1.0-next.0` are published under their prerelease identifier as the npm dist-tag (`next`)
-  and marked as GitHub prereleases. Leave with `bun run changeset pre exit`.
-- **7.x security fixes** (supported until 30 June 2027, see [`SECURITY.md`](../SECURITY.md)): the
-  workflow only publishes from `master`. Branch from the `react-native-otp-inputs@7.4.0` tag,
-  fix and bump there, and publish manually with two-factor authentication using
-  `npm publish --tag latest-7`, so that `latest` keeps pointing to 8.x. Then tag and create the
-  GitHub release by hand.

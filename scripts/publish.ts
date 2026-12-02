@@ -7,6 +7,12 @@
  * `bun pm pack` (rewrites them) and published with `npm publish <tarball>` (keeps provenance and
  * npm trusted publishing). See `.github/RELEASING.md`.
  *
+ * Packages are discovered from the workspace. A package whose `r5n` block sets `"flagship": true`
+ * gets GitHub's "Latest release" badge for its stable releases; other releases never take it. A
+ * package still at the generator's placeholder version `0.0.0` (no changeset yet) is skipped with a
+ * warning, with the packages that install it; the rest of the release goes ahead. The decisions
+ * live in `lib/release.ts`.
+ *
  *   bun scripts/publish.ts plan                     what a release would do (read-only)
  *   bun scripts/publish.ts pack [--out-dir <dir>]   pack + check tarballs, write release-plan.json
  *   bun scripts/publish.ts publish --from <dir>     dry run: `npm publish --dry-run`, print gh commands
@@ -29,55 +35,40 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
-import { parseArgs } from 'node:util';
 import { extractChangelogEntry } from './lib/changelog.ts';
-import { reportError, runMain, scriptError } from './lib/errors.ts';
+import { parseCli } from './lib/cli.ts';
+import { reportError, reportWarning, runMain, scriptError } from './lib/errors.ts';
 import { run } from './lib/exec.ts';
-import { fetchRegistryPackage, type RegistryPackage } from './lib/registry.ts';
-import { compareVersions, isPrerelease, parseVersion } from './lib/semver.ts';
-import { formatBytes, inspectTarball, packPackage } from './lib/tarball.ts';
+import { fetchRegistryPackage } from './lib/registry.ts';
 import {
+  assertPublishable,
+  blockedBy,
+  decidePacking,
+  executeBlockers,
+  needsWork,
+  type PlannedEntry,
+  type PlannedPackage,
+  planEntry,
+  type ReleaseEntry,
+  type ReleaseStatus,
+} from './lib/release.ts';
+import {
+  formatBytes,
+  inspectTarball,
+  packPackage,
+  workspaceTarballContext,
+} from './lib/tarball.ts';
+import {
+  baseBranch,
   githubRepository,
-  listWorkspacePackages,
+  type PublicPackage,
   publicPackages,
   readJson,
   repoRoot,
-  type WorkspacePackage,
 } from './lib/workspace.ts';
 
-/** Gets GitHub's "Latest release" badge; the other packages' releases never take it. */
-const FLAGSHIP = 'react-native-otp-inputs';
 const PLAN_FILE = 'release-plan.json';
 const PLAN_SCHEMA = 2;
-/** Fields whose workspace packages must be on npm before a dependant is published. */
-const RUNTIME_DEPENDENCY_FIELDS = [
-  'dependencies',
-  'peerDependencies',
-  'optionalDependencies',
-] as const;
-/** npm trusted publishing (OIDC) needs npm CLI 11.5.1 or newer. */
-const MIN_NPM = parseVersion('11.5.1');
-
-type ReleaseStatus = 'exists' | 'missing' | 'unknown';
-
-interface ReleaseEntry {
-  readonly name: string;
-  readonly version: string;
-  readonly gitTag: string;
-  readonly distTag: string;
-  readonly prerelease: boolean;
-  readonly githubLatest: boolean;
-  readonly onNpm: boolean;
-  readonly githubRelease: ReleaseStatus;
-  /** Tarball file name inside the plan directory; `null` when the version is already on npm. */
-  readonly tarball: string | null;
-  /** Public workspace packages this one installs; it is not published when one of them fails. */
-  readonly dependsOn: readonly string[];
-  readonly notes: string;
-}
-
-/** An entry before its release notes are read (only entries that need work get notes). */
-type PlannedEntry = Omit<ReleaseEntry, 'notes'>;
 
 interface ReleasePlan {
   readonly schema: typeof PLAN_SCHEMA;
@@ -92,35 +83,12 @@ const USAGE = `Usage:
   bun scripts/publish.ts pack [--out-dir <dir>]
   bun scripts/publish.ts publish --from <dir> [--execute]`;
 
-const baseBranch = (): string => {
-  const config = readJson(join(repoRoot, '.changeset', 'config.json'), 'read Changesets config');
-  const branch =
-    typeof config === 'object' && config !== null && 'baseBranch' in config
-      ? config.baseBranch
-      : undefined;
-  // Changesets' own default when `baseBranch` is not set.
-  return typeof branch === 'string' ? branch : 'main';
-};
-
 const currentCommit = (): string =>
   process.env.GITHUB_SHA ??
   run('git', ['rev-parse', 'HEAD'], {
     cwd: repoRoot,
     operation: 'read current commit',
   }).stdout.trim();
-
-/** Prereleases go to their identifier's tag (`8.1.0-beta.0` -> `beta`); old lines never take `latest`. */
-const distTagFor = (version: string, registry: RegistryPackage): string => {
-  const parsed = parseVersion(version);
-  if (isPrerelease(parsed)) {
-    const [identifier = 'next'] = parsed.prerelease;
-    return /^[a-z][a-z0-9-]*$/i.test(identifier) ? identifier.toLowerCase() : 'next';
-  }
-  const latest = registry.distTags.latest;
-  return latest !== undefined && compareVersions(parsed, parseVersion(latest)) < 0
-    ? `latest-${parsed.major}`
-    : 'latest';
-};
 
 const githubReleaseStatus = (repository: string, tag: string): ReleaseStatus => {
   const result = run('gh', ['release', 'view', tag, '--repo', repository, '--json', 'tagName'], {
@@ -133,7 +101,7 @@ const githubReleaseStatus = (repository: string, tag: string): ReleaseStatus => 
   return /release not found/i.test(result.stderr) ? 'missing' : 'unknown';
 };
 
-const releaseNotes = (pkg: WorkspacePackage, repository: string): string => {
+const releaseNotes = (pkg: PublicPackage, repository: string): string => {
   const changelog = join(pkg.dir, 'CHANGELOG.md');
   const entry = existsSync(changelog)
     ? extractChangelogEntry(readFileSync(changelog, 'utf8'), pkg.version)
@@ -145,44 +113,24 @@ const releaseNotes = (pkg: WorkspacePackage, repository: string): string => {
   return `See [${pkg.relativeDir}/CHANGELOG.md](https://github.com/${repository}/blob/${baseBranch()}/${pkg.relativeDir}/CHANGELOG.md).`;
 };
 
-interface PlannedPackage {
-  readonly pkg: WorkspacePackage;
-  readonly entry: PlannedEntry;
-}
-
 const planPackages = async (repository: string): Promise<readonly PlannedPackage[]> => {
   const planned: PlannedPackage[] = [];
   const packages = publicPackages();
-  const names = new Set(packages.map((pkg) => pkg.name));
+  const publicNames = new Set(packages.map((pkg) => pkg.name));
   for (const pkg of packages) {
     const registry = await fetchRegistryPackage(pkg.name);
-    const gitTag = `${pkg.name}@${pkg.version}`;
-    const distTag = distTagFor(pkg.version, registry);
     planned.push({
       pkg,
-      entry: {
-        name: pkg.name,
-        version: pkg.version,
-        gitTag,
-        distTag,
-        prerelease: isPrerelease(parseVersion(pkg.version)),
-        githubLatest: pkg.name === FLAGSHIP && distTag === 'latest',
-        onNpm: registry.versions.has(pkg.version),
-        githubRelease: githubReleaseStatus(repository, gitTag),
-        tarball: null,
-        dependsOn: [
-          ...new Set(
-            RUNTIME_DEPENDENCY_FIELDS.flatMap((field) => Object.keys(pkg.manifest[field] ?? {})),
-          ),
-        ].filter((name) => names.has(name)),
-      },
+      entry: planEntry({
+        pkg,
+        registry,
+        githubRelease: githubReleaseStatus(repository, `${pkg.name}@${pkg.version}`),
+        publicNames,
+      }),
     });
   }
   return planned;
 };
-
-const needsWork = (entry: PlannedEntry): boolean =>
-  !entry.onNpm || entry.githubRelease !== 'exists';
 
 const printPlan = (entries: readonly PlannedEntry[]): void => {
   const rows = entries.map((entry) => [
@@ -217,7 +165,7 @@ const commandPlan = async (): Promise<void> => {
 const commandPack = async (outDir: string | undefined): Promise<void> => {
   const repository = githubRepository();
   const directory =
-    outDir === undefined ? mkdtempSync(join(tmpdir(), 'otp-release-')) : resolve(outDir);
+    outDir === undefined ? mkdtempSync(join(tmpdir(), 'r5n-release-')) : resolve(outDir);
   if (existsSync(directory) && readdirSync(directory).length > 0) {
     throw scriptError(
       'UsageError',
@@ -227,26 +175,19 @@ const commandPack = async (outDir: string | undefined): Promise<void> => {
     );
   }
   mkdirSync(directory, { recursive: true });
-  const versions = new Map(listWorkspacePackages().map((pkg) => [pkg.name, pkg.version]));
+  const context = workspaceTarballContext();
   const entries: ReleaseEntry[] = [];
-  for (const { pkg, entry } of await planPackages(repository)) {
-    if (!needsWork(entry)) {
+  for (const { pkg, entry, action, reason } of decidePacking(await planPackages(repository))) {
+    if (action === 'skip') {
+      reportWarning('Release', `skipping ${entry.gitTag}: ${reason}`);
       continue;
     }
     const notes = releaseNotes(pkg, repository);
-    if (entry.onNpm) {
+    if (action === 'release') {
       entries.push({ ...entry, notes });
       continue;
     }
-    if (pkg.version === '0.0.0') {
-      throw scriptError(
-        'UsageError',
-        'pack release',
-        { package: pkg.name },
-        'version 0.0.0 is a placeholder; merge the "Version Packages" pull request first',
-      );
-    }
-    const report = inspectTarball(packPackage(pkg, directory), pkg, versions);
+    const report = inspectTarball(packPackage(pkg, directory), pkg, context);
     if (report.findings.length > 0) {
       const details = report.findings.map(({ rule, detail }) => `${rule}: ${detail}`).join('\n');
       throw scriptError('TarballRejected', 'pack release', { package: pkg.name }, `\n${details}`);
@@ -296,25 +237,11 @@ const readPlan = (directory: string): ReleasePlan => {
 
 /** Refuses a real publish anywhere but GitHub Actions on the upstream release branch. */
 const assertCanExecute = (plan: ReleasePlan): void => {
-  const env = process.env;
-  const expectedRef = `refs/heads/${plan.baseBranch}`;
-  const npmVersion = run('npm', ['--version'], { operation: 'read npm version' }).stdout.trim();
-  const checks: readonly (readonly [boolean, string])[] = [
-    [env.GITHUB_ACTIONS === 'true' && env.CI === 'true', 'runs only in GitHub Actions'],
-    [
-      plan.repository === githubRepository(),
-      `plan is for ${plan.repository}, not ${githubRepository()}`,
-    ],
-    [env.GITHUB_REPOSITORY === plan.repository, `GITHUB_REPOSITORY must be ${plan.repository}`],
-    [env.GITHUB_REF === expectedRef, `GITHUB_REF must be ${expectedRef}`],
-    [env.GITHUB_SHA === plan.commit, `tarballs were packed from ${plan.commit}, not GITHUB_SHA`],
-    [(env.GH_TOKEN ?? '') !== '', 'GH_TOKEN is required to create releases'],
-    [
-      compareVersions(parseVersion(npmVersion), MIN_NPM) >= 0,
-      `npm ${npmVersion} is older than 11.5.1`,
-    ],
-  ];
-  const failed = checks.filter(([ok]) => !ok).map(([, reason]) => reason);
+  const failed = executeBlockers(plan, {
+    env: process.env,
+    repository: githubRepository(),
+    npmVersion: run('npm', ['--version'], { operation: 'read npm version' }).stdout.trim(),
+  });
   if (failed.length > 0) {
     throw scriptError('GuardRejected', 'publish --execute', { failed }, 'refusing to publish');
   }
@@ -426,7 +353,7 @@ const commandPublish = async (from: string | undefined, execute: boolean): Promi
   console.log(
     `${execute ? 'Publishing' : 'Dry run for'} ${plan.entries.length} package(s) from ${plan.commit}`,
   );
-  const scratch = mkdtempSync(join(process.env.RUNNER_TEMP ?? tmpdir(), 'otp-publish-'));
+  const scratch = mkdtempSync(join(process.env.RUNNER_TEMP ?? tmpdir(), 'r5n-publish-'));
   const summary: string[] = [];
   const failures: string[] = [];
   /** Packages that are not on npm after their turn: their dependants are not published. */
@@ -440,15 +367,15 @@ const commandPublish = async (from: string | undefined, execute: boolean): Promi
     const authArgs = execute ? npmUserconfig(scratch) : [];
     // Entries are in dependency order, so a dependency's outcome is known before its dependants.
     for (const entry of plan.entries) {
-      const blockedBy = entry.dependsOn.filter((name) => unavailable.has(name));
-      if (blockedBy.length > 0) {
+      const blockers = blockedBy(entry, unavailable);
+      if (blockers.length > 0) {
         unavailable.add(entry.name);
         fail(
           entry,
           scriptError(
             'ReleaseFailed',
             'publish',
-            { package: entry.gitTag, blockedBy },
+            { package: entry.gitTag, blockedBy: blockers },
             'skipped because a dependency was not published',
           ),
         );
@@ -469,6 +396,7 @@ const commandPublish = async (from: string | undefined, execute: boolean): Promi
             'not on npm and no tarball was packed',
           );
         } else {
+          assertPublishable(entry);
           publishToNpm(entry, join(directory, entry.tarball), execute, authArgs);
         }
         npmResult = onNpm ? 'already published' : `published (\`${entry.distTag}\`)`;
@@ -512,15 +440,18 @@ const commandPublish = async (from: string | undefined, execute: boolean): Promi
 };
 
 runMain('Release', async () => {
-  const { values, positionals } = parseArgs({
-    options: {
-      'out-dir': { type: 'string' },
-      from: { type: 'string' },
-      execute: { type: 'boolean', default: false },
-      help: { type: 'boolean', default: false },
+  const { values, positionals } = parseCli(
+    {
+      options: {
+        'out-dir': { type: 'string' },
+        from: { type: 'string' },
+        execute: { type: 'boolean', default: false },
+        help: { type: 'boolean', default: false },
+      },
+      allowPositionals: true,
     },
-    allowPositionals: true,
-  });
+    USAGE,
+  );
   const [command, ...rest] = positionals;
   if (values.help || command === undefined) {
     console.log(USAGE);

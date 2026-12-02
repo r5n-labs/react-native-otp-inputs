@@ -1,7 +1,7 @@
 {
-  "name": "otp-inputs",
+  "name": "r5n-frontend",
   "private": true,
-  "description": "Monorepo for react-native-otp-inputs and the framework-agnostic @r5n/otp-* packages.",
+  "description": "Monorepo for the R5N frontend packages: headless, React and React Native libraries.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -25,9 +25,12 @@
     "check:packages": "bun run --workspaces check:package",
     "check:tarballs": "bun scripts/check-tarballs.ts",
     "typecheck:scripts": "tsc -p scripts/tsconfig.json",
+    "test:scripts": "bun test ./scripts",
+    "new-package": "bun scripts/new-package.ts",
+    "ci:matrix": "bun scripts/ci-matrix.ts",
     "size": "size-limit",
     "changeset": "changeset",
-    "verify": "bun run lint && bun run build && bun run typecheck && bun run typecheck:scripts && bun run test:coverage && bun run check:packages && bun run check:tarballs && bun run size"
+    "verify": "bun run lint && bun run build && bun run typecheck && bun run typecheck:scripts && bun run test:scripts && bun run test:coverage && bun run check:packages && bun run check:tarballs && bun run size"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",

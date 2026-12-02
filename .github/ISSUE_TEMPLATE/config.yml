@@ -4,7 +4,7 @@ contact_links:
     url: https://github.com/r5n-labs/react-native-otp-inputs/tree/master/docs
     about: Guides, API reference and recipes.
   - name: Migrating from v7 to v8
-    url: https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/migration/v7-to-v8.md
+    url: https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/migration/v7-to-v8.md
     about: Renamed props and behaviour changes.
   - name: Report a security vulnerability
     url: https://github.com/r5n-labs/react-native-otp-inputs/security/advisories/new

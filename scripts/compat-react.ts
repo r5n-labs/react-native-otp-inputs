@@ -1,6 +1,8 @@
 /**
- * Runs the `@r5n/otp-react` Vitest suite (client, server rendering and hydration) against React
- * versions other than the one the workspace pins, in an isolated project outside the workspace:
+ * Runs the Vitest suite of a `react` package (client, server rendering and hydration) against
+ * React versions other than the one the workspace pins, in an isolated project outside the
+ * workspace. The package is the one given by `--package-dir`, or the only package whose `r5n.kind`
+ * is `react`:
  *
  *   floor   newest patch of the minimum minor in `peerDependencies` (`react >=18.2` -> 18.2.x),
  *           with the matching `react-dom` and the newest `@types/react` / `@types/react-dom` of
@@ -14,17 +16,18 @@
  *
  * The library sources are also type-checked against those React types (tests excluded: they may use
  * newer APIs, and skip at runtime what the installed React lacks). Sources and tests are copied
- * unchanged; `@r5n/otp-core` is installed from a tarball packed with `bun pm pack`, so build it
- * first (`bun run --filter @r5n/otp-core build`).
+ * unchanged; workspace dependencies are built and installed from tarballs packed with
+ * `bun pm pack`.
  *
  * Usage: bun scripts/compat-react.ts --target floor|latest [--react <version>] [--package-dir <dir>]
  *        [--work-dir <dir>] [--keep] [-- <extra vitest arguments>]
  */
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { parseArgs } from 'node:util';
+import { parseCli } from './lib/cli.ts';
 import {
   type CompatTarget,
+  compatPackage,
   type DependencyOverrides,
   newestOfMinor,
   newestPatchOf,
@@ -35,7 +38,7 @@ import {
 import { runMain, scriptError } from './lib/errors.ts';
 import { run } from './lib/exec.ts';
 import { fetchRegistryPackage } from './lib/registry.ts';
-import { type PackageManifest, readManifest, repoRoot, rootManifest } from './lib/workspace.ts';
+import { type PublicPackage, publicPackages, repoRoot, rootManifest } from './lib/workspace.ts';
 
 interface Matrix {
   readonly react: string;
@@ -61,7 +64,7 @@ const REPORTED_PACKAGES = [
 
 const resolveMatrix = async (
   target: CompatTarget,
-  manifest: PackageManifest,
+  pkg: PublicPackage,
   reactOverride: string | undefined,
 ): Promise<Matrix> => {
   const [reactRegistry, typesRegistry, typesDomRegistry] = await Promise.all([
@@ -80,7 +83,7 @@ const resolveMatrix = async (
   const react =
     reactOverride ??
     (target === 'floor'
-      ? newestPatchOf('react', reactRegistry, peerMinimum(manifest, 'react'))
+      ? newestPatchOf('react', reactRegistry, peerMinimum(pkg, 'react'))
       : (reactRegistry.distTags.latest ?? ''));
   if (react === '') {
     throw scriptError(
@@ -137,25 +140,28 @@ const typecheckConfig = (packageDir: string): string => {
 };
 
 runMain('React compatibility', async () => {
-  const { values, positionals } = parseArgs({
-    options: {
-      target: { type: 'string' },
-      react: { type: 'string' },
-      'package-dir': { type: 'string', default: join(repoRoot, 'packages', 'otp-react') },
-      'work-dir': { type: 'string' },
-      keep: { type: 'boolean', default: false },
-      help: { type: 'boolean', default: false },
+  const { values, positionals } = parseCli(
+    {
+      options: {
+        target: { type: 'string' },
+        react: { type: 'string' },
+        'package-dir': { type: 'string' },
+        'work-dir': { type: 'string' },
+        keep: { type: 'boolean', default: false },
+        help: { type: 'boolean', default: false },
+      },
+      allowPositionals: true,
     },
-    allowPositionals: true,
-  });
+    USAGE,
+  );
   if (values.help) {
     console.log(USAGE);
     return;
   }
   const target = parseTarget(values.target, USAGE);
-  const packageDir = resolve(values['package-dir']);
-  const manifest = readManifest(join(packageDir, 'package.json'), 'read package manifest');
-  const matrix = await resolveMatrix(target, manifest, values.react);
+  const pkg = compatPackage(publicPackages(), 'react', values['package-dir'], USAGE);
+  const { dir: packageDir, manifest } = pkg;
+  const matrix = await resolveMatrix(target, pkg, values.react);
   console.log(`Target ${target}: react ${matrix.react}`);
 
   withFixture(

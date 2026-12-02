@@ -27,6 +27,10 @@
   "contributors": [
     "Michal Kantor <kantorm96@gmail.com>"
   ],
+  "r5n": {
+    "product": "otp-inputs",
+    "kind": "react"
+  },
   "sideEffects": false,
   "type": "module",
   "exports": {

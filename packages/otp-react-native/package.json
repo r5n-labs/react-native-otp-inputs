@@ -28,6 +28,11 @@
   "contributors": [
     "Michal Kantor <kantorm96@gmail.com>"
   ],
+  "r5n": {
+    "product": "otp-inputs",
+    "kind": "react-native",
+    "flagship": true
+  },
   "type": "module",
   "sideEffects": false,
   "main": "./lib/commonjs/index.js",

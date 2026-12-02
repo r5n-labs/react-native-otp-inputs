@@ -1,6 +1,7 @@
 /**
- * Shared steps of the compatibility scripts: pick versions from the registry, and run a package's
- * own test suite in an isolated project outside the workspace with some dependencies replaced.
+ * Shared steps of the compatibility scripts: pick the package to test, pick versions from the
+ * registry, and run the package's own test suite in an isolated project outside the workspace
+ * with some dependencies replaced.
  */
 import {
   cpSync,
@@ -12,17 +13,24 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, join, relative, sep } from 'node:path';
+import { basename, join, relative, resolve, sep } from 'node:path';
 import { scriptError } from './errors.ts';
 import { run } from './exec.ts';
+import type { PackageKind } from './r5n.ts';
 import type { RegistryPackage } from './registry.ts';
 import { compareVersions, isPrerelease, parseVersion, type Version } from './semver.ts';
 import { packPackage } from './tarball.ts';
 import {
+  DEPENDENCY_FIELDS,
   type DependencyMap,
   listWorkspacePackages,
   type PackageManifest,
+  type PublicPackage,
+  packagesOfKind,
+  RUNTIME_DEPENDENCY_FIELDS,
   readManifest,
+  sortByDependencies,
+  type WorkspacePackage,
 } from './workspace.ts';
 
 export type CompatTarget = 'floor' | 'latest';
@@ -42,6 +50,46 @@ export const parseTarget = (value: string | undefined, usage: string): CompatTar
   }
 };
 
+/**
+ * The package a compatibility run tests: the public workspace package in `--package-dir` (it must
+ * have the script's kind), or the only package of that kind.
+ */
+export const compatPackage = (
+  packages: readonly PublicPackage[],
+  kind: PackageKind,
+  packageDir: string | undefined,
+  usage: string,
+): PublicPackage => {
+  const candidates = packagesOfKind(packages, kind);
+  if (packageDir === undefined) {
+    const [only] = candidates;
+    if (only !== undefined && candidates.length === 1) {
+      return only;
+    }
+    throw scriptError(
+      'UsageError',
+      'select package',
+      { kind, candidates: candidates.map((pkg) => pkg.relativeDir) },
+      candidates.length === 0
+        ? `no public workspace package has kind "${kind}"`
+        : `several packages have kind "${kind}": pass --package-dir\n${usage}`,
+    );
+  }
+  const dir = resolve(packageDir);
+  const match = packages.find((pkg) => pkg.dir === dir);
+  if (match?.r5n.kind !== kind) {
+    throw scriptError(
+      'UsageError',
+      'select package',
+      { packageDir, kind, candidates: candidates.map((pkg) => pkg.relativeDir) },
+      match === undefined
+        ? 'not the directory of a public workspace package'
+        : `the package has kind "${match.r5n.kind}", this script tests "${kind}" packages`,
+    );
+  }
+  return match;
+};
+
 const tryParseVersion = (text: string): Version | undefined => {
   try {
     return parseVersion(text);
@@ -50,20 +98,74 @@ const tryParseVersion = (text: string): Version | undefined => {
   }
 };
 
-/** `>=0.76` -> 0.76.0. Only this form is accepted, so the floor is never guessed. */
-export const peerMinimum = (manifest: PackageManifest, peer: string): Version => {
-  const range = manifest.peerDependencies?.[peer] ?? '';
-  const match = /^>=\s*(\d+)\.(\d+)(?:\.(\d+))?$/.exec(range.trim());
-  if (match === null) {
-    throw scriptError(
-      'UsageError',
-      'derive compatibility floor',
-      { peer, range },
-      'peerDependencies must use ">=X.Y" or ">=X.Y.Z"',
-    );
+/** `18.2` -> 18.2.0; `x` and `*` have no number. */
+const bound = (part: string | undefined): number | undefined =>
+  part === undefined ? 0 : /^\d+$/.test(part) ? Number(part) : undefined;
+
+const LOWER_BOUND = /^(?:>=|\^|~|=)?v?(\d+|[xX*])(?:\.(\d+|[xX*]))?(?:\.(\d+|[xX*]))?$/;
+
+/**
+ * The lowest version one `||` alternative accepts: its greatest lower bound. `undefined` when it has
+ * none (`<20`, `*`) or uses a form that cannot be read as one (`>18.2.0`, a prerelease, a hyphen
+ * range), so the floor is never guessed.
+ */
+const alternativeFloor = (alternative: string): Version | undefined => {
+  const comparators = alternative
+    .trim()
+    .replace(/(>=|<=|>|<|\^|~|=)\s+/g, '$1')
+    .split(/\s+/)
+    .filter((comparator) => comparator !== '');
+  let floor: Version | undefined;
+  for (const comparator of comparators) {
+    if (comparator.startsWith('<')) {
+      continue;
+    }
+    const match = LOWER_BOUND.exec(comparator);
+    if (match === null) {
+      return undefined;
+    }
+    const major = bound(match[1]);
+    const minor = bound(match[2]);
+    const patch = bound(match[3]);
+    if (major === undefined) {
+      continue;
+    }
+    const candidate: Version = { major, minor: minor ?? 0, patch: patch ?? 0, prerelease: [] };
+    floor = floor === undefined || compareVersions(candidate, floor) > 0 ? candidate : floor;
   }
-  const [, major = '0', minor = '0', patch = '0'] = match;
-  return parseVersion(`${major}.${minor}.${patch}`);
+  return floor;
+};
+
+/**
+ * The lowest version a peer range accepts: the lowest lower bound of its `||` alternatives.
+ * Accepts `>=X.Y[.Z]`, `^X.Y[.Z]`, `~X.Y[.Z]`, `X.Y.Z` and `X.Y.x`, with upper bounds (`<20`) and
+ * alternatives (`^18.2 || ^19`). `undefined` when any alternative has no readable lower bound.
+ */
+export const rangeFloor = (range: string): Version | undefined => {
+  const floors = range.split('||').map(alternativeFloor);
+  const known = floors.filter((floor): floor is Version => floor !== undefined);
+  if (known.length !== floors.length) {
+    return undefined;
+  }
+  return known.reduce((lowest, floor) => (compareVersions(floor, lowest) < 0 ? floor : lowest));
+};
+
+/** The floor of the `peer` range of a package; fails naming the package, the field and the file. */
+export const peerMinimum = (
+  pkg: Pick<WorkspacePackage, 'name' | 'manifest' | 'relativeDir'>,
+  peer: string,
+): Version => {
+  const range = pkg.manifest.peerDependencies?.[peer];
+  const floor = range === undefined ? undefined : rangeFloor(range);
+  if (floor !== undefined) {
+    return floor;
+  }
+  throw scriptError(
+    'WorkspaceInvalid',
+    'derive compatibility floor',
+    { package: pkg.name, field: `peerDependencies["${peer}"]`, range: range ?? '' },
+    `the compatibility floor is the lowest version the range accepts, so it needs a lower bound: edit peerDependencies in ${pkg.relativeDir}/package.json to use ">=X.Y[.Z]", "^X.Y[.Z]" or "~X.Y[.Z]", optionally with an upper bound ("<20") or alternatives ("^18.2 || ^19")`,
+  );
 };
 
 export const newestStable = (
@@ -129,17 +231,121 @@ export const applyOverrides = (
   return merged;
 };
 
-/** Packs the workspace packages the package depends on and points the fixture at the tarballs. */
-const vendorWorkspaceDependencies = (manifest: PackageManifest, workDir: string): DependencyMap => {
+/** Builds a workspace dependency, so the packed tarball holds its current build output. */
+const buildWorkspacePackage = (pkg: WorkspacePackage): void => {
+  if (pkg.manifest.scripts?.build === undefined) {
+    return;
+  }
+  run('bun', ['run', 'build'], {
+    cwd: pkg.dir,
+    operation: `build ${pkg.name}`,
+    inherit: true,
+  });
+};
+
+/**
+ * The workspace packages a fixture must install from tarballs, in dependency order: every workspace
+ * package that `manifest` references in any dependency field (a development dependency such as a
+ * shared test helper, a peer, an optional dependency), and what those packages install in turn
+ * (their `dependencies`, `peerDependencies` and `optionalDependencies`; their development
+ * dependencies are not installed with them). Fails early when a `workspace:` reference names a
+ * package that is not in the workspace, because the fixture could not install it either.
+ */
+export const planVendoring = (
+  manifest: PackageManifest,
+  workspace: ReadonlyMap<string, WorkspacePackage>,
+): readonly WorkspacePackage[] => {
+  const root = manifest.name;
+  const needed = new Map<string, WorkspacePackage>();
+  const visit = (
+    owner: string,
+    owned: PackageManifest,
+    fields: readonly (typeof DEPENDENCY_FIELDS)[number][],
+  ): void => {
+    for (const field of fields) {
+      for (const [name, range] of Object.entries(owned[field] ?? {})) {
+        const pkg = workspace.get(name);
+        if (pkg === undefined && range.startsWith('workspace:')) {
+          throw scriptError(
+            'WorkspaceInvalid',
+            'vendor workspace dependencies',
+            { package: owner, field, dependency: name },
+            `"${range}" names a package that is not in the workspace, so the compatibility fixture cannot install it`,
+          );
+        }
+        if (pkg !== undefined && name !== root && !needed.has(name)) {
+          needed.set(name, pkg);
+          visit(name, pkg.manifest, RUNTIME_DEPENDENCY_FIELDS);
+        }
+      }
+    }
+  };
+  visit(root ?? '', manifest, DEPENDENCY_FIELDS);
+  return sortByDependencies([...needed.values()]);
+};
+
+interface FixtureDependencies {
+  readonly dependencies: DependencyMap;
+  readonly devDependencies: DependencyMap | undefined;
+  readonly optionalDependencies: DependencyMap | undefined;
+  readonly peerDependencies: DependencyMap | undefined;
+}
+
+/**
+ * The dependency fields of the fixture's `package.json`: every vendored workspace package points at
+ * its tarball. A workspace peer cannot stay a peer (the fixture is the project that installs it), so
+ * it is installed from its tarball as a dependency, unless another field installs it already.
+ */
+export const fixtureDependencies = (
+  manifest: PackageManifest,
+  tarballs: ReadonlyMap<string, string>,
+): FixtureDependencies => {
+  const rewrite = (map: DependencyMap | undefined): DependencyMap | undefined =>
+    map === undefined
+      ? undefined
+      : Object.fromEntries(
+          Object.entries(map).map(([name, range]) => [name, tarballs.get(name) ?? range]),
+        );
+  const dependencies = rewrite(manifest.dependencies) ?? {};
+  const devDependencies = rewrite(manifest.devDependencies);
+  const optionalDependencies = rewrite(manifest.optionalDependencies);
+  const peers = Object.entries(manifest.peerDependencies ?? {});
+  const installed = new Set([
+    ...Object.keys(dependencies),
+    ...Object.keys(devDependencies ?? {}),
+    ...Object.keys(optionalDependencies ?? {}),
+  ]);
+  const movedPeers = peers.filter(([name]) => tarballs.has(name) && !installed.has(name));
+  return {
+    dependencies: {
+      ...dependencies,
+      ...Object.fromEntries(movedPeers.map(([name]) => [name, tarballs.get(name) ?? ''])),
+    },
+    devDependencies,
+    optionalDependencies,
+    peerDependencies:
+      manifest.peerDependencies === undefined
+        ? undefined
+        : Object.fromEntries(peers.filter(([name]) => !tarballs.has(name))),
+  };
+};
+
+/**
+ * Builds and packs the workspace packages the package references (directly or through one another)
+ * and returns their tarballs by name, because none of them is on npm at this version yet.
+ */
+const vendorWorkspaceDependencies = (
+  manifest: PackageManifest,
+  workDir: string,
+): ReadonlyMap<string, string> => {
   const workspace = new Map(listWorkspacePackages().map((pkg) => [pkg.name, pkg]));
   const vendor = join(workDir, 'vendor');
   mkdirSync(vendor, { recursive: true });
-  return Object.fromEntries(
-    Object.entries(manifest.dependencies ?? {}).map(([name, range]) => {
-      const pkg = workspace.get(name);
-      return pkg === undefined
-        ? [name, range]
-        : [name, `file:./vendor/${basename(packPackage(pkg, vendor))}`];
+  // Dependencies first: a package's build may need the build output of what it depends on.
+  return new Map(
+    planVendoring(manifest, workspace).map((pkg) => {
+      buildWorkspacePackage(pkg);
+      return [pkg.name, `file:./vendor/${basename(packPackage(pkg, vendor))}`];
     }),
   );
 };
@@ -171,7 +377,7 @@ export interface FixtureOptions {
  */
 export const withFixture = (options: FixtureOptions, test: (workDir: string) => void): void => {
   const { target, packageDir, manifest } = options;
-  const workDir = options.workDir ?? mkdtempSync(join(tmpdir(), `otp-compat-${target}-`));
+  const workDir = options.workDir ?? mkdtempSync(join(tmpdir(), `r5n-compat-${target}-`));
   if (existsSync(workDir) && readdirSync(workDir).length > 0) {
     throw scriptError(
       'UsageError',
@@ -189,14 +395,24 @@ export const withFixture = (options: FixtureOptions, test: (workDir: string) => 
         return !SKIPPED_DIRECTORIES.has(path) && !path.split(sep).includes('node_modules');
       },
     });
+    const tarballs = vendorWorkspaceDependencies(manifest, workDir);
+    const vendored = fixtureDependencies(manifest, tarballs);
     const fixture: PackageManifest = {
       ...manifest,
       // Lifecycle scripts such as `prepare` must not run in the fixture.
       scripts: undefined,
       name: `${manifest.name ?? 'package'}-compat-${target}`,
       private: true,
-      dependencies: vendorWorkspaceDependencies(manifest, workDir),
-      devDependencies: applyOverrides(manifest.devDependencies, options.devDependencies),
+      dependencies: vendored.dependencies,
+      devDependencies: applyOverrides(vendored.devDependencies, options.devDependencies),
+      ...(vendored.optionalDependencies === undefined
+        ? {}
+        : { optionalDependencies: vendored.optionalDependencies }),
+      ...(vendored.peerDependencies === undefined
+        ? {}
+        : { peerDependencies: vendored.peerDependencies }),
+      // Every vendored package, so a vendored package's own workspace dependencies resolve too.
+      ...(tarballs.size === 0 ? {} : { overrides: Object.fromEntries(tarballs) }),
     };
     writeFileSync(join(workDir, 'package.json'), `${JSON.stringify(fixture, null, 2)}\n`);
     // Same as the workspace bunfig: a flat node_modules, as the React Native Jest preset expects.

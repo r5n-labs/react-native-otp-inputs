@@ -1,5 +1,11 @@
 # Changelog
 
+> Releases after 7.0.0 (7.1.0 to 7.4.0) are recorded only in
+> [GitHub releases](https://github.com/r5n-labs/react-native-otp-inputs/releases). The v6 and v7
+> entries below are kept as history. Their install instructions, with
+> `@react-native-clipboard/clipboard` as a required peer dependency, do not apply to v8: v8 has no
+> native dependencies, and clipboard autofill is an opt-in that takes the clipboard module you pass.
+
 ## v7.0.0 (31/03/2021)
 
 `@react-native-community/clipboard` has been changed to `@react-native-clipboard/clipboard`.

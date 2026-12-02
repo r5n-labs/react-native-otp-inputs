@@ -27,12 +27,12 @@ describe('compatibilityMatrix', () => {
       pkg('widgets-native', 'react-native'),
     ]);
     assert.deepEqual(summary(matrix.floor.include), [
-      'React floor | @acme/widgets-react | packages/widgets-react | scripts/compat-react.ts',
-      'React Native floor | widgets-native | packages/widgets-native | scripts/compat-rn.ts',
+      'React floor | @acme/widgets-react | packages/widgets-react | tools/compat-react.ts',
+      'React Native floor | widgets-native | packages/widgets-native | tools/compat-rn.ts',
     ]);
     assert.deepEqual(summary(matrix.latest.include), [
-      'React latest | @acme/widgets-react | packages/widgets-react | scripts/compat-react.ts',
-      'React Native latest | widgets-native | packages/widgets-native | scripts/compat-rn.ts',
+      'React latest | @acme/widgets-react | packages/widgets-react | tools/compat-react.ts',
+      'React Native latest | widgets-native | packages/widgets-native | tools/compat-rn.ts',
     ]);
     assert.ok(matrix.floor.include.every((entry) => entry.target === 'floor'));
     assert.ok(matrix.latest.include.every((entry) => entry.target === 'latest'));

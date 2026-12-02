@@ -13,15 +13,15 @@ workflow or script names a package. Today they are `react-native-otp-inputs`, `@
 1. Every pull request that changes a published package adds a changeset (`bun run changeset`).
 2. On each push to `master` with pending changesets, the workflow opens or updates the
    **"chore(release): version packages"** pull request from `changeset-release/master`. It runs
-   [`scripts/version.ts`](../scripts/version.ts): `changeset version`, then
+   [`tools/version.ts`](../tools/version.ts): `changeset version`, then
    `bun install --lockfile-only` (Changesets does not refresh the workspace versions in
    `bun.lock`), then Biome on the generated files. It then dispatches CI on that branch, because
    commits pushed with `GITHUB_TOKEN` start no workflows.
 3. Merging that pull request publishes. The `pack` job builds, runs publint and attw, packs each
    package whose version is not on npm with `bun pm pack`, checks every tarball
-   ([`scripts/check-tarballs.ts`](../scripts/check-tarballs.ts) rules), and uploads them. The
+   ([`tools/check-tarballs.ts`](../tools/check-tarballs.ts) rules), and uploads them. The
    `publish` job (Node.js only, no dependency install) runs
-   [`scripts/publish.ts`](../scripts/publish.ts). For each package, dependencies first, it calls
+   [`tools/publish.ts`](../tools/publish.ts). For each package, dependencies first, it calls
    `npm publish <tarball> --provenance` and then creates the `<name>@<version>` tag and GitHub
    release from the changelog entry. Only stable releases of a package whose `r5n` block says
    `"flagship": true` are marked "Latest" (today `react-native-otp-inputs`); a repository has one
@@ -72,22 +72,22 @@ unknown fields):
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `product`  | Required. Groups the packages of one product (`docs/<product>/`, one flagship at most).                                        |
 | `kind`     | Required. `headless`, `react` or `react-native`: selects the compatibility jobs, the tarball rules and the generator template. |
-| `flagship` | Optional. Its stable releases get GitHub's "Latest" badge (`scripts/publish.ts`).                                              |
+| `flagship` | Optional. Its stable releases get GitHub's "Latest" badge (`tools/publish.ts`).                                                |
 | `tarball`  | Optional. Documented exceptions to the tarball rules (below). Each needs a `reason`.                                           |
 
 A package without the block, or with an unknown key, fails every script that reads the workspace
 with a message that names the package. The tooling that reads it:
 
-- [`scripts/ci-matrix.ts`](../scripts/ci-matrix.ts) turns `kind` and the peer ranges into the
+- [`tools/ci-matrix.ts`](../tools/ci-matrix.ts) turns `kind` and the peer ranges into the
   compatibility jobs of [`ci.yml`](./workflows/ci.yml): a `react` package gets the React floor and
   latest jobs, a `react-native` package the React Native ones, a `headless` package none. Adding a
   package of a known kind needs no change to `ci.yml`. Print the result with
   `bun run ci:matrix`.
-- [`scripts/check-tarballs.ts`](../scripts/check-tarballs.ts) and `scripts/publish.ts pack` derive
+- [`tools/check-tarballs.ts`](../tools/check-tarballs.ts) and `tools/publish.ts pack` derive
   the tarball rules from the package itself (below).
-- [`scripts/publish.ts`](../scripts/publish.ts) publishes every public workspace package in
+- [`tools/publish.ts`](../tools/publish.ts) publishes every public workspace package in
   dependency order and reads `flagship`.
-- [`scripts/new-package.ts`](../scripts/new-package.ts) writes the block for a new package.
+- [`tools/new-package.ts`](../tools/new-package.ts) writes the block for a new package.
 
 ### Tarball rules
 
@@ -212,7 +212,7 @@ These cannot be done from a pull request. Status as read through the GitHub API 
       (`npm trust github <package> ... --allow-publish`).
 
    Alternatively, publish the first versions by hand, with your own two-factor prompt: run
-   `bun scripts/publish.ts pack --out-dir <dir>` on the merged version commit, then
+   `bun tools/publish.ts pack --out-dir <dir>` on the merged version commit, then
    `npm publish <dir>/<tarball> --access public --tag <dist-tag>` for each new package in the
    order of `<dir>/release-plan.json`, with the dist-tags it records. Then re-run the release
    workflow, which skips them and publishes the rest.
@@ -221,7 +221,7 @@ These cannot be done from a pull request. Status as read through the GitHub API 
    access to "Require two-factor authentication and disallow tokens".
 
 Trusted publishing needs npm 11.5.1 or newer on a GitHub-hosted runner. Node.js 24 from
-[`.nvmrc`](../.nvmrc) bundles a newer npm, and `scripts/publish.ts` checks the version.
+[`.nvmrc`](../.nvmrc) bundles a newer npm, and `tools/publish.ts` checks the version.
 Provenance is generated only when publishing from a public repository.
 
 ### GitHub
@@ -261,7 +261,7 @@ read and write]. Every workflow declares its own permissions.
    ```text
    # Changes here can publish to npm or change what is published.
    /.github/                <owners>
-   /scripts/                <owners>
+   /tools/                <owners>
    /templates/              <owners>
    /.changeset/config.json  <owners>
    /.size-limit.mjs         <owners>
@@ -283,7 +283,7 @@ The floor jobs gate pull requests through `CI passed`; the `latest` jobs are not
 fail a run only on `master` and on the weekly schedule (see the comment in
 [`ci.yml`](./workflows/ci.yml)).
 
-**`react-native` kind** ([`scripts/compat-rn.ts`](../scripts/compat-rn.ts), Jest):
+**`react-native` kind** ([`tools/compat-rn.ts`](../tools/compat-rn.ts), Jest):
 
 | Target | React Native                                                           | React                                                     | Test renderer                                                 |
 | ------ | ---------------------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------- |
@@ -303,7 +303,7 @@ screen reader on a device, or compare the old architecture with the New Architec
 Types Wrong, tarball contents). Check device behaviour by hand before a major release, and raise
 the floor (with a changeset) rather than let it fail.
 
-**`react` kind** ([`scripts/compat-react.ts`](../scripts/compat-react.ts), Vitest with happy-dom):
+**`react` kind** ([`tools/compat-react.ts`](../tools/compat-react.ts), Vitest with happy-dom):
 
 | Target | React and React DOM                            | Types                               |
 | ------ | ---------------------------------------------- | ----------------------------------- |
@@ -313,7 +313,7 @@ the floor (with a changeset) rather than let it fail.
 The job type-checks the library sources against those types, then runs the package's tests (for
 `@r5n/otp-react`: client, server rendering and hydration). It does not run a real browser. To try a
 lower floor before changing the peer range, pass a version:
-`bun scripts/compat-react.ts --target floor --react 18.2.0`.
+`bun tools/compat-react.ts --target floor --react 18.2.0`.
 
 The floor is the lowest version the peer range accepts: `>=X.Y[.Z]`, `^X.Y[.Z]`, `~X.Y[.Z]` and
 `||` alternatives (`^18.2 || ^19` has the floor 18.2.0) all work, with or without an upper bound
@@ -321,7 +321,7 @@ The floor is the lowest version the peer range accepts: `>=X.Y[.Z]`, `^X.Y[.Z]`,
 prerelease cannot give a floor: the plan job then fails for every pull request, with the package,
 the field and the file to edit named, and it also fails when a kind's peers are missing. Run a
 target locally with
-`bun scripts/compat-rn.ts --target floor` or `bun scripts/compat-react.ts --target floor` (or
+`bun tools/compat-rn.ts --target floor` or `bun tools/compat-react.ts --target floor` (or
 `latest`); add `--package-dir packages/<folder>` to choose a package (without it the script tests
 the only package of its kind, and fails asking for the option when there are several) and `--keep`
 to inspect the install.
@@ -340,9 +340,9 @@ Nothing here writes to npm or GitHub.
 ```sh
 bun run build
 bun run check:tarballs                               # tarball rules, derived from each package
-bun scripts/publish.ts plan                          # what is unpublished or has no release
-bun scripts/publish.ts pack --out-dir <empty dir>    # pack and check what would be published (warns about packages at 0.0.0)
-bun scripts/publish.ts publish --from <empty dir>    # npm publish --dry-run, prints gh commands
+bun tools/publish.ts plan                          # what is unpublished or has no release
+bun tools/publish.ts pack --out-dir <empty dir>    # pack and check what would be published (warns about packages at 0.0.0)
+bun tools/publish.ts publish --from <empty dir>    # npm publish --dry-run, prints gh commands
 ```
 
 `publish --execute` refuses to run outside GitHub Actions on the base branch of the repository in

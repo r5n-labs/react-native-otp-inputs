@@ -45,7 +45,7 @@ tooling reads.
 | Path          | Contents                                                                                                      |
 | ------------- | ------------------------------------------------------------------------------------------------------------- |
 | `docs/`       | The [documentation index](docs/README.md), the [monorepo guide](docs/monorepo.md) and one folder per product. |
-| `scripts/`    | Release and check scripts: compatibility runs, tarball checks, versioning, publishing, the package generator. |
+| `tools/`      | Release and check scripts: compatibility runs, tarball checks, versioning, publishing, the package generator. |
 | `templates/`  | The package generator's [templates](templates/README.md), one per kind. Never published.                      |
 | `.changeset/` | Pending changesets.                                                                                           |
 | `.github/`    | CI and release workflows, issue forms, the [release guide](.github/RELEASING.md).                             |
@@ -67,8 +67,8 @@ Run from the repository root:
 | `bun run test`              | Runs every package's tests.                                                                                                   |
 | `bun run test:coverage`     | Tests with coverage; each package enforces its thresholds.                                                                    |
 | `bun run typecheck`         | Type-checks every package.                                                                                                    |
-| `bun run typecheck:scripts` | Type-checks `scripts/`.                                                                                                       |
-| `bun run test:scripts`      | Runs the tests of `scripts/` (`bun test ./scripts`).                                                                          |
+| `bun run typecheck:scripts` | Type-checks `tools/`.                                                                                                         |
+| `bun run test:scripts`      | Runs the tests of `tools/` (`bun test ./tools`).                                                                              |
 | `bun run lint`              | Biome lint and format check (`bun run lint:fix` applies fixes, `bun run format` formats).                                     |
 | `bun run check:packages`    | publint and Are the Types Wrong for each package (build first).                                                               |
 | `bun run check:tarballs`    | Packs each package and checks the files that would be published.                                                              |
@@ -95,10 +95,10 @@ dependencies themselves. `--package-dir` chooses the package; it is required onc
 share a kind ([monorepo guide](docs/monorepo.md#continuous-integration)):
 
 ```sh
-bun scripts/compat-rn.ts --target floor --package-dir packages/otp-react-native
-bun scripts/compat-rn.ts --target latest --package-dir packages/otp-react-native
-bun scripts/compat-react.ts --target floor --package-dir packages/otp-react
-bun scripts/compat-react.ts --target latest --package-dir packages/otp-react
+bun tools/compat-rn.ts --target floor --package-dir packages/otp-react-native
+bun tools/compat-rn.ts --target latest --package-dir packages/otp-react-native
+bun tools/compat-react.ts --target floor --package-dir packages/otp-react
+bun tools/compat-react.ts --target latest --package-dir packages/otp-react
 ```
 
 For React Native, the floor is the newest 0.76.x with React 18.3.x, the `react-native` Jest preset

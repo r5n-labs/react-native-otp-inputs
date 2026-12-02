@@ -5,7 +5,7 @@
  * `bin` target present, kind rules (no sources in `headless` and `react` packages), and no
  * `workspace:`/`file:`-style ranges in the packed manifest.
  *
- * Usage: bun scripts/check-tarballs.ts [--keep] [package name or directory ...]
+ * Usage: bun tools/check-tarballs.ts [--keep] [package name or directory ...]
  * Build the packages first (`bun run build`).
  */
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -27,7 +27,7 @@ type Outcome =
   | { readonly kind: 'checked'; readonly pkg: PublicPackage; readonly report: TarballReport }
   | { readonly kind: 'error'; readonly pkg: PublicPackage; readonly message: string };
 
-const USAGE = 'Usage: bun scripts/check-tarballs.ts [--keep] [package name or directory ...]';
+const USAGE = 'Usage: bun tools/check-tarballs.ts [--keep] [package name or directory ...]';
 
 const check = (pkg: PublicPackage, destination: string, context: TarballContext): Outcome => {
   try {

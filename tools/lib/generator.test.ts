@@ -609,13 +609,9 @@ describe('planGeneration and applyPlan (in a scratch repository)', () => {
 
 describe('new-package command', () => {
   const run = (...args: readonly string[]): { status: number | null; output: string } => {
-    const result = spawnSync(
-      process.execPath,
-      [join(repoRoot, 'scripts/new-package.ts'), ...args],
-      {
-        encoding: 'utf8',
-      },
-    );
+    const result = spawnSync(process.execPath, [join(repoRoot, 'tools/new-package.ts'), ...args], {
+      encoding: 'utf8',
+    });
     return { status: result.status, output: `${result.stdout}${result.stderr}` };
   };
 

@@ -16,7 +16,7 @@
  * have, or that is no longer assignable to theirs, fails that step. Workspace dependencies are built
  * and installed from tarballs packed with `bun pm pack`.
  *
- * Usage: bun scripts/compat-rn.ts --target floor|latest [--package-dir <dir>] [--work-dir <dir>]
+ * Usage: bun tools/compat-rn.ts --target floor|latest [--package-dir <dir>] [--work-dir <dir>]
  *        [--keep] [-- <extra bun test arguments>]
  */
 import { existsSync, readFileSync } from 'node:fs';
@@ -30,7 +30,7 @@ import { fetchRegistryPackage } from './lib/registry.ts';
 import { publicPackages, repoRoot, rootManifest } from './lib/workspace.ts';
 
 const USAGE =
-  'Usage: bun scripts/compat-rn.ts --target floor|latest [--package-dir <dir>] [--work-dir <dir>] [--keep] [-- <bun test args>]';
+  'Usage: bun tools/compat-rn.ts --target floor|latest [--package-dir <dir>] [--work-dir <dir>] [--keep] [-- <bun test args>]';
 const REPORTED_PACKAGES = [
   'react-native',
   'react',

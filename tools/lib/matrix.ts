@@ -1,7 +1,7 @@
 /**
  * The compatibility jobs of CI, derived from the manifests: every public package of kind `react`
- * runs `scripts/compat-react.ts`, every package of kind `react-native` runs
- * `scripts/compat-rn.ts`, each against the floor and the latest of its peer ranges. A `headless`
+ * runs `tools/compat-react.ts`, every package of kind `react-native` runs
+ * `tools/compat-rn.ts`, each against the floor and the latest of its peer ranges. A `headless`
  * package has no peer to test against.
  */
 import { type CompatTarget, peerMinimum } from './compat.ts';
@@ -20,10 +20,10 @@ interface CompatSpec {
 }
 
 const COMPAT: Readonly<Record<CompatKind, CompatSpec>> = {
-  react: { label: 'React', script: 'scripts/compat-react.ts', floorPeers: ['react'] },
+  react: { label: 'React', script: 'tools/compat-react.ts', floorPeers: ['react'] },
   'react-native': {
     label: 'React Native',
-    script: 'scripts/compat-rn.ts',
+    script: 'tools/compat-rn.ts',
     floorPeers: ['react-native', 'react'],
   },
 };

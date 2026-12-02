@@ -27,7 +27,7 @@ docs/
   monorepo.md            this guide
   otp-inputs/            OTP inputs documentation (one folder per product)
   API.md                 v7 pointer, linked from the npm pages of react-native-otp-inputs 7.x
-scripts/                 release, compatibility and check scripts, the generator, their tests
+tools/                 release, compatibility and check scripts, the generator, their tests
 templates/               the generator's templates, one per kind, and the product docs stub
 .changeset/              pending changesets
 .github/                 CI and release workflows, the setup action, issue forms, RELEASING.md
@@ -79,12 +79,12 @@ ignores the block; the scripts read it instead of keeping a list of packages:
 }
 ```
 
-| Field      | Required | Meaning                                                                                                                                                           |
-| ---------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `product`  | yes      | The product id, lower-case kebab-case. Groups the packages of one product and names `docs/<product>/`.                                                            |
-| `kind`     | yes      | `headless`, `react` or `react-native`.                                                                                                                            |
-| `flagship` | no       | `true` on the package whose stable releases get GitHub's "Latest" badge (read by `scripts/publish.ts`). At most one per product: today `react-native-otp-inputs`. |
-| `tarball`  | no       | Documented exceptions to the [tarball rules](#tarball-rules), each with a `reason`.                                                                               |
+| Field      | Required | Meaning                                                                                                                                                         |
+| ---------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `product`  | yes      | The product id, lower-case kebab-case. Groups the packages of one product and names `docs/<product>/`.                                                          |
+| `kind`     | yes      | `headless`, `react` or `react-native`.                                                                                                                          |
+| `flagship` | no       | `true` on the package whose stable releases get GitHub's "Latest" badge (read by `tools/publish.ts`). At most one per product: today `react-native-otp-inputs`. |
+| `tarball`  | no       | Documented exceptions to the [tarball rules](#tarball-rules), each with a `reason`.                                                                             |
 
 Today `@r5n/otp-core` is `headless`, `@r5n/otp-react` is `react` and `react-native-otp-inputs` is
 `react-native` with `"flagship": true`; all three have `"product": "otp-inputs"`. A public package
@@ -106,7 +106,7 @@ the peer ranges, so write them as `>=X.Y` or `>=X.Y.Z` (for example `react >=18.
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | `Lint, build, typecheck, test`        | Biome, build, type checks (packages and scripts), script tests, every package's tests with coverage.   |
 | `Package checks`                      | publint and Are the Types Wrong, tarball contents, size budgets.                                       |
-| `Plan compatibility jobs`             | `bun scripts/ci-matrix.ts --github-output`: turns the manifests into a `floor` and a `latest` matrix.  |
+| `Plan compatibility jobs`             | `bun tools/ci-matrix.ts --github-output`: turns the manifests into a `floor` and a `latest` matrix.    |
 | `React floor`, `React Native floor`   | The `compatibility-floor` job: each package's tests against the oldest versions its peer ranges allow. |
 | `React latest`, `React Native latest` | The `compatibility-latest` job: the same against the `latest` dist-tags. Not a gate on pull requests.  |
 | `Workflow lint`                       | actionlint.                                                                                            |
@@ -115,7 +115,7 @@ the peer ranges, so write them as `>=X.Y` or `>=X.Y.Z` (for example `react >=18.
 Every public package of kind `react` gets a React floor and a React latest job, every `react-native`
 package the React Native ones, and a `headless` package none. Each job runs
 `bun <script> --target <floor|latest> --package-dir <packages/folder>` with
-`scripts/compat-react.ts` or `scripts/compat-rn.ts`; the script builds and packs the package's
+`tools/compat-react.ts` or `tools/compat-rn.ts`; the script builds and packs the package's
 workspace dependencies itself. `bun run ci:matrix` prints the matrices locally.
 
 While a kind has one package the jobs are called `React floor`, `React Native latest` and so on;
@@ -127,16 +127,16 @@ run with `continue-on-error` on pull requests, and fail a run only on `master` a
 schedule.
 
 Adding a package of a known kind needs no edit of `ci.yml`. A new kind needs an entry in
-`scripts/lib/matrix.ts`, a compatibility script, a template and the `KINDS` list in
-`scripts/lib/r5n.ts`.
+`tools/lib/matrix.ts`, a compatibility script, a template and the `KINDS` list in
+`tools/lib/r5n.ts`.
 
 **Running a compatibility job locally.** `--target floor` or `--target latest` is required. With
 one package of a kind, the scripts test that package; **once several packages share a kind, pass
 `--package-dir`**, or the script stops and asks for it:
 
 ```sh
-bun scripts/compat-rn.ts --target floor --package-dir packages/otp-react-native
-bun scripts/compat-react.ts --target latest --package-dir packages/otp-react
+bun tools/compat-rn.ts --target floor --package-dir packages/otp-react-native
+bun tools/compat-react.ts --target latest --package-dir packages/otp-react
 ```
 
 `--keep` leaves the isolated install for inspection, `--work-dir <dir>` chooses where it goes, and
@@ -271,8 +271,8 @@ would publish `workspace:` ranges.
 - **Size budgets.** Every package has entries in `.size-limit.mjs`, set about 10% above the size
   measured when the limit was set. Raise a limit only on purpose, in the change that grows the
   code.
-- **Script tests** live next to the scripts (`scripts/**/*.test.ts`), use `node:test` and
-  `node:assert/strict`, and run with `bun run test:scripts` (`bun test ./scripts`; a bare
+- **Script tests** live next to the scripts (`tools/**/*.test.ts`), use `node:test` and
+  `node:assert/strict`, and run with `bun run test:scripts` (`bun test ./tools`; a bare
   `bun test` would also pick up the packages' Vitest and Jest suites).
 - **Documentation is verified.** Code blocks must compile against the packed package, test
   examples must pass, and links and anchors must resolve; a block that is only illustrative says

@@ -85,7 +85,7 @@ jobs:
       - name: Size budgets
         run: bun run size
 
-  # Reads the package manifests and prints the compatibility matrices (scripts/ci-matrix.ts), so a
+  # Reads the package manifests and prints the compatibility matrices (tools/ci-matrix.ts), so a
   # new package of a known kind (`r5n.kind` in its package.json) needs no change to this file.
   plan:
     name: Plan compatibility jobs
@@ -109,7 +109,7 @@ jobs:
 
       - name: Derive the matrices from the package manifests
         id: matrix
-        run: bun scripts/ci-matrix.ts --github-output
+        run: bun tools/ci-matrix.ts --github-output
 
   # Runs each package's own test suite in an isolated install against both ends of its supported
   # peer range, with its workspace dependencies built and installed from packed tarballs. See

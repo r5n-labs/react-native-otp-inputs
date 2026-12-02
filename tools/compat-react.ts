@@ -19,7 +19,7 @@
  * unchanged; workspace dependencies are built and installed from tarballs packed with
  * `bun pm pack`.
  *
- * Usage: bun scripts/compat-react.ts --target floor|latest [--react <version>] [--package-dir <dir>]
+ * Usage: bun tools/compat-react.ts --target floor|latest [--react <version>] [--package-dir <dir>]
  *        [--work-dir <dir>] [--keep] [-- <extra bun test arguments>]
  */
 import { readFileSync } from 'node:fs';
@@ -46,7 +46,7 @@ interface Matrix {
 }
 
 const USAGE =
-  'Usage: bun scripts/compat-react.ts --target floor|latest [--react <version>] [--package-dir <dir>] [--work-dir <dir>] [--keep] [-- <bun test args>]';
+  'Usage: bun tools/compat-react.ts --target floor|latest [--react <version>] [--package-dir <dir>] [--work-dir <dir>] [--keep] [-- <bun test args>]';
 
 /**
  * Root dev dependencies the package's type check runs with. The test tooling (`bun test`, the

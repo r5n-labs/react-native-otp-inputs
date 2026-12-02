@@ -13,10 +13,10 @@
  * warning, with the packages that install it; the rest of the release goes ahead. The decisions
  * live in `lib/release.ts`.
  *
- *   bun scripts/publish.ts plan                     what a release would do (read-only)
- *   bun scripts/publish.ts pack [--out-dir <dir>]   pack + check tarballs, write release-plan.json
- *   bun scripts/publish.ts publish --from <dir>     dry run: `npm publish --dry-run`, print gh commands
- *   bun scripts/publish.ts publish --from <dir> --execute
+ *   bun tools/publish.ts plan                     what a release would do (read-only)
+ *   bun tools/publish.ts pack [--out-dir <dir>]   pack + check tarballs, write release-plan.json
+ *   bun tools/publish.ts publish --from <dir>     dry run: `npm publish --dry-run`, print gh commands
+ *   bun tools/publish.ts publish --from <dir> --execute
  *                                                   real publish; refused outside GitHub Actions on
  *                                                   the release branch of the upstream repository
  *
@@ -79,9 +79,9 @@ interface ReleasePlan {
 }
 
 const USAGE = `Usage:
-  bun scripts/publish.ts plan
-  bun scripts/publish.ts pack [--out-dir <dir>]
-  bun scripts/publish.ts publish --from <dir> [--execute]`;
+  bun tools/publish.ts plan
+  bun tools/publish.ts pack [--out-dir <dir>]
+  bun tools/publish.ts publish --from <dir> [--execute]`;
 
 const currentCommit = (): string =>
   process.env.GITHUB_SHA ??

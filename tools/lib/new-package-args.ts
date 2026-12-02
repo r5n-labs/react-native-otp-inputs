@@ -15,7 +15,7 @@ export interface NewPackageArgs {
 }
 
 /**
- * Reads the command line of `scripts/new-package.ts`. Returns `undefined` for `--help` (the usage
+ * Reads the command line of `tools/new-package.ts`. Returns `undefined` for `--help` (the usage
  * has been printed); a bad flag, a missing value or an unknown kind is a `UsageError` with the usage.
  */
 export const readNewPackageArgs = (argv: readonly string[]): NewPackageArgs | undefined => {

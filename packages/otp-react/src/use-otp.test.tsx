@@ -267,7 +267,7 @@ describe('lifecycle', () => {
     expect(onChange).toHaveBeenLastCalledWith('1234');
   });
 
-  // `<Activity>` exists from React 19.2; the React 19.0 floor run (scripts/compat-react.ts) skips it.
+  // `<Activity>` exists from React 19.2; the React 19.0 floor run (tools/compat-react.ts) skips it.
   // It is read from the namespace because Bun rejects a named import of an export that is missing.
   const { Activity } = React;
   const withActivity = typeof Activity === 'undefined' ? it.skip : it;

@@ -173,8 +173,8 @@ describe('forbidden files', () => {
 describe('what "files" allows', () => {
   it('rejects a file that "files" does not list', () => {
     const subject = draft('react');
-    subject.files.push('scripts/postinstall.js');
-    assertFails(subject, 'not allow-listed', 'scripts/postinstall.js');
+    subject.files.push('tools/postinstall.js');
+    assertFails(subject, 'not allow-listed', 'tools/postinstall.js');
   });
 
   it('rejects a file that a negated entry excludes', () => {

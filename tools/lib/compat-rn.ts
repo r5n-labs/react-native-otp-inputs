@@ -1,5 +1,5 @@
 /**
- * React Native-specific steps of `scripts/compat-rn.ts`: which React Native, React and `@types/react`
+ * React Native-specific steps of `tools/compat-rn.ts`: which React Native, React and `@types/react`
  * versions the floor and latest jobs install, and the TypeScript project the fixture type-checks
  * with. Everything here is derived from the package manifest and the registry; no version is written
  * down in this file.

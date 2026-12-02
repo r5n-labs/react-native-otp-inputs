@@ -1,5 +1,5 @@
 /**
- * The decisions of `scripts/publish.ts`, apart from its side effects (registry, `gh`, `npm`, files):
+ * The decisions of `tools/publish.ts`, apart from its side effects (registry, `gh`, `npm`, files):
  * which dist-tag a version takes, whether a release is GitHub's "Latest", which packages `pack`
  * skips, which a failed dependency blocks, and whether a real publish may run. Pure, so each is
  * tested on its own.

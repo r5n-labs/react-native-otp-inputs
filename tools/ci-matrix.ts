@@ -3,7 +3,7 @@
  * They come from the `r5n` blocks and peer ranges of the public workspace packages, so adding a
  * package of a known kind needs no change to the workflow (see `lib/matrix.ts`).
  *
- * Usage: bun scripts/ci-matrix.ts [--github-output]
+ * Usage: bun tools/ci-matrix.ts [--github-output]
  *   --github-output  also append `floor`, `latest`, `has-floor` and `has-latest` to $GITHUB_OUTPUT
  */
 import { appendFileSync } from 'node:fs';
@@ -12,7 +12,7 @@ import { runMain, scriptError } from './lib/errors.ts';
 import { compatibilityMatrix } from './lib/matrix.ts';
 import { publicPackages } from './lib/workspace.ts';
 
-const USAGE = 'Usage: bun scripts/ci-matrix.ts [--github-output]';
+const USAGE = 'Usage: bun tools/ci-matrix.ts [--github-output]';
 
 runMain('CI matrix', async () => {
   const { values } = parseCli(

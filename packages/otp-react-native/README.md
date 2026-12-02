@@ -17,7 +17,7 @@ physical devices, Samsung Keyboard/SwiftKey, hardware keyboards, TalkBack gestur
 TalkBack speech inside a secure field (inconclusive; the field text shows only bullets), VoiceOver,
 real SMS autofill, API levels other than 35, and the Android clipboard read on window focus
 (`AppState` `focus`) outside Expo Go. Details:
-[platform notes](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/platform-notes/react-native.md).
+[platform notes](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/platform-notes/react-native.md).
 
 ## Install
 
@@ -142,7 +142,7 @@ export function AutofilledCode({ verify }: { verify: (code: string) => void }) {
 
 `react-native-otp-verify` (Android SMS Retriever) and `@react-native-clipboard/clipboard` are
 optional native modules; with Expo, use `expo-clipboard`. See
-[autofill and clipboard](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/react-native/autofill-and-clipboard.md).
+[autofill and clipboard](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/react-native/autofill-and-clipboard.md).
 
 ## Props
 
@@ -167,7 +167,7 @@ Ref (`OtpInputRef`): `focus()`, `blur()`, `clear()`, `setValue(text)`, `getValue
 and `input`, the native `TextInput` (`null` before mount), as in `@r5n/otp-react`.
 Headless: `useOtpInput(options)` returns the cell states, the hidden input's props, the
 `decorationProps` to spread on your cells and the ref methods. Every prop, default and type:
-[API reference](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/react-native/api.md).
+[API reference](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/react-native/api.md).
 
 ## Upgrading from v7
 
@@ -185,9 +185,9 @@ Nine v7 props would break the single input and are ignored with a development wa
 `selection`, `pointerEvents` and `inputMode`. Some screens also render differently without a
 warning (`style` is merged over a base row, `inputStyles` styles a `Text`, the container takes
 taps). Read the
-[migration guide](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/migration/v7-to-v8.md),
+[migration guide](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/migration/v7-to-v8.md),
 including
-[things that look different](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/migration/v7-to-v8.md#things-that-look-different-after-upgrading),
+[things that look different](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/migration/v7-to-v8.md#things-that-look-different-after-upgrading),
 before upgrading.
 
 ## Jest
@@ -196,19 +196,19 @@ The package ships a CommonJS build for Jest next to the ES modules Metro uses, s
 `transformIgnorePatterns` entry is needed. Use your React Native version's preset:
 `@react-native/jest-preset` from 0.85, `react-native` on 0.76 to 0.84, or `jest-expo`.
 Examples with React Native Testing Library 14, and how to run them with RNTL 13 on React 18:
-[testing](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/react-native/testing.md).
+[testing](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/react-native/testing.md).
 
 ## Documentation
 
-- [Getting started](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/react-native/getting-started.md)
-- [Styling](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/react-native/styling.md)
-- [Forms and validation](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/react-native/forms-and-validation.md)
-- [Headless hook](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/react-native/headless-hook.md)
-- [Accessibility](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/react-native/accessibility.md)
-- [Troubleshooting](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/react-native/troubleshooting.md)
-- [Platform notes](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/platform-notes/react-native.md):
+- [Getting started](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/react-native/getting-started.md)
+- [Styling](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/react-native/styling.md)
+- [Forms and validation](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/react-native/forms-and-validation.md)
+- [Headless hook](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/react-native/headless-hook.md)
+- [Accessibility](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/react-native/accessibility.md)
+- [Troubleshooting](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/react-native/troubleshooting.md)
+- [Platform notes](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/platform-notes/react-native.md):
   what has and has not been verified on devices
-- [All documentation](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/README.md)
+- [All documentation](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/README.md)
 
 For the web, use [`@r5n/otp-react`](https://www.npmjs.com/package/@r5n/otp-react).
 

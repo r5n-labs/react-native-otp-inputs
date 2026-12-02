@@ -1,8 +1,8 @@
 # Migrating from v7 to v8
 
 > The prop table below was written from the v8 compatibility wrapper's source
-> (`packages/otp-react-native/src/legacy.tsx`) and the v7 source at tag 7.4.0. Behaviour is covered by
-> the package's Jest tests, run on React Native 0.76.9 with React 18.3.1 and on React Native
+> (`packages/otp-react-native/src/legacy.tsx`) and the v7 source at tag 7.4.0. Behaviour is
+> covered by the package's Jest tests, run on React Native 0.76.9 with React 18.3.1 and on React Native
 > 0.88.1 with React 19.3. v8 was smoke-tested on the iOS Simulator (iOS 27.1) and on an Android
 > emulator (API 35, Pixel 7), both in Expo Go (debug builds), and in unit tests. Release builds,
 > physical devices, Samsung Keyboard/SwiftKey, hardware keyboards, TalkBack gestures and focus

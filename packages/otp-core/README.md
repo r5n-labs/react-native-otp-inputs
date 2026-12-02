@@ -23,7 +23,7 @@ bundled alone, because it shares the character rules with the root).
 ## Quick start
 
 A complete field in plain TypeScript. Add the stylesheet from the
-[DOM binder guide](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/core/dom-binder.md#styling-the-cells).
+[DOM binder guide](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/core/dom-binder.md#styling-the-cells).
 
 ```html
 <form action="/verify" method="post">
@@ -121,15 +121,15 @@ real browser or on a device yet.
 
 ## Documentation
 
-- [Overview](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/core/overview.md):
+- [Overview](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/core/overview.md):
   the mental model and when to use core.
-- [Concepts](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/core/concepts.md):
+- [Concepts](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/core/concepts.md):
   every rule, with executed examples.
-- [API reference](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/core/api.md):
+- [API reference](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/core/api.md):
   every export.
-- [DOM binder](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/core/dom-binder.md):
+- [DOM binder](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/core/dom-binder.md):
   attributes, events, IME, styling and accessibility.
-- [Recipes](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/recipes/README.md),
+- [Recipes](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/recipes/README.md),
   including [native forms][forms] and [SMS, autofill and paste][sms].
 
 Known limitations: cells hold code points, not grapheme clusters; keyboards that compose words
@@ -141,11 +141,11 @@ MIT
 
 [rn]: https://github.com/r5n-labs/react-native-otp-inputs/tree/master/packages/otp-react-native
 [react]: https://github.com/r5n-labs/react-native-otp-inputs/tree/master/packages/otp-react
-[vanilla]: https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/recipes/vanilla.md
-[vue]: https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/recipes/vue.md
-[svelte]: https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/recipes/svelte.md
-[solid]: https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/recipes/solid.md
-[angular]: https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/recipes/angular.md
-[lit]: https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/recipes/lit.md
-[forms]: https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/recipes/web-forms.md
-[sms]: https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/recipes/sms-and-autofill.md
+[vanilla]: https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/recipes/vanilla.md
+[vue]: https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/recipes/vue.md
+[svelte]: https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/recipes/svelte.md
+[solid]: https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/recipes/solid.md
+[angular]: https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/recipes/angular.md
+[lit]: https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/recipes/lit.md
+[forms]: https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/recipes/web-forms.md
+[sms]: https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/recipes/sms-and-autofill.md

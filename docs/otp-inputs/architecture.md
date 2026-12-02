@@ -191,7 +191,8 @@ and Android devices, keyboards and screen readers. See
 
 ## Versioning and releases
 
-The three packages are versioned independently with [Changesets](https://github.com/changesets/changesets):
+The three packages are versioned independently with
+[Changesets](https://github.com/changesets/changesets), like every package in the repository:
 
 1. A pull request that changes a published package adds a changeset (`bun run changeset`): which
    packages, which bump (patch, minor, major), and a summary for the changelog.
@@ -202,7 +203,8 @@ The three packages are versioned independently with [Changesets](https://github.
    creates GitHub releases.
 
 `react-native-otp-inputs` keeps its name and major version line (v8); the scoped packages start
-their own. The maintainer guide is [`.github/RELEASING.md`](../.github/RELEASING.md).
+their own. The maintainer guide is [`.github/RELEASING.md`](../../.github/RELEASING.md); the
+[monorepo guide](../monorepo.md) covers the repository as a whole.
 
 ## Design decisions
 

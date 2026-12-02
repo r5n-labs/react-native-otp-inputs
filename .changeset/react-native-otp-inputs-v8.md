@@ -2,7 +2,7 @@
 "react-native-otp-inputs": major
 ---
 
-Rewrite on a single native `TextInput` and the headless `@r5n/otp-core`. The v7 component stays available as a deprecated default export. Migration guide: [v7 to v8](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/migration/v7-to-v8.md).
+Rewrite on a single native `TextInput` and the headless `@r5n/otp-core`. The v7 component stays available as a deprecated default export. Migration guide: [v7 to v8](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/migration/v7-to-v8.md).
 
 **Breaking changes**
 

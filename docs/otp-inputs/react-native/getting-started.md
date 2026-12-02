@@ -15,7 +15,7 @@ belong to that one native field; the component only renders its value. Behaviour
 | Native code    | none: no pods, no Gradle changes, no rebuild after installing                   |
 
 What the test suite actually runs is listed under
-[supported versions](../../README.md#supported-versions).
+[supported versions](../README.md#supported-versions).
 
 ## Install
 

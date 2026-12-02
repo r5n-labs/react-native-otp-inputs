@@ -1,64 +1,53 @@
 # Documentation
 
-One-time code inputs built from one real text field with cells drawn over it, a headless core and
-adapters for React Native and React. Start with [getting started](getting-started.md) to pick a
-package.
+This repository holds R5N's frontend packages, grouped by product. Each product keeps its
+documentation in its own folder, `docs/<product>/`, with a README that indexes it. The pages
+about the repository itself sit at the top level.
 
-## React Native: `react-native-otp-inputs`
+## Products
 
-| Page                                                                         | Covers                                                                          |
-| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| [Getting started](react-native/getting-started.md)                           | install (bare React Native and Expo), a first screen, controlled values         |
-| [API reference](react-native/api.md)                                         | every prop, ref method, hook field and type, with defaults                      |
-| [Styling](react-native/styling.md)                                           | cell states, `renderCell`, mask, groups, right-to-left, font scaling, dark mode |
-| [Forms and validation](react-native/forms-and-validation.md)                 | `onComplete`, controlled values, clearing a wrong code, resend, form libraries  |
-| [Autofill, paste, SMS and clipboard](react-native/autofill-and-clipboard.md) | iOS and Android autofill, SMS APIs, clipboard providers, prompts                |
-| [Headless hook](react-native/headless-hook.md)                               | `useOtpInput` with your own layout                                              |
-| [Accessibility](react-native/accessibility.md)                               | screen readers, announcements, localisation, masked codes                       |
-| [Testing](react-native/testing.md)                                           | Jest set-up and React Native Testing Library examples                           |
-| [Troubleshooting](react-native/troubleshooting.md)                           | symptoms, causes and fixes                                                      |
-| [Platform notes](platform-notes/react-native.md)                             | the hidden input, platform facts, open React Native bugs, device checklist      |
+### OTP inputs
 
-## React (web): `@r5n/otp-react`
+One-time code inputs built from one real text field with cells drawn over it: a headless core and
+adapters for React Native and React. Index: [OTP inputs documentation](otp-inputs/README.md).
 
-| Page                                                           | Covers                                                                  |
-| -------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| [Getting started](react/getting-started.md)                    | install, a first form, controlled values, the ref                       |
-| [API reference](react/api.md)                                  | every prop, the ref, `useOtp` and the types                             |
-| [Styling](react/styling.md)                                    | data attributes, plain CSS, Tailwind, a fake caret                      |
-| [Forms](react/forms.md)                                        | native forms, `autoSubmit`, server actions, react-hook-form, Formik     |
-| [Server rendering and frameworks](react/ssr-and-frameworks.md) | Next.js, Remix and React Router, hydration, React 18 and 19, StrictMode |
+| Package                   | For                    | Start here                                                    | Reference                                       |
+| ------------------------- | ---------------------- | ------------------------------------------------------------- | ----------------------------------------------- |
+| `react-native-otp-inputs` | React Native and Expo  | [Getting started](otp-inputs/react-native/getting-started.md) | [API reference](otp-inputs/react-native/api.md) |
+| `@r5n/otp-react`          | React DOM              | [Getting started](otp-inputs/react/getting-started.md)        | [API reference](otp-inputs/react/api.md)        |
+| `@r5n/otp-core`           | Any framework, or none | [Overview](otp-inputs/core/overview.md)                       | [API reference](otp-inputs/core/api.md)         |
 
-## Core: `@r5n/otp-core`
+Also: [which package to use](otp-inputs/getting-started.md),
+[migrating from v7 to v8](otp-inputs/migration/v7-to-v8.md),
+[recipes for other frameworks](otp-inputs/recipes/README.md),
+[React Native platform notes](otp-inputs/platform-notes/react-native.md),
+[architecture](otp-inputs/architecture.md) and the [FAQ](otp-inputs/faq.md).
 
-| Page                             | Covers                                                              |
-| -------------------------------- | ------------------------------------------------------------------- |
-| [Overview](core/overview.md)     | the mental model, install, a quick start                            |
-| [Concepts](core/concepts.md)     | options, normalisation, extraction, callbacks, controlled values    |
-| [API reference](core/api.md)     | every function, the controller and the types                        |
-| [DOM binder](core/dom-binder.md) | `attachOtpInput`: attributes, events, styling, caret, accessibility |
+## The repository
 
-## Recipes
+| Page                                        | Covers                                                                                                                           |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| [Monorepo guide](monorepo.md)               | layout and naming, package kinds, package metadata, adding a package, release flow, conventions                                  |
+| [Contributing](../CONTRIBUTING.md)          | set-up, scripts, tests, changesets, code style, reporting platform bugs                                                          |
+| [Releasing](../.github/RELEASING.md)        | how a release happens, package metadata, tarball rules, compatibility jobs, owner set-up for npm and GitHub, the v8 release plan |
+| [Package templates](../templates/README.md) | the generator's templates and their placeholders                                                                                 |
+| [Code of conduct](../CODE_OF_CONDUCT.md)    | expected behaviour and reporting                                                                                                 |
+| [Security policy](../SECURITY.md)           | supported versions and private reporting                                                                                         |
+| [API (v7)](API.md)                          | a pointer kept for the npm pages of `react-native-otp-inputs` 7.x, which link here                                               |
 
-| Page                                                   | Covers                                 |
-| ------------------------------------------------------ | -------------------------------------- |
-| [Recipes index](recipes/README.md)                     | what every recipe shares, verification |
-| [Vanilla](recipes/vanilla.md)                          | no framework                           |
-| [Vue](recipes/vue.md)                                  | composable and component               |
-| [Svelte](recipes/svelte.md)                            | attachment, action and component       |
-| [Solid](recipes/solid.md)                              | component                              |
-| [Angular](recipes/angular.md)                          | directive, component, Signal Forms     |
-| [Lit](recipes/lit.md)                                  | reactive controller and custom element |
-| [Native forms](recipes/web-forms.md)                   | `FormData`, validation, reset, resend  |
-| [SMS, autofill and paste](recipes/sms-and-autofill.md) | message format, WebOTP, a paste button |
+## Adding a product's documentation
 
-## Everything else
+A new product adds `docs/<product>/`, named like the product's `r5n.product` field (see the
+[monorepo guide](monorepo.md)). `bun run new-package` creates the folder with a stub `README.md`
+from `templates/product-docs/` when it does not exist yet. Grow it into:
 
-| Page                                             | Covers                                                            |
-| ------------------------------------------------ | ----------------------------------------------------------------- |
-| [Migrating from v7 to v8](migration/v7-to-v8.md) | why v8, the compatibility path, every v7 prop, behaviour changes  |
-| [Architecture](architecture.md)                  | layers, data flow, design decisions, writing an adapter, releases |
-| [FAQ](faq.md)                                    | short answers to common questions                                 |
-| [Contributing](../CONTRIBUTING.md)               | set-up, scripts, tests, changesets, code style                    |
-| [Code of conduct](../CODE_OF_CONDUCT.md)         | expected behaviour and reporting                                  |
-| [Security policy](../SECURITY.md)                | supported versions and private reporting                          |
+- `README.md`: the product index. One table of pages per package, then "Recipes" and "Everything
+  else", as in [OTP inputs](otp-inputs/README.md).
+- The same section names as OTP inputs, where they apply: `getting-started.md` (which package to
+  use), one folder per package kind (`core/` for the headless package, `react/`, `react-native/`,
+  each with `getting-started.md` and `api.md` at least), `recipes/`, `migration/`,
+  `platform-notes/`, `architecture.md` and `faq.md`.
+
+Then add the product to the list above and to the products table in the
+[root README](../README.md). Package READMEs link to their pages with absolute GitHub URLs,
+because npm shows the README without the rest of the repository.

@@ -1,0 +1,77 @@
+{
+  "name": "@r5n/otp-react",
+  "version": "0.0.0",
+  "description": "Headless one-time code input for React DOM: one real input, any number of visual slots, with autofill and paste.",
+  "keywords": [
+    "otp",
+    "otp-input",
+    "one-time-password",
+    "one-time-code",
+    "verification-code",
+    "pin",
+    "autofill",
+    "react",
+    "headless"
+  ],
+  "homepage": "https://github.com/r5n-labs/react-native-otp-inputs/tree/master/packages/react#readme",
+  "bugs": {
+    "url": "https://github.com/r5n-labs/react-native-otp-inputs/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/r5n-labs/react-native-otp-inputs.git",
+    "directory": "packages/react"
+  },
+  "license": "MIT",
+  "author": "Damian Sznajder <damsznajder@gmail.com>",
+  "contributors": [
+    "Michal Kantor <kantorm96@gmail.com>"
+  ],
+  "sideEffects": false,
+  "type": "module",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.cts",
+  "files": [
+    "dist",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "check:package": "publint --strict && attw --pack ."
+  },
+  "dependencies": {
+    "@r5n/otp-core": "workspace:^"
+  },
+  "peerDependencies": {
+    "react": ">=18.2"
+  },
+  "devDependencies": {
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.14",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

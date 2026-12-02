@@ -1,0 +1,150 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  # Also dispatched by the release workflow for the "Version Packages" pull request, whose commits
+  # (pushed with GITHUB_TOKEN) do not trigger workflows themselves.
+  workflow_dispatch:
+  # Weekly, so a new React Native or React release that breaks the `latest` compatibility jobs
+  # turns master red even when nobody opens a pull request (see the compatibility job).
+  schedule:
+    - cron: "17 5 * * 1"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Lint, build, typecheck, test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up toolchain
+        uses: ./.github/actions/setup
+
+      - name: Lint and format check
+        run: bun run lint --reporter=github
+
+      - name: Build
+        run: bun run build
+
+      - name: Typecheck
+        run: bun run typecheck
+
+      - name: Typecheck release scripts
+        run: bun run typecheck:scripts
+
+      - name: Test with coverage
+        run: bun run test:coverage
+
+      - name: Upload coverage
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: packages/*/coverage/
+          if-no-files-found: warn
+          retention-days: 14
+
+  packages:
+    name: Package checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up toolchain
+        uses: ./.github/actions/setup
+
+      - name: Build
+        run: bun run build
+
+      - name: publint and Are the Types Wrong
+        run: bun run check:packages
+
+      - name: Tarball contents
+        run: bun run check:tarballs
+
+      - name: Size budgets
+        run: bun run size
+
+  # Runs each adapter's own test suite in an isolated install against both ends of its supported
+  # peer range, with @r5n/otp-core installed from a packed tarball. See .github/RELEASING.md for
+  # what each target pins and what it does not prove.
+  #   React Native: Jest with the React Native preset, whose native layer is mocked. It proves the
+  #     JavaScript works with those React Native and React versions, not native builds or devices.
+  #     floor: react-native 0.76.9 and react 18.3.1 today. Tests that need React 19.2 (<Activity>)
+  #     or a newer Jest mock are skipped there.
+  #     latest: react-native@latest with the React version its renderer expects.
+  #   React: Vitest (client, server rendering, hydration) plus a type check of the sources.
+  #     floor: the oldest React the peer range allows (newest patch of its minimum minor).
+  #     latest: react@latest, which Dependabot does not bring (React Native pins React).
+  # The floor jobs are pinned by the peer ranges and are required checks. The latest jobs resolve
+  # whatever the registry serves today, so a React Native or React release could turn an unrelated
+  # pull request red. They are therefore not required checks, and on pull requests a failure is
+  # reported without failing the run (continue-on-error). On pushes to master and on the weekly
+  # schedule a failure fails the run, so new releases are still noticed. Pinning them by a lockfile
+  # instead would only test what Dependabot already brings, which excludes React (ignored there).
+  compatibility:
+    name: ${{ matrix.package }} ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    continue-on-error: ${{ matrix.target == 'latest' && github.event_name == 'pull_request' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [React Native, React]
+        target: [floor, latest]
+        include:
+          - package: React Native
+            script: scripts/compat-rn.ts
+          - package: React
+            script: scripts/compat-react.ts
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up toolchain
+        uses: ./.github/actions/setup
+
+      - name: Build @r5n/otp-core
+        run: bun run --filter @r5n/otp-core build
+
+      - name: Run the ${{ matrix.package }} tests against ${{ matrix.target }}
+        env:
+          SCRIPT: ${{ matrix.script }}
+          TARGET: ${{ matrix.target }}
+        run: bun "$SCRIPT" --target "$TARGET"
+
+  workflows:
+    name: Workflow lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # rhysd/actionlint 1.7.12, pinned by the digest of its multi-platform image index, like the
+      # commit-pinned third-party actions.
+      - name: actionlint
+        uses: docker://rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+        with:
+          args: -color

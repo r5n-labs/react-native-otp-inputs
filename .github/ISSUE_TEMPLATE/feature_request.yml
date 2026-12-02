@@ -1,0 +1,40 @@
+name: Feature request
+description: Suggest a new capability or an API change.
+labels: [feature]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please search the existing issues and the [documentation](https://github.com/r5n-labs/react-native-otp-inputs/tree/master/docs) first: many layouts are possible with `renderCell` or the headless hooks.
+
+  - type: dropdown
+    id: package
+    attributes:
+      label: Package
+      multiple: true
+      options:
+        - react-native-otp-inputs
+        - "@r5n/otp-react"
+        - "@r5n/otp-core"
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to do, and what stops you today?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: The API or behaviour you would like, with an example if possible.
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Workarounds you have tried, and other libraries that solve this.

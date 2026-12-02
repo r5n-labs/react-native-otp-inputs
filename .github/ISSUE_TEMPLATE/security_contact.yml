@@ -1,0 +1,17 @@
+name: Security contact requested
+description: Only if private vulnerability reporting is unavailable. Never include any detail.
+title: Security contact requested
+labels: [security]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this only when [private vulnerability reporting](https://github.com/r5n-labs/react-native-otp-inputs/security/advisories/new) does not offer a form.
+        This issue is public: do not name the package, version, platform or symptom. A maintainer will reply here once a private channel is open.
+  - type: checkboxes
+    id: no-details
+    attributes:
+      label: Confirmation
+      options:
+        - label: This issue contains no detail of the vulnerability.
+          required: true

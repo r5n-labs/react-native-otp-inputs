@@ -1,0 +1,105 @@
+name: Bug report
+description: Something does not work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please search the existing issues first. Upgrading from v7? Check the [migration guide](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/migration/v7-to-v8.md).
+        Do not report security vulnerabilities here: see the [security policy](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/SECURITY.md).
+
+  - type: dropdown
+    id: package
+    attributes:
+      label: Package
+      options:
+        - react-native-otp-inputs
+        - "@r5n/otp-react"
+        - "@r5n/otp-core"
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Package version
+      description: The installed version, from your lockfile.
+      placeholder: 8.0.0
+    validations:
+      required: true
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      multiple: true
+      options:
+        - iOS
+        - Android
+        - Web
+    validations:
+      required: true
+
+  - type: input
+    id: runtime
+    attributes:
+      label: React Native or Expo version
+      description: For web, the framework and React version.
+      placeholder: React Native 0.88.1, or Expo SDK 58 in Expo Go
+    validations:
+      required: true
+
+  - type: dropdown
+    id: architecture
+    attributes:
+      label: New Architecture
+      options:
+        - Enabled
+        - Disabled (legacy architecture)
+        - Not applicable (web)
+        - Not sure
+    validations:
+      required: true
+
+  - type: input
+    id: device
+    attributes:
+      label: Device, OS version and keyboard
+      description: Keyboard apps behave differently (Gboard, Samsung Keyboard, SwiftKey). For web, the browser and its version.
+      placeholder: Pixel 9, Android 16, Gboard / iPhone 16 simulator, iOS 26
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: A link to a repository or Expo Snack, or the smallest component that shows the problem.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Focus the input
+        2. Paste "Your code is 123-456"
+        3. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+      description: Include error messages, logs or a screen recording if you have them. Remove real one-time codes and personal data.
+    validations:
+      required: true

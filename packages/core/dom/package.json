@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "description": "Resolution stub for tools without package.json \"exports\" support (TypeScript moduleResolution node10, old bundlers). Modern resolvers use the \"./dom\" export of the parent package.",
+  "type": "module",
+  "main": "../dist/dom.cjs",
+  "module": "../dist/dom.js",
+  "types": "../dist/dom.d.cts",
+  "sideEffects": false
+}

@@ -1,0 +1,74 @@
+{
+  "name": "@r5n/otp-core",
+  "version": "0.0.0",
+  "description": "Framework-agnostic, zero-dependency one-time-code input logic: filtering, paste and SMS code extraction, caret mapping and a tiny store, plus a DOM binder.",
+  "keywords": [
+    "otp",
+    "one-time-code",
+    "one-time-password",
+    "verification-code",
+    "pin",
+    "sms",
+    "autofill",
+    "headless",
+    "framework-agnostic",
+    "input"
+  ],
+  "homepage": "https://github.com/r5n-labs/react-native-otp-inputs/tree/master/packages/core#readme",
+  "bugs": {
+    "url": "https://github.com/r5n-labs/react-native-otp-inputs/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/r5n-labs/react-native-otp-inputs.git",
+    "directory": "packages/core"
+  },
+  "license": "MIT",
+  "author": "Damian Sznajder <damsznajder@gmail.com>",
+  "contributors": [
+    "Michal Kantor <kantorm96@gmail.com>"
+  ],
+  "sideEffects": false,
+  "type": "module",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./dom": {
+      "import": {
+        "types": "./dist/dom.d.ts",
+        "default": "./dist/dom.js"
+      },
+      "require": {
+        "types": "./dist/dom.d.cts",
+        "default": "./dist/dom.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.cts",
+  "files": [
+    "dist",
+    "dom",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.core.json",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "check:package": "publint --strict && attw --pack ."
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

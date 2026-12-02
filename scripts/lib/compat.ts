@@ -9,6 +9,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readdirSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -98,7 +99,7 @@ const tryParseVersion = (text: string): Version | undefined => {
   }
 };
 
-/** `18.2` -> 18.2.0; `x` and `*` have no number. */
+/** `19.2` -> 19.2.0; `x` and `*` have no number. */
 const bound = (part: string | undefined): number | undefined =>
   part === undefined ? 0 : /^\d+$/.test(part) ? Number(part) : undefined;
 
@@ -106,7 +107,7 @@ const LOWER_BOUND = /^(?:>=|\^|~|=)?v?(\d+|[xX*])(?:\.(\d+|[xX*]))?(?:\.(\d+|[xX
 
 /**
  * The lowest version one `||` alternative accepts: its greatest lower bound. `undefined` when it has
- * none (`<20`, `*`) or uses a form that cannot be read as one (`>18.2.0`, a prerelease, a hyphen
+ * none (`<20`, `*`) or uses a form that cannot be read as one (`>19.0.0`, a prerelease, a hyphen
  * range), so the floor is never guessed.
  */
 const alternativeFloor = (alternative: string): Version | undefined => {
@@ -138,8 +139,8 @@ const alternativeFloor = (alternative: string): Version | undefined => {
 
 /**
  * The lowest version a peer range accepts: the lowest lower bound of its `||` alternatives.
- * Accepts `>=X.Y[.Z]`, `^X.Y[.Z]`, `~X.Y[.Z]`, `X.Y.Z` and `X.Y.x`, with upper bounds (`<20`) and
- * alternatives (`^18.2 || ^19`). `undefined` when any alternative has no readable lower bound.
+ * Accepts `>=X.Y[.Z]`, `^X.Y[.Z]`, `~X.Y[.Z]`, `X.Y.Z` and `X.Y.x`, with upper bounds (`<21`) and
+ * alternatives (`^19.0 || ^20`). `undefined` when any alternative has no readable lower bound.
  */
 export const rangeFloor = (range: string): Version | undefined => {
   const floors = range.split('||').map(alternativeFloor);
@@ -164,7 +165,7 @@ export const peerMinimum = (
     'WorkspaceInvalid',
     'derive compatibility floor',
     { package: pkg.name, field: `peerDependencies["${peer}"]`, range: range ?? '' },
-    `the compatibility floor is the lowest version the range accepts, so it needs a lower bound: edit peerDependencies in ${pkg.relativeDir}/package.json to use ">=X.Y[.Z]", "^X.Y[.Z]" or "~X.Y[.Z]", optionally with an upper bound ("<20") or alternatives ("^18.2 || ^19")`,
+    `the compatibility floor is the lowest version the range accepts, so it needs a lower bound: edit peerDependencies in ${pkg.relativeDir}/package.json to use ">=X.Y[.Z]", "^X.Y[.Z]" or "~X.Y[.Z]", optionally with an upper bound ("<21") or alternatives ("^19.0 || ^20")`,
   );
 };
 
@@ -350,6 +351,24 @@ const vendorWorkspaceDependencies = (
   );
 };
 
+/**
+ * The `bunfig.toml` of the fixture: the package's own (its `[test]` preload and coverage settings,
+ * which the copied tests need) followed by the install table the workspace uses. A package that
+ * sets `[install]` itself would be overridden silently, so it fails instead.
+ */
+export const fixtureBunfig = (packageBunfig: string, packageDir: string): string => {
+  if (/^\s*\[+\s*install\b/m.test(packageBunfig)) {
+    throw scriptError(
+      'WorkspaceInvalid',
+      'write fixture bunfig',
+      { packageDir },
+      'the package bunfig.toml defines [install], which the compatibility fixture sets itself (hoisted linker): keep the package bunfig.toml to [test]',
+    );
+  }
+  const own = packageBunfig.trimEnd();
+  return `${own === '' ? '' : `${own}\n\n`}[install]\nlinker = "hoisted"\n`;
+};
+
 export const installedVersion = (workDir: string, name: string): string | undefined => {
   const path = join(workDir, 'node_modules', name, 'package.json');
   return existsSync(path) ? readManifest(path, `read installed ${name}`).version : undefined;
@@ -415,8 +434,16 @@ export const withFixture = (options: FixtureOptions, test: (workDir: string) => 
       ...(tarballs.size === 0 ? {} : { overrides: Object.fromEntries(tarballs) }),
     };
     writeFileSync(join(workDir, 'package.json'), `${JSON.stringify(fixture, null, 2)}\n`);
-    // Same as the workspace bunfig: a flat node_modules, as the React Native Jest preset expects.
-    writeFileSync(join(workDir, 'bunfig.toml'), '[install]\nlinker = "hoisted"\n');
+    // The package's own `[test]` configuration (preload, coverage) plus the workspace's install
+    // setting: a flat node_modules, as the React Native tooling expects.
+    const packageBunfig = join(packageDir, 'bunfig.toml');
+    writeFileSync(
+      join(workDir, 'bunfig.toml'),
+      fixtureBunfig(
+        existsSync(packageBunfig) ? readFileSync(packageBunfig, 'utf8') : '',
+        packageDir,
+      ),
+    );
     for (const [path, content] of Object.entries(options.files ?? {})) {
       writeFileSync(join(workDir, path), content);
     }

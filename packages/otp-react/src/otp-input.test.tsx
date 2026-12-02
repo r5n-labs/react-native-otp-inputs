@@ -1,13 +1,15 @@
+import { afterEach, describe, expect, it, mock, spyOn } from 'bun:test';
+import { inspect } from 'node:util';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef, StrictMode, useState } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
 import { OtpInput, type OtpInputProps, type OtpInputRef } from './index';
 
-// Vitest globals are off, so Testing Library cannot register its automatic cleanup.
+// Cleanup is explicit: components unmount before the spies are restored, whether or not Testing
+// Library has registered its own `afterEach`.
 afterEach(() => {
   cleanup();
-  vi.restoreAllMocks();
+  mock.restore();
 });
 
 const query = (container: HTMLElement) => {
@@ -25,8 +27,8 @@ const query = (container: HTMLElement) => {
 };
 
 const setup = (props: Partial<OtpInputProps> = {}) => {
-  const onChange = vi.fn<(value: string) => void>();
-  const onComplete = vi.fn<(value: string) => void>();
+  const onChange = mock<(value: string) => void>();
+  const onComplete = mock<(value: string) => void>();
   const ref = createRef<OtpInputRef>();
   const user = userEvent.setup();
   const view = render(
@@ -129,7 +131,7 @@ function FilteringForm({
 
 /** Renders a form whose submissions are counted. */
 const renderForm = (props: Partial<OtpInputProps>) => {
-  const onSubmit = vi.fn((event: { preventDefault(): void }) => event.preventDefault());
+  const onSubmit = mock((event: { preventDefault(): void }) => event.preventDefault());
   const view = render(
     <form onSubmit={onSubmit}>
       <OtpInput length={4} name="code" {...props} />
@@ -204,7 +206,7 @@ describe('deleting (#297)', () => {
   });
 
   it('shifts the tail left after Backspace in the middle, with a controlled echo and no loop', async () => {
-    const onChange = vi.fn<(value: string) => void>();
+    const onChange = mock<(value: string) => void>();
     const user = userEvent.setup();
     const { container } = render(<Controlled initial="123456" onChange={onChange} />);
     const { input, chars } = query(container);
@@ -308,7 +310,8 @@ describe('paste and autofill (#260 #302 #255 #268, G1 G2)', () => {
     input.value = '1234';
     fireEvent.change(input);
     expect(chars()).toEqual(['1', '2', '3', '4']);
-    expect(onChange).toHaveBeenCalledExactlyOnceWith('1234');
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith('1234');
   });
 
   it('collapses a code that iOS inserted twice', () => {
@@ -358,10 +361,22 @@ describe('IME composition', () => {
 });
 
 describe('callbacks (#320 #300, G6)', () => {
+  it('keeps the imperative handle on the live controller under StrictMode', () => {
+    const ref = createRef<OtpInputRef>();
+    const { container } = render(
+      <StrictMode>
+        <OtpInput ref={ref} length={4} />
+      </StrictMode>,
+    );
+    act(() => ref.current!.setValue('12'));
+    expect(ref.current!.getValue()).toBe('12');
+    expect(container.querySelector('input')!.value).toBe('12');
+  });
+
   it('lets onChange set parent state under StrictMode without warnings or duplicates', async () => {
-    const error = vi.spyOn(console, 'error');
-    const onChange = vi.fn<(value: string) => void>();
-    const onComplete = vi.fn<(value: string) => void>();
+    const error = spyOn(console, 'error');
+    const onChange = mock<(value: string) => void>();
+    const onComplete = mock<(value: string) => void>();
     const user = userEvent.setup();
     const { container } = render(
       <StrictMode>
@@ -398,8 +413,8 @@ describe('callbacks (#320 #300, G6)', () => {
   });
 
   it('uses the latest callbacks without recreating anything', async () => {
-    const first = vi.fn<(value: string) => void>();
-    const second = vi.fn<(value: string) => void>();
+    const first = mock<(value: string) => void>();
+    const second = mock<(value: string) => void>();
     const user = userEvent.setup();
     const { container, rerender } = render(<OtpInput length={4} onChange={first} />);
     const { input } = query(container);
@@ -414,8 +429,8 @@ describe('callbacks (#320 #300, G6)', () => {
 
 describe('controlled value (#297 #248)', () => {
   it('renders the parent value and fires no callbacks for it', () => {
-    const onChange = vi.fn<(value: string) => void>();
-    const onComplete = vi.fn<(value: string) => void>();
+    const onChange = mock<(value: string) => void>();
+    const onComplete = mock<(value: string) => void>();
     const { container, rerender } = render(
       <OtpInput length={4} value="12" onChange={onChange} onComplete={onComplete} />,
     );
@@ -429,7 +444,7 @@ describe('controlled value (#297 #248)', () => {
   });
 
   it('reverts an edit the parent does not accept', async () => {
-    const onChange = vi.fn<(value: string) => void>();
+    const onChange = mock<(value: string) => void>();
     const user = userEvent.setup();
     const { container } = render(<OtpInput length={4} value="12" onChange={onChange} />);
     const { input, chars } = query(container);
@@ -465,8 +480,8 @@ describe('reset after a wrong code (#277 #248 #245 #9 #31)', () => {
   });
 
   it('clears through a controlled empty value with an error, silently and keeping the focus', async () => {
-    const onChange = vi.fn<(value: string) => void>();
-    const onComplete = vi.fn<(value: string) => void>();
+    const onChange = mock<(value: string) => void>();
+    const onComplete = mock<(value: string) => void>();
     const user = userEvent.setup();
     const { container } = render(<RejectingVerifier onChange={onChange} onComplete={onComplete} />);
     const { root, input, chars } = query(container);
@@ -487,8 +502,8 @@ describe('reset after a wrong code (#277 #248 #245 #9 #31)', () => {
 
 describe('runtime options', () => {
   it('truncates silently when length shrinks (#162)', () => {
-    const onChange = vi.fn<(value: string) => void>();
-    const onComplete = vi.fn<(value: string) => void>();
+    const onChange = mock<(value: string) => void>();
+    const onComplete = mock<(value: string) => void>();
     const props = { defaultValue: '123456', onChange, onComplete };
     const { container, rerender } = render(<OtpInput length={6} {...props} />);
     rerender(<OtpInput length={4} {...props} />);
@@ -501,15 +516,15 @@ describe('runtime options', () => {
   });
 
   it('throws a RangeError with context for an invalid length', () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
+    spyOn(console, 'error').mockImplementation(() => {});
     expect(() => render(<OtpInput length={0} />)).toThrow(RangeError);
     expect(() => render(<OtpInput length={0} />)).toThrow(/"length" must .*received 0/);
   });
 
   it('keeps two instances independent (#162)', async () => {
     const user = userEvent.setup();
-    const four = vi.fn<(value: string) => void>();
-    const six = vi.fn<(value: string) => void>();
+    const four = mock<(value: string) => void>();
+    const six = mock<(value: string) => void>();
     const { container } = render(
       <>
         <OtpInput length={4} onChange={four} />
@@ -593,7 +608,7 @@ describe('forms (scenario 33)', () => {
 
   it('submits the owning form once per completion with autoSubmit (#300)', async () => {
     const order: string[] = [];
-    const onSubmit = vi.fn((event: { preventDefault(): void; currentTarget: HTMLFormElement }) => {
+    const onSubmit = mock((event: { preventDefault(): void; currentTarget: HTMLFormElement }) => {
       event.preventDefault();
       order.push(`submit ${new FormData(event.currentTarget).get('code')}`);
     });
@@ -617,7 +632,7 @@ describe('forms (scenario 33)', () => {
   });
 
   it('does not submit on completion without autoSubmit, but Enter submits natively', async () => {
-    const onSubmit = vi.fn((event: { preventDefault(): void }) => event.preventDefault());
+    const onSubmit = mock((event: { preventDefault(): void }) => event.preventDefault());
     const user = userEvent.setup();
     const { container } = render(
       <form onSubmit={onSubmit}>
@@ -634,7 +649,7 @@ describe('forms (scenario 33)', () => {
   it('submits through a temporary submit button where requestSubmit is missing (W:#10)', async () => {
     const { form, input, onSubmit, user } = renderForm({ autoSubmit: true });
     const { requestSubmit } = form;
-    const click = vi.spyOn(HTMLElement.prototype, 'click');
+    const click = spyOn(HTMLElement.prototype, 'click');
     // Safari before 16 has no `requestSubmit`. happy-dom's own submit buttons call it, so only the
     // first read (the feature check) misses it. Real Chrome without it: see fix-log-react.md.
     let checked = false;
@@ -672,9 +687,19 @@ describe('forms (scenario 33)', () => {
     expect(onSubmit).toHaveBeenCalledTimes(3);
   });
 
+  it('leaves Enter to an IME while a composition is open, even after an auto-submit (W:#11)', async () => {
+    const { input, onSubmit, user } = renderForm({ autoSubmit: true });
+    await user.click(input);
+    await user.keyboard('1234');
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    // Enter that confirms a composition is not a submission request, so it is not cancelled.
+    expect(fireEvent.keyDown(input, { key: 'Enter', isComposing: true })).toBe(true);
+    expect(fireEvent.keyDown(input, { key: 'Enter' })).toBe(false);
+  });
+
   it('auto-submits a controlled code only once the parent accepts it (C:S3-4)', async () => {
-    const onComplete = vi.fn<(value: string) => void>();
-    const onSubmit = vi.fn();
+    const onComplete = mock<(value: string) => void>();
+    const onSubmit = mock();
     const user = userEvent.setup();
     render(<FilteringForm onComplete={onComplete} onSubmit={onSubmit} />);
     const input = screen.getByRole<HTMLInputElement>('textbox');
@@ -684,12 +709,13 @@ describe('forms (scenario 33)', () => {
     expect(onComplete).not.toHaveBeenCalled();
     expect(onSubmit).not.toHaveBeenCalled();
     await user.keyboard('4');
-    expect(onComplete).toHaveBeenCalledExactlyOnceWith('1234');
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete).toHaveBeenCalledWith('1234');
     expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
   it('restores the defaultValue when the form is reset (W:#23)', async () => {
-    const onChange = vi.fn<(value: string) => void>();
+    const onChange = mock<(value: string) => void>();
     const { form, input, user } = renderForm({ defaultValue: '12', onChange });
     expect(input.getAttribute('value')).toBe('12');
     await user.click(input);
@@ -718,6 +744,27 @@ describe('forms (scenario 33)', () => {
     await user.click(input);
     await user.keyboard('12');
     expect(onComplete).toHaveBeenCalledWith('12');
+  });
+
+  it('raises no error when autoSubmit completes without a form', async () => {
+    // A listener that throws is reported to `error` events rather than to the caller.
+    const errors: unknown[] = [];
+    const record = (event: ErrorEvent): void => {
+      errors.push(event.error ?? event.message);
+      event.preventDefault();
+    };
+    window.addEventListener('error', record);
+    const consoleError = spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const { input, user, onComplete } = setup({ length: 2, autoSubmit: true });
+      await user.click(input);
+      await user.keyboard('12');
+      expect(onComplete).toHaveBeenCalledWith('12');
+      expect(errors).toEqual([]);
+      expect(consoleError).not.toHaveBeenCalled();
+    } finally {
+      window.removeEventListener('error', record);
+    }
   });
 });
 
@@ -804,14 +851,14 @@ describe('rendering', () => {
   });
 
   it('renders separators between groups only (#315)', () => {
-    const renderSeparator = vi.fn((groupIndex: number) => `-${groupIndex}-`);
+    const renderSeparator = mock((groupIndex: number) => `-${groupIndex}-`);
     const { container, slots } = setup({ groups: [2, 2, 2], renderSeparator });
     const separators = [...container.querySelectorAll('[data-otp-separator]')];
     expect(separators.map((separator) => separator.textContent)).toEqual(['-0-', '-1-']);
     expect(separators.every((separator) => separator.getAttribute('aria-hidden') === 'true')).toBe(
       true,
     );
-    expect(separators[0]!.previousElementSibling).toBe(slots()[1]);
+    expect(separators[0]!.previousElementSibling).toBe(slots()[1]!);
     const flags = (name: string) => slots().map((slot) => slot.hasAttribute(name));
     expect(flags('data-first-in-group')).toEqual([true, false, true, false, true, false]);
     expect(flags('data-last-in-group')).toEqual([false, true, false, true, false, true]);
@@ -823,7 +870,7 @@ describe('rendering', () => {
   });
 
   it('passes slot and state to the render prop and renders a caret (#315 #319)', async () => {
-    const render = vi.fn(
+    const render = mock(
       (slot: { index: number; char: string }, state: { display: string; hasCaret: boolean }) => (
         <span data-testid={`cell-${slot.index}`}>{state.hasCaret ? '|' : state.display}</span>
       ),
@@ -858,7 +905,7 @@ describe('rendering', () => {
   });
 
   it('applies className, style, slotClassName, id and inputProps', () => {
-    const onKeyDown = vi.fn();
+    const onKeyDown = mock();
     const { root, input, slots } = setup({
       className: 'row',
       style: { gap: 8 },
@@ -933,15 +980,18 @@ describe('accessibility (G10, scenario 31)', () => {
     expect(input.hasAttribute('aria-invalid')).toBe(false);
   });
 
-  it.each([
+  // A loop rather than `it.each`: Bun prints `%o` as JSON, which drops the regular expression.
+  for (const [props, label] of [
     [{ length: 1 }, 'One-time code, 1 digit'],
     [{ length: 4, charset: 'alphabetic' }, 'One-time code, 4 letters'],
     [{ length: 8, charset: 'alphanumeric' }, 'One-time code, 8 characters'],
     [{ length: 5, charset: /[A-F]/ }, 'One-time code, 5 characters'],
-  ] as const)('describes the format in the default label: %o', (props, label) => {
-    const { input } = setup(props);
-    expect(input.getAttribute('aria-label')).toBe(label);
-  });
+  ] as const) {
+    it(`describes the format in the default label: ${inspect(props)}`, () => {
+      const { input } = setup(props);
+      expect(input.getAttribute('aria-label')).toBe(label);
+    });
+  }
 
   it('uses aria-label, aria-labelledby and aria-describedby', () => {
     const custom = setup({ 'aria-label': 'Verification code', 'aria-describedby': 'hint' });
@@ -989,6 +1039,16 @@ describe('accessibility (G10, scenario 31)', () => {
     expect(cleared.input.getAttribute('aria-invalid')).toBe('false');
     expect(cleared.root.hasAttribute('data-error')).toBe(true);
   });
+
+  it("does not treat aria-invalid='false' as an error, whatever the error message", () => {
+    const { input, root, container } = setup({
+      'aria-invalid': 'false',
+      errorMessage: 'Wrong code',
+    });
+    expect(root.hasAttribute('data-error')).toBe(false);
+    expect(container.querySelector('[data-otp-error-message]')?.textContent).toBe('');
+    expect(input.hasAttribute('aria-describedby')).toBe(false);
+  });
 });
 
 describe('focus (#306 #304)', () => {
@@ -1000,6 +1060,8 @@ describe('focus (#306 #304)', () => {
     expect(input.style.opacity).toBe('1');
     expect(input.style.caretColor).toBe('transparent');
     expect(input.style.color).toBe('transparent');
+    // Below 16px, iOS Safari zooms the page when the field gains focus.
+    expect(Number.parseFloat(input.style.fontSize)).toBeGreaterThanOrEqual(16);
     expect(slots().every((slot) => slot.style.pointerEvents === 'none')).toBe(true);
     expect(input.nextElementSibling).toBeNull();
   });
@@ -1031,6 +1093,12 @@ describe('focus (#306 #304)', () => {
     expect(document.activeElement).not.toBe(input);
   });
 
+  it('leaves a press on a disabled field to the browser', () => {
+    const { input, slots } = setup({ disabled: true });
+    expect(fireEvent.mouseDown(slots()[0]!)).toBe(true);
+    expect(document.activeElement).not.toBe(input);
+  });
+
   it('keeps the code when keyboard focus returns with the whole value selected (W:#2)', async () => {
     const { input, user, onChange } = setup();
     await user.click(input);
@@ -1053,8 +1121,8 @@ describe('focus (#306 #304)', () => {
   });
 
   it('forwards focus and blur events and never blurs on completion (#304, G5)', async () => {
-    const onFocus = vi.fn();
-    const onBlur = vi.fn();
+    const onFocus = mock();
+    const onBlur = mock();
     const { input, user } = setup({ onFocus, onBlur });
     await user.click(input);
     await user.keyboard('123456');
@@ -1128,7 +1196,8 @@ describe('ref API (G4, scenario 15)', () => {
     expect(onChange).not.toHaveBeenCalled();
     act(() => ref.current?.setValue('34'));
     expect(input.value).toBe('34');
-    expect(onChange).toHaveBeenCalledExactlyOnceWith('34');
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith('34');
   });
 
   it('does nothing through a handle kept after unmount', () => {

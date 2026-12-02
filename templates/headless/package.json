@@ -45,9 +45,12 @@
   "scripts": {
     "build": "tsdown",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run",
-    "test:coverage": "vitest run --coverage",
+    "test": "bun test",
+    "test:coverage": "bun test --coverage",
     "check:package": "publint --strict && attw --pack ."
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5"
   },
   "publishConfig": {
     "access": "public"

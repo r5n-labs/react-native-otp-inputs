@@ -50,8 +50,9 @@ const followSelection = (
   }
   // Only a caret before the end is pinned. One beyond it belongs to a native edit whose change
   // event has not arrived yet: the order of change and selection events differs per platform
-  // (`rn-platform.md` Q5). `setSelection` is guarded because the Jest mock lacks it; a stale call
-  // (an edit already queued natively) is dropped by React Native's event-count check.
+  // (`rn-platform.md` Q5). `setSelection` is guarded because the `TextInput` mock of React Native's
+  // Jest preset (0.86 and later) has none, and a custom input given to `useOtpInput` may not; a
+  // stale call (an edit already queued natively) is dropped by React Native's event-count check.
   if (end < value.length) input.current?.setSelection?.(value.length, value.length);
   const caret = Array.from(value).length;
   controller.setSelection({ start: caret, end: caret });
@@ -288,8 +289,9 @@ export function useOtpInput(options: UseOtpInputOptions): UseOtpInputResult {
     testID: testID ?? textInputProps?.testID,
   };
 
-  // No object spread here: Babel presets that compile it (React Native 0.76's, also in apps' Metro
-  // builds) emit `Object.assign`, which reads a getter once, so `input` would stay `null` (W:#22).
+  // No object spread here: a Babel setup that compiles it to `Object.assign` reads the `input`
+  // getter once, so `input` would stay `null` (W:#22). React Native's preset (0.86 and later) leaves
+  // object spread alone, but other toolchains might not.
   return {
     focus: actions.focus,
     blur: actions.blur,

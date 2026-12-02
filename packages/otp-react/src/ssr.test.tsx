@@ -1,27 +1,26 @@
-// @vitest-environment node
-import { renderToString } from 'react-dom/server';
-import { afterEach, expect, it, vi } from 'vitest';
-import { OtpInput } from './index';
+import { beforeAll, expect, it } from 'bun:test';
+import type { ServerRender } from '../test/render-on-server';
 
-afterEach(() => {
-  vi.restoreAllMocks();
+// Bun shares one global object and one module graph between test files, and the preload registers
+// happy-dom, so a server environment needs a process of its own.
+let server: ServerRender;
+
+beforeAll(() => {
+  const child = Bun.spawnSync(
+    [process.execPath, `${import.meta.dir}/../test/render-on-server.tsx`],
+    { stdout: 'pipe', stderr: 'pipe' },
+  );
+  if (child.exitCode !== 0) {
+    throw new Error(`render-on-server.tsx exited with ${child.exitCode}: ${child.stderr}`);
+  }
+  server = JSON.parse(child.stdout.toString()) as ServerRender;
 });
 
 it('renders on a server without a DOM or warnings', () => {
-  expect(typeof document).toBe('undefined');
-  const error = vi.spyOn(console, 'error');
-  const warn = vi.spyOn(console, 'warn');
-  const html = renderToString(
-    <OtpInput
-      length={4}
-      groups={[2, 2]}
-      defaultValue="12"
-      name="code"
-      renderSeparator={() => '-'}
-    />,
-  );
-  expect(error).not.toHaveBeenCalled();
-  expect(warn).not.toHaveBeenCalled();
+  expect(server.document).toBe('undefined');
+  expect(server.errors).toEqual([]);
+  expect(server.warnings).toEqual([]);
+  const { html } = server;
   // W:#3: codes read left to right by default, also on right-to-left pages. W:#24: no
   // unnamed group around the only focusable element.
   expect(html).toMatch(/^<div data-otp-root="" dir="ltr" style="position:relative">/);
@@ -39,6 +38,5 @@ it('renders on a server without a DOM or warnings', () => {
 });
 
 it('renders no value attribute without a defaultValue', () => {
-  const html = renderToString(<OtpInput length={4} />);
-  expect(html).not.toContain('value=');
+  expect(server.htmlWithoutDefaultValue).not.toContain('value=');
 });

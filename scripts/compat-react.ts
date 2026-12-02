@@ -1,10 +1,10 @@
 /**
- * Runs the Vitest suite of a `react` package (client, server rendering and hydration) against
+ * Runs the `bun test` suite of a `react` package (client, server rendering and hydration) against
  * React versions other than the one the workspace pins, in an isolated project outside the
  * workspace. The package is the one given by `--package-dir`, or the only package whose `r5n.kind`
  * is `react`:
  *
- *   floor   newest patch of the minimum minor in `peerDependencies` (`react >=18.2` -> 18.2.x),
+ *   floor   newest patch of the minimum minor in `peerDependencies` (`react >=19` -> 19.0.x),
  *           with the matching `react-dom` and the newest `@types/react` / `@types/react-dom` of
  *           that same minor.
  *   latest  `react@latest` and `react-dom` of the same version, with the newest `@types` of that
@@ -20,7 +20,7 @@
  * `bun pm pack`.
  *
  * Usage: bun scripts/compat-react.ts --target floor|latest [--react <version>] [--package-dir <dir>]
- *        [--work-dir <dir>] [--keep] [-- <extra vitest arguments>]
+ *        [--work-dir <dir>] [--keep] [-- <extra bun test arguments>]
  */
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -46,10 +46,13 @@ interface Matrix {
 }
 
 const USAGE =
-  'Usage: bun scripts/compat-react.ts --target floor|latest [--react <version>] [--package-dir <dir>] [--work-dir <dir>] [--keep] [-- <vitest args>]';
+  'Usage: bun scripts/compat-react.ts --target floor|latest [--react <version>] [--package-dir <dir>] [--work-dir <dir>] [--keep] [-- <bun test args>]';
 
-/** Root dev dependencies the package's tests and type check run with. */
-const TOOLING = ['vitest', 'happy-dom', 'typescript'] as const;
+/**
+ * Root dev dependencies the package's type check runs with. The test tooling (`bun test`, the
+ * happy-dom registrator, `@types/bun`) comes from the package's own manifest.
+ */
+const TOOLING = ['typescript'] as const;
 
 const REPORTED_PACKAGES = [
   'react',
@@ -57,8 +60,9 @@ const REPORTED_PACKAGES = [
   '@types/react',
   '@types/react-dom',
   '@testing-library/react',
-  'vitest',
+  '@happy-dom/global-registrator',
   'happy-dom',
+  '@types/bun',
   'typescript',
 ];
 
@@ -122,7 +126,8 @@ const resolveMatrix = async (
 
 /**
  * The package's tsconfig extends the workspace base, which the fixture does not have: inline it,
- * and check the library sources only.
+ * and check the library sources only, with no ambient types beyond the DOM and React ones (the
+ * tests need `bun-types`, the library does not).
  */
 const typecheckConfig = (packageDir: string): string => {
   const base = JSON.parse(readFileSync(join(repoRoot, 'tsconfig.base.json'), 'utf8')) as {
@@ -132,7 +137,7 @@ const typecheckConfig = (packageDir: string): string => {
     compilerOptions?: Record<string, unknown>;
   };
   const config = {
-    compilerOptions: { ...base.compilerOptions, ...own.compilerOptions, noEmit: true },
+    compilerOptions: { ...base.compilerOptions, ...own.compilerOptions, types: [], noEmit: true },
     include: ['src'],
     exclude: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'src/**/*.test-d.ts', 'src/**/*.test-d.tsx'],
   };
@@ -183,9 +188,9 @@ runMain('React compatibility', async () => {
         operation: `type-check sources (${label})`,
         inherit: true,
       });
-      run(join(workDir, 'node_modules', '.bin', 'vitest'), ['run', ...positionals], {
+      run('bun', ['test', ...positionals], {
         cwd: workDir,
-        operation: `vitest (${label})`,
+        operation: `bun test (${label})`,
         inherit: true,
       });
     },

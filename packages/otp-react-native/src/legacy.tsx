@@ -306,7 +306,11 @@ export const OtpInputs = forwardRef<OtpInputsRef, OtpInputsProps>(function OtpIn
         focusedCellStyle={focusStyles}
         cellTextStyle={inputStyles}
         placeholderTextColor={placeholderTextColor}
-        maxFontSizeMultiplier={allowFontScaling === false ? 1 : maxFontSizeMultiplier}
+        // The types of React Native 0.86 also allow `null` ("inherit") here, which `OtpInput` does
+        // not declare: the value is forwarded unchanged, as the strict types of later releases say.
+        maxFontSizeMultiplier={
+          allowFontScaling === false ? 1 : (maxFontSizeMultiplier as number | undefined)
+        }
       />
     </CellAppearance.Provider>
   );

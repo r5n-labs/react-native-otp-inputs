@@ -1,20 +1,16 @@
-import { fireEvent, render } from '@testing-library/react-native';
-import { Text, useColorScheme } from 'react-native';
+import { beforeEach, describe, expect, spyOn, test } from 'bun:test';
+import { Text } from 'react-native';
+import { useColorScheme as scheme } from '../../test/react-native';
+import { fireEvent, render, screen } from '../../test/testing-library';
+import { DECORATION_PROPS } from '../Cell';
 import OtpInputs, { OtpInput, type OtpInputCellState } from '../index';
+import { CELL_MANAGED_PROPS } from '../managedProps';
 import { flatStyle, getCell, getCellText, getInput } from './helpers';
 
-// Explicit, so the scheme can be switched on every React Native version under test (the 0.76 Jest
-// setup does not mock it). Anything but 'dark' (including `undefined`) means light.
-jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({
-  __esModule: true,
-  default: jest.fn(() => 'light'),
-}));
-
-const scheme = jest.mocked(useColorScheme);
-
+// The double's `useColorScheme` is a stub that starts as 'light' in every test. Anything but 'dark'
+// (including `undefined`) means light.
 beforeEach(() => {
-  scheme.mockReturnValue('light');
-  jest.spyOn(console, 'warn').mockImplementation(() => {});
+  spyOn(console, 'warn').mockImplementation(() => {});
 });
 
 describe('colour scheme (D:#1)', () => {
@@ -75,6 +71,17 @@ describe('colour scheme (D:#1)', () => {
     await fireEvent.changeText(getInput(), '123');
     expect(renders).toEqual([2, 3]);
   });
+});
+
+test('without a testID the cells have none either', async () => {
+  await render(<OtpInput length={2} />);
+
+  expect(screen.queryByTestId(/cell/, { includeHiddenElements: true })).toBeNull();
+});
+
+test('the decoration props are all managed cell props, so cellProps can never override them', () => {
+  const managed: readonly string[] = CELL_MANAGED_PROPS;
+  for (const prop of Object.keys(DECORATION_PROPS)) expect(managed).toContain(prop);
 });
 
 test('cell text shrinks to fit its cell at large text sizes instead of clipping (D:#4)', async () => {

@@ -1,5 +1,5 @@
 /**
- * Type-level tests of the public API: checked by `bun run typecheck`, never run by Jest. Each
+ * Type-level tests of the public API: checked by `bun run typecheck`, never run by `bun test`. Each
  * `@ts-expect-error` below is the assertion itself: it fails the typecheck if the line compiles.
  */
 import { createRef, type ReactElement } from 'react';

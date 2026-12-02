@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { type OtpOptions, resolveOptions } from './index';
 
 describe('resolveOptions', () => {
@@ -34,7 +34,7 @@ describe('resolveOptions', () => {
   });
 
   it.each([0, 33, 2.5, -1, Number.NaN, Number.POSITIVE_INFINITY])(
-    'rejects length %s with a RangeError naming the option and the value',
+    'rejects length %d with a RangeError naming the option and the value',
     (length) => {
       expect(() => resolveOptions({ length })).toThrow(RangeError);
       expect(() => resolveOptions({ length })).toThrow(

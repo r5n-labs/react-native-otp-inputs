@@ -306,11 +306,12 @@ export function createOtpController(options: OtpControllerOptions): OtpControlle
         reportsValue && partial.value !== undefined
           ? incoming(partial.value, options, 'update', 'value')
           : undefined;
-      // A report that repeats the previous one is stale (React 18 re-renders the input with the
-      // old prop before the parent's own update renders): it answers nothing, though the revert
-      // below still applies. Any other report settles a pending completion: the same value
-      // confirms it; another complete value, not the one before the edit, confirms it normalised
-      // (the parent upper-cased or stripped it); anything else drops it.
+      // A report that repeats the previous one is stale (an adapter re-rendered the input with the
+      // old prop before the parent's own update arrived, as React does for a parent that updates
+      // inside a transition): it answers nothing, though the revert below still applies. Any other
+      // report settles a pending completion: the same value confirms it; another complete value,
+      // not the one before the edit, confirms it normalised (the parent upper-cased or stripped
+      // it); anything else drops it.
       const answers = reportsValue && external !== reported;
       const confirmed =
         external === unconfirmed

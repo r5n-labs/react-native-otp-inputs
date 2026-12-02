@@ -1,6 +1,8 @@
-import { fireEvent, render, screen, userEvent } from '@testing-library/react-native';
+import { describe, expect, mock, spyOn, test } from 'bun:test';
 import { createRef } from 'react';
-import { AccessibilityInfo, I18nManager, Platform, Text } from 'react-native';
+import { Text } from 'react-native';
+import { AccessibilityInfo } from '../../test/react-native';
+import { fireEvent, render, screen, userEvent } from '../../test/testing-library';
 import {
   type OtpCellProps,
   OtpInput,
@@ -10,6 +12,7 @@ import {
 } from '../index';
 import {
   cellTexts,
+  eachRow,
   flatStyle,
   getCell,
   getCellText,
@@ -17,8 +20,8 @@ import {
   hostChildren,
   hostDescendants,
   mockedInput,
-  mockSetSelection,
-  removeSetSelection,
+  setAppRtl,
+  setPlatform,
 } from './helpers';
 
 describe('hidden input', () => {
@@ -48,7 +51,7 @@ describe('hidden input', () => {
   ] as const)(
     '%s: one overlay input with the OTP props and none of the forbidden ones (P1, P2, G1, #306 #268)',
     async (os, platformProps, absent) => {
-      jest.replaceProperty(Platform, 'OS', os);
+      setPlatform(os);
       await render(<OtpInput length={6} testID="otp" cellStyle={{ width: 50 }} />);
       const input = getInput();
 
@@ -89,14 +92,34 @@ describe('hidden input', () => {
     ['ios', { autoComplete: 'off', textContentType: 'none' }],
     ['android', { autoComplete: 'off', importantForAutofill: 'no' }],
   ] as const)('%s: autoComplete="off" opts out of autofill', async (os, expected) => {
-    jest.replaceProperty(Platform, 'OS', os);
+    setPlatform(os);
     await render(<OtpInput length={4} testID="otp" autoComplete="off" />);
 
     expect(getInput().props).toMatchObject(expected);
   });
 
+  test('on a platform that is neither iOS nor Android only the shared props are set (react-native-web)', async () => {
+    setPlatform('web');
+    await render(<OtpInput length={4} testID="otp" />);
+
+    expect(getInput().props).toMatchObject({
+      autoComplete: 'one-time-code',
+      keyboardType: 'number-pad',
+      selectionColor: 'transparent',
+    });
+    for (const prop of [
+      'textContentType',
+      'smartInsertDelete',
+      'cursorColor',
+      'disableFullscreenUI',
+      'importantForAutofill',
+    ]) {
+      expect(getInput().props).not.toHaveProperty(prop);
+    }
+  });
+
   test("autoComplete='one-time-code' is accepted as on the web (W:#20)", async () => {
-    jest.replaceProperty(Platform, 'OS', 'ios');
+    setPlatform('ios');
     await render(<OtpInput length={4} testID="otp" autoComplete="one-time-code" />);
 
     expect(getInput().props).toMatchObject({
@@ -106,7 +129,7 @@ describe('hidden input', () => {
   });
 
   test('textInputProps reach the input but cannot re-enable managed or forbidden props (G1, C:S3-6)', async () => {
-    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    spyOn(console, 'warn').mockImplementation(() => {});
     // A JavaScript caller (or a cast) can pass props the types forbid.
     const textInputProps = {
       keyboardType: 'visible-password',
@@ -171,8 +194,65 @@ describe('hidden input', () => {
     expect(getCell(0, 'mine')).toBeTruthy();
   });
 
+  test('the props of OtpInput win over textInputProps for the test ID, the label and the disabled state', async () => {
+    await render(
+      <OtpInput
+        length={4}
+        testID="own"
+        accessibilityLabel="Own label"
+        disabled
+        textInputProps={{
+          testID: 'theirs',
+          accessibilityLabel: 'Their label',
+          accessibilityState: { disabled: false, busy: true },
+        }}
+      />,
+    );
+
+    expect(getInput('own').props).toMatchObject({
+      accessibilityLabel: 'Own label',
+      accessibilityState: { busy: true, disabled: true },
+    });
+    expect(screen.queryByTestId('theirs')).toBeNull();
+  });
+
+  test('textInputProps handlers run after the component handlers and cannot replace them', async () => {
+    const calls: string[] = [];
+    await render(
+      <OtpInput
+        length={4}
+        testID="otp"
+        onFocus={() => calls.push('onFocus')}
+        onBlur={() => calls.push('onBlur')}
+        textInputProps={{
+          onChangeText: (text) => calls.push(`text ${text}`),
+          onSelectionChange: () => calls.push('selection'),
+          onFocus: () => calls.push('textInputProps.onFocus'),
+          onBlur: () => calls.push('textInputProps.onBlur'),
+        }}
+      />,
+    );
+
+    await fireEvent(getInput(), 'focus');
+    await fireEvent.changeText(getInput(), '12');
+    await fireEvent(getInput(), 'selectionChange', {
+      nativeEvent: { selection: { start: 2, end: 2 } },
+    });
+    await fireEvent(getInput(), 'blur');
+
+    expect(calls).toEqual([
+      'onFocus',
+      'textInputProps.onFocus',
+      'text 12',
+      'selection',
+      'onBlur',
+      'textInputProps.onBlur',
+    ]);
+    expect(cellTexts(4)).toEqual(['1', '2', '', '']);
+  });
+
   test('a collapsed caret away from the end is pinned back to it (#322, G12)', async () => {
-    const setSelection = mockSetSelection();
+    const { setSelection } = mockedInput;
     await render(<OtpInput length={6} testID="otp" cellStyle={{ borderColor: 'grey' }} />);
     await fireEvent(getInput(), 'focus');
     await fireEvent.changeText(getInput(), '123');
@@ -184,11 +264,23 @@ describe('hidden input', () => {
     expect(setSelection.mock.calls).toEqual([[3, 3]]);
     expect(flatStyle(getCell(3)).borderColor).toBe('#007AFF');
     expect(flatStyle(getCell(0)).borderColor).toBe('grey');
-    removeSetSelection();
+  });
+
+  test('a collapsed caret at the end is left alone', async () => {
+    const { setSelection } = mockedInput;
+    await render(<OtpInput length={6} testID="otp" />);
+    await fireEvent(getInput(), 'focus');
+    await fireEvent.changeText(getInput(), '123');
+
+    await fireEvent(getInput(), 'selectionChange', {
+      nativeEvent: { selection: { start: 3, end: 3 } },
+    });
+
+    expect(setSelection).not.toHaveBeenCalled();
   });
 
   test('a selected range is shown on the cells and replaced by the next edit', async () => {
-    const setSelection = mockSetSelection();
+    const { setSelection } = mockedInput;
     await render(<OtpInput length={6} testID="otp" defaultValue="123456" />);
     await fireEvent(getInput(), 'focus');
 
@@ -201,7 +293,6 @@ describe('hidden input', () => {
     expect(highlighted).toEqual(['#8E8E93', '#007AFF', '#007AFF', '#8E8E93']);
     expect(setSelection).not.toHaveBeenCalled();
     expect(getInput().props.value).toBe('19456');
-    removeSetSelection();
   });
 
   test('a range is mapped from UTF-16 offsets to cells for astral characters (T5, C:S4-7)', async () => {
@@ -218,7 +309,7 @@ describe('hidden input', () => {
   });
 
   test('a caret reported before its change event is not pinned (Android event order)', async () => {
-    const setSelection = mockSetSelection();
+    const { setSelection } = mockedInput;
     await render(<OtpInput length={6} testID="otp" defaultValue="12" />);
 
     await fireEvent(getInput(), 'selectionChange', {
@@ -228,7 +319,6 @@ describe('hidden input', () => {
 
     expect(setSelection).not.toHaveBeenCalled();
     expect(getInput().props.value).toBe('123');
-    removeSetSelection();
   });
 });
 
@@ -277,53 +367,32 @@ describe('accessibility (P4)', () => {
     expect(input.props.accessibilityValue).toEqual({ text: 'Błędny kod, 0 z 4' });
   });
 
-  // React Native 0.76's Jest mock has no announceForAccessibilityWithOptions (the floor skips this).
-  const withAnnounceOptions =
-    typeof AccessibilityInfo.announceForAccessibilityWithOptions === 'function' ? test : test.skip;
+  test('announces completion and an error that turns on, not one present at mount, queued behind speech (W:#17)', async () => {
+    const announce = AccessibilityInfo.announceForAccessibilityWithOptions;
+    const { rerender } = await render(<OtpInput length={4} testID="otp" error />);
+    await fireEvent.changeText(getInput(), '1234');
 
-  withAnnounceOptions(
-    'announces completion and an error that turns on, not one present at mount, queued behind speech (W:#17)',
-    async () => {
-      const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions');
-      const { rerender } = await render(<OtpInput length={4} testID="otp" error />);
-      await fireEvent.changeText(getInput(), '1234');
+    await rerender(<OtpInput length={4} testID="otp" />);
+    await rerender(<OtpInput length={4} testID="otp" error />);
+    await rerender(
+      <OtpInput
+        length={4}
+        testID="otp"
+        error={false}
+        accessibilityTexts={{ complete: false, error: false }}
+      />,
+    );
+    await rerender(
+      <OtpInput length={4} testID="otp" error accessibilityTexts={{ error: false }} />,
+    );
+    await fireEvent.changeText(getInput(), '4321');
 
-      await rerender(<OtpInput length={4} testID="otp" />);
-      await rerender(<OtpInput length={4} testID="otp" error />);
-      await rerender(
-        <OtpInput
-          length={4}
-          testID="otp"
-          error={false}
-          accessibilityTexts={{ complete: false, error: false }}
-        />,
-      );
-      await rerender(
-        <OtpInput length={4} testID="otp" error accessibilityTexts={{ error: false }} />,
-      );
-      await fireEvent.changeText(getInput(), '4321');
-
-      const queued = { queue: true };
-      expect(announce.mock.calls).toEqual([
-        ['Code complete', queued],
-        ['Incorrect code', queued],
-        ['Code complete', queued],
-      ]);
-    },
-  );
-
-  test('announces without options where the React Native 0.76 Jest mock lacks them (W:#17)', async () => {
-    const withOptions = AccessibilityInfo.announceForAccessibilityWithOptions;
-    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
-    Reflect.deleteProperty(AccessibilityInfo, 'announceForAccessibilityWithOptions');
-    try {
-      await render(<OtpInput length={4} testID="otp" />);
-      await fireEvent.changeText(getInput(), '1234');
-    } finally {
-      Object.assign(AccessibilityInfo, { announceForAccessibilityWithOptions: withOptions });
-    }
-
-    expect(announce.mock.calls).toEqual([['Code complete']]);
+    const queued = { queue: true };
+    expect(announce.mock.calls).toEqual([
+      ['Code complete', queued],
+      ['Incorrect code', queued],
+      ['Code complete', queued],
+    ]);
   });
 
   test('cell text scales up to 200% by default (Dynamic Type, WCAG 1.4.4, W:#16)', async () => {
@@ -334,13 +403,13 @@ describe('accessibility (P4)', () => {
     expect(getCellText(0).props.maxFontSizeMultiplier).toBe(1.5);
   });
 
-  test.each([
+  eachRow([
     [false, undefined],
     [true, { text: 'Incorrect code' }],
-  ])(
+  ] as const)(
     'android: no per-keystroke value in the content description, only the error (error=%s, W:#8)',
     async (error, expected) => {
-      jest.replaceProperty(Platform, 'OS', 'android');
+      setPlatform('android');
       await render(<OtpInput length={4} testID="otp" mask error={error} />);
 
       await fireEvent.changeText(getInput(), '12');
@@ -393,6 +462,15 @@ describe('cell states', () => {
     await fireEvent(getInput(), 'blur');
     await rerender(<OtpInput length={4} testID="otp" defaultValue="12" {...styles} />);
     expect(borders(4)).toEqual(['black', 'black', 'grey', 'grey']);
+  });
+
+  test('without cell styles the built-in look marks the focused cell and the error', async () => {
+    const { rerender } = await render(<OtpInput length={2} testID="otp" defaultValue="1" />);
+    await fireEvent(getInput(), 'focus');
+    expect(borders(2)).toEqual(['#8E8E93', '#007AFF']);
+
+    await rerender(<OtpInput length={2} testID="otp" defaultValue="1" error />);
+    expect(borders(2)).toEqual(['#FF3B30', '#FF3B30']);
   });
 
   test('disabled: not editable, reported to screen readers, focus() does nothing', async () => {
@@ -472,7 +550,7 @@ describe('cell size (C:S3-8)', () => {
 
 describe('custom rendering (#315)', () => {
   test('groups get one separator each; renderSeparator receives the group before it', async () => {
-    const renderSeparator = jest.fn((group: number) => <Text testID={`sep-${group}`}>-</Text>);
+    const renderSeparator = mock((group: number) => <Text testID={`sep-${group}`}>-</Text>);
     await render(
       <OtpInput length={6} testID="otp" groups={[2, 2, 2]} renderSeparator={renderSeparator} />,
     );
@@ -494,7 +572,7 @@ describe('custom rendering (#315)', () => {
   });
 
   test('cellProps cannot expose cells to screen readers or touches (C:S3-6)', async () => {
-    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    spyOn(console, 'warn').mockImplementation(() => {});
     // `aria-hidden` would win over `accessibilityElementsHidden` in React Native's View on iOS.
     const cellProps = {
       nativeID: 'cell',
@@ -545,7 +623,7 @@ describe('custom rendering (#315)', () => {
 });
 
 describe('direction (G8)', () => {
-  test.each([
+  eachRow([
     [undefined, false, 'ltr'],
     ['ltr', true, 'ltr'],
     ['rtl', false, 'rtl'],
@@ -554,8 +632,8 @@ describe('direction (G8)', () => {
   ] as const)(
     'direction=%s with isRTL=%s lays the row out %s; the value stays in logical order (#322 #69)',
     async (direction, isRTL, expected) => {
-      jest.replaceProperty(I18nManager, 'isRTL', isRTL);
-      const onChange = jest.fn();
+      setAppRtl(isRTL);
+      const onChange = mock();
       await render(<OtpInput length={4} testID="otp" direction={direction} onChange={onChange} />);
 
       await fireEvent.changeText(getInput(), '12');

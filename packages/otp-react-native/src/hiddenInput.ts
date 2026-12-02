@@ -5,7 +5,7 @@ import type { OtpInputAutoComplete } from './types';
 /**
  * Functional style of the hidden `TextInput` (orchestrator decision P1, `rn-platform.md` Q2).
  * - Literal absolute positioning with zero insets: `StyleSheet.absoluteFillObject` no longer
- *   exists in React Native 0.88, and this works back to 0.76.
+ *   exists in React Native 0.88.
  * - `opacity: 0.02`: iOS ignores touches on views below 0.01 (no tap focus, no long-press Paste),
  *   and Android treats alpha 0 as invisible (no autofill session, no TalkBack).
  * - Transparent colours hide the text at that opacity; `fontSize: 1` makes taps land after the

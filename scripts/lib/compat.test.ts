@@ -1,8 +1,17 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { fixtureDependencies, peerMinimum, planVendoring, rangeFloor } from './compat.ts';
+import {
+  fixtureBunfig,
+  fixtureDependencies,
+  newestOfMinor,
+  newestPatchOf,
+  peerMinimum,
+  planVendoring,
+  rangeFloor,
+} from './compat.ts';
 import { isScriptError } from './errors.ts';
 import { publicPackage } from './fixtures.ts';
+import type { RegistryPackage } from './registry.ts';
 import type { PackageManifest, WorkspacePackage } from './workspace.ts';
 
 const text = (range: string): string | undefined => {
@@ -12,26 +21,27 @@ const text = (range: string): string | undefined => {
 
 describe('rangeFloor', () => {
   const readable: readonly (readonly [string, string])[] = [
-    ['>=18.2', '18.2.0'],
-    ['>=18.2.3', '18.2.3'],
-    ['>= 18.2', '18.2.0'],
-    ['^18.2.0', '18.2.0'],
-    ['^18.2', '18.2.0'],
-    ['^18', '18.0.0'],
-    ['~18.2', '18.2.0'],
-    ['~18.2.4', '18.2.4'],
-    ['18.2.1', '18.2.1'],
-    ['=18.2.1', '18.2.1'],
-    ['18.2.x', '18.2.0'],
-    ['^0.76.1', '0.76.1'],
-    ['>=18.2 <20', '18.2.0'],
-    ['>=18.2 <=19.9', '18.2.0'],
-    ['<20 >=18.2', '18.2.0'],
-    ['>=18.2 >=18.3', '18.3.0'],
-    ['^18.2 || ^19.0', '18.2.0'],
-    ['^19.0 || ^18.2', '18.2.0'],
-    ['^18.2.0 || ^19.0.0 || >=20.1', '18.2.0'],
-    [' ^18.2 ', '18.2.0'],
+    ['>=19.2', '19.2.0'],
+    ['>=19.2.3', '19.2.3'],
+    ['>= 19.2', '19.2.0'],
+    ['^19.2.0', '19.2.0'],
+    ['^19.2', '19.2.0'],
+    ['^19', '19.0.0'],
+    ['>=19', '19.0.0'],
+    ['~19.2', '19.2.0'],
+    ['~19.2.4', '19.2.4'],
+    ['19.2.1', '19.2.1'],
+    ['=19.2.1', '19.2.1'],
+    ['19.2.x', '19.2.0'],
+    ['^0.86.1', '0.86.1'],
+    ['>=19.2 <21', '19.2.0'],
+    ['>=19.2 <=20.9', '19.2.0'],
+    ['<21 >=19.2', '19.2.0'],
+    ['>=19.2 >=19.3', '19.3.0'],
+    ['^19.2 || ^20.0', '19.2.0'],
+    ['^20.0 || ^19.2', '19.2.0'],
+    ['^19.2.0 || ^20.0.0 || >=21.1', '19.2.0'],
+    [' ^19.2 ', '19.2.0'],
   ];
   for (const [range, floor] of readable) {
     it(`reads ${JSON.stringify(range)} as ${floor}`, () => {
@@ -44,14 +54,14 @@ describe('rangeFloor', () => {
     '*',
     'x',
     'latest',
-    '<20',
-    '<=19.9',
-    '>18.2.0',
-    '^19.0.0-rc.0',
-    '18.2.0 - 19',
-    '^18.2 || *',
-    '^18.2 || <20',
-    '^18.2 ||',
+    '<21',
+    '<=20.9',
+    '>19.2.0',
+    '^20.0.0-rc.0',
+    '19.2.0 - 20',
+    '^19.2 || *',
+    '^19.2 || <21',
+    '^19.2 ||',
   ];
   for (const range of unreadable) {
     it(`cannot give a floor for ${JSON.stringify(range)}`, () => {
@@ -70,8 +80,8 @@ describe('peerMinimum', () => {
   });
 
   it('reads the floor of the named peer', () => {
-    const floor = peerMinimum(pkg({ react: '^18.2 || ^19', other: '>=1.0' }), 'react');
-    assert.deepEqual([floor.major, floor.minor, floor.patch], [18, 2, 0]);
+    const floor = peerMinimum(pkg({ react: '^19.0 || ^20', other: '>=1.0' }), 'react');
+    assert.deepEqual([floor.major, floor.minor, floor.patch], [19, 0, 0]);
   });
 
   for (const [label, peers] of [
@@ -131,7 +141,7 @@ describe('planVendoring', () => {
     const manifest = {
       name: '@acme/widgets',
       dependencies: { react: '^19.0.0' },
-      peerDependencies: { 'react-native': '>=0.76' },
+      peerDependencies: { 'react-native': '>=0.86' },
     };
     assert.deepEqual(vendored(manifest, workspace), []);
   });
@@ -217,7 +227,7 @@ describe('fixtureDependencies', () => {
     const result = fixtureDependencies(
       {
         dependencies: { '@acme/core': 'workspace:^', zod: '^4.0.0' },
-        devDependencies: { '@acme/test-utils': 'workspace:^', vitest: '^4.0.0' },
+        devDependencies: { '@acme/test-utils': 'workspace:^', 'bun-types': '^1.4.0' },
         optionalDependencies: { '@acme/core': 'workspace:^' },
       },
       tarballs,
@@ -228,7 +238,7 @@ describe('fixtureDependencies', () => {
     });
     assert.deepEqual(result.devDependencies, {
       '@acme/test-utils': 'file:./vendor/test-utils.tgz',
-      vitest: '^4.0.0',
+      'bun-types': '^1.4.0',
     });
     assert.deepEqual(result.optionalDependencies, { '@acme/core': 'file:./vendor/core.tgz' });
   });
@@ -237,11 +247,11 @@ describe('fixtureDependencies', () => {
     const result = fixtureDependencies(
       {
         dependencies: { zod: '^4.0.0' },
-        peerDependencies: { '@acme/core': 'workspace:^', react: '>=18.2' },
+        peerDependencies: { '@acme/core': 'workspace:^', react: '>=19' },
       },
       tarballs,
     );
-    assert.deepEqual(result.peerDependencies, { react: '>=18.2' });
+    assert.deepEqual(result.peerDependencies, { react: '>=19' });
     assert.deepEqual(result.dependencies, {
       zod: '^4.0.0',
       '@acme/core': 'file:./vendor/core.tgz',
@@ -266,5 +276,91 @@ describe('fixtureDependencies', () => {
     assert.equal(result.devDependencies, undefined);
     assert.equal(result.optionalDependencies, undefined);
     assert.equal(result.peerDependencies, undefined);
+  });
+});
+
+describe('floor version of a React peer', () => {
+  const published = (...versions: string[]): RegistryPackage => ({
+    exists: true,
+    versions: new Map(versions.map((version) => [version, { peerDependencies: {} }])),
+    distTags: {},
+  });
+  const react = published(
+    '18.3.1',
+    '19.0.0',
+    '19.0.4',
+    '19.1.0',
+    '19.2.0',
+    '19.2.3',
+    '19.3.0-rc.0',
+    '19.3.0',
+  );
+  const floorJob = (range: string): string =>
+    newestPatchOf(
+      'react',
+      react,
+      peerMinimum(
+        {
+          name: '@acme/widgets-react',
+          relativeDir: 'packages/widgets-react',
+          manifest: { peerDependencies: { react: range } },
+        },
+        'react',
+      ),
+    );
+
+  it('tests the newest patch of the minor the peer range starts at, never an older major', () => {
+    assert.equal(floorJob('>=19'), '19.0.4');
+    assert.equal(floorJob('^19.0.0'), '19.0.4');
+    assert.equal(floorJob('>=19.2.3'), '19.2.3');
+    assert.equal(floorJob('^19.2 || ^20'), '19.2.3');
+  });
+
+  it('follows the manifest: a lower peer range gives the lower floor', () => {
+    assert.equal(floorJob('>=18.3'), '18.3.1');
+  });
+
+  it('skips pre-releases and picks the type packages of the same minor', () => {
+    const types = published('19.0.1', '19.0.14', '19.1.2', '19.2.0-rc.1');
+    assert.equal(newestOfMinor('@types/react', types, '19.0.4'), '19.0.14');
+    assert.throws(
+      () => newestOfMinor('@types/react', types, '19.2.0'),
+      (error: unknown) => isScriptError(error) && error._tag === 'RegistryUnavailable',
+    );
+  });
+});
+
+describe('fixtureBunfig', () => {
+  const packageDir = '/work/packages/widgets-react';
+
+  it('keeps the package test configuration and adds the hoisted linker', () => {
+    const own = '[test]\npreload = ["./test/happy-dom.ts"]\ncoverageThreshold = { lines = 1.0 }\n';
+    assert.equal(
+      fixtureBunfig(own, packageDir),
+      `${own.trimEnd()}\n\n[install]\nlinker = "hoisted"\n`,
+    );
+  });
+
+  it('is only the install table for a package without a bunfig.toml', () => {
+    assert.equal(fixtureBunfig('', packageDir), '[install]\nlinker = "hoisted"\n');
+    assert.equal(fixtureBunfig('\n\n', packageDir), '[install]\nlinker = "hoisted"\n');
+  });
+
+  for (const own of ['[install]\nlinker = "isolated"\n', '[test]\n\n  [ install ]\nx = 1\n']) {
+    it(`fails instead of overriding an [install] table of the package: ${JSON.stringify(own)}`, () => {
+      assert.throws(
+        () => fixtureBunfig(own, packageDir),
+        (error: unknown) =>
+          isScriptError(error) &&
+          error._tag === 'WorkspaceInvalid' &&
+          error.message.includes(`packageDir=${packageDir}`) &&
+          error.message.includes('[install]'),
+      );
+    });
+  }
+
+  it('does not mistake keys or other tables that mention install for the install table', () => {
+    const own = '[test]\ninstall = true\n[installer]\nx = 1\n';
+    assert.equal(fixtureBunfig(own, packageDir).endsWith('[install]\nlinker = "hoisted"\n'), true);
   });
 });

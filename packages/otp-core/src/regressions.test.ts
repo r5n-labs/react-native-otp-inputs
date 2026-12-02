@@ -1,13 +1,13 @@
 // Core-level guards for the issues in .claude/revamp/notes/issues-matrix.md (sections 2, 4 and 5).
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, mock } from 'bun:test';
 import { createOtpController, type OtpControllerOptions } from './index';
 
 const caret = (offset: number) => ({ start: offset, end: offset });
 
 const controlled = (initial: string, options: Partial<OtpControllerOptions> = {}) => {
   let parent = initial;
-  const onComplete = vi.fn<(value: string) => void>();
-  const onChange = vi.fn<(value: string) => void>((value) => {
+  const onComplete = mock<(value: string) => void>();
+  const onChange = mock<(value: string) => void>((value) => {
     parent = value;
   });
   const controller = createOtpController({
@@ -116,7 +116,7 @@ describe('issue regressions (core)', () => {
   });
 
   it('README: the controller example behaves as documented', () => {
-    const onComplete = vi.fn();
+    const onComplete = mock();
     const otp = createOtpController({ length: 6, groups: [3, 3], onComplete });
     otp.input('Your code is 123-456.');
     expect(otp.getSnapshot().value).toBe('123456');

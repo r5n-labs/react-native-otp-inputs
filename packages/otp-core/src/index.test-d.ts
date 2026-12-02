@@ -1,6 +1,6 @@
 // Type-level tests, checked by `tsc` (`bun run typecheck`); never executed.
 // Every `@ts-expect-error` below asserts that the public types reject a misuse.
-import { expectTypeOf } from 'vitest';
+import { expectTypeOf } from 'bun:test';
 import {
   applyInput,
   createOtpController,

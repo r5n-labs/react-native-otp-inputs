@@ -1,13 +1,18 @@
+import { afterEach, beforeAll, describe, expect, it, mock, spyOn } from 'bun:test';
+import { createOtpController } from '@r5n/otp-core';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Activity, type ReactNode, StrictMode } from 'react';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import * as React from 'react';
+import { type ReactNode, StrictMode } from 'react';
 import { OtpInput, type UseOtpOptions, type UseOtpResult, useOtp } from './index';
+import { restoreStyle } from './styles';
+import { focusAtEnd } from './use-otp';
 
-// Vitest globals are off, so Testing Library cannot register its automatic cleanup.
+// Cleanup is explicit: components unmount before the spies are restored, whether or not Testing
+// Library has registered its own `afterEach`.
 afterEach(() => {
   cleanup();
-  vi.restoreAllMocks();
+  mock.restore();
 });
 
 // React registers its document-level listeners once per document, on the first root: do that
@@ -51,7 +56,7 @@ function Inputless() {
 
 const renderCustom = (options: Partial<UseOtpOptions> & { readOnly?: boolean } = {}) => {
   const results: UseOtpResult[] = [];
-  const onChange = vi.fn<(value: string) => void>();
+  const onChange = mock<(value: string) => void>();
   const props = { length: 4, onChange, onResult: (otp: UseOtpResult) => results.push(otp) };
   const view = render(<Custom {...props} {...options} />);
   const latest = (): UseOtpResult => results.at(-1)!;
@@ -83,8 +88,8 @@ const listenerOwner = (): EventTarget => {
 const trackListeners = (targets: () => EventTarget[]) => {
   const owner = listenerOwner();
   expect(document.createElement('input')).toBeInstanceOf(owner.constructor);
-  const add = vi.spyOn(owner, 'addEventListener');
-  const remove = vi.spyOn(owner, 'removeEventListener');
+  const add = spyOn(owner, 'addEventListener');
+  const remove = spyOn(owner, 'removeEventListener');
   return (): string[] => {
     const watched = targets();
     const live: { target: EventTarget; type: string; listener: unknown }[] = [];
@@ -131,7 +136,7 @@ describe('useOtp (headless)', () => {
   it('keeps one controller across renders and new callback identities', async () => {
     const { user, input, latest, results, rerenderWith } = renderCustom();
     const first = latest().controller;
-    const onChange = vi.fn<(value: string) => void>();
+    const onChange = mock<(value: string) => void>();
     rerenderWith({ onChange });
     await user.click(input);
     await user.keyboard('1');
@@ -197,6 +202,33 @@ describe('useOtp (headless)', () => {
   });
 });
 
+describe('focusAtEnd', () => {
+  it('puts the native caret after the last character without waiting for the select event', () => {
+    // No binder is attached, so nothing but `focusAtEnd` itself can move the native caret.
+    const input = document.createElement('input');
+    document.body.append(input);
+    input.value = '12';
+    input.setSelectionRange(0, 0);
+    focusAtEnd(input, createOtpController({ length: 4, defaultValue: '12' }));
+    expect(document.activeElement).toBe(input);
+    expect([input.selectionStart, input.selectionEnd]).toEqual([2, 2]);
+    input.remove();
+  });
+});
+
+describe('restoreStyle', () => {
+  it('writes functional styles only to an element without inline declarations (W:#5)', () => {
+    const bare = document.createElement('div');
+    restoreStyle(bare, { position: 'relative' });
+    expect(bare.style.position).toBe('relative');
+    // A single declaration was put there by React or the consumer: leave the element alone.
+    const styled = document.createElement('div');
+    styled.style.color = 'red';
+    restoreStyle(styled, { position: 'relative' });
+    expect(styled.style.position).toBe('');
+  });
+});
+
 describe('lifecycle', () => {
   /** Listener entries on the document and the input right after mounting `node`. */
   const listenersAfterMount = (node: ReactNode): string[] => {
@@ -204,7 +236,7 @@ describe('lifecycle', () => {
     render(node);
     const entries = live();
     cleanup();
-    vi.restoreAllMocks();
+    mock.restore();
     return entries;
   };
 
@@ -217,7 +249,7 @@ describe('lifecycle', () => {
     expect(listenersAfterMount(<StrictMode>{custom}</StrictMode>)).toEqual(reference);
 
     const results: UseOtpResult[] = [];
-    const onChange = vi.fn<(value: string) => void>();
+    const onChange = mock<(value: string) => void>();
     render(
       <StrictMode>
         <Custom length={4} onChange={onChange} onResult={(otp) => results.push(otp)} />
@@ -235,13 +267,15 @@ describe('lifecycle', () => {
     expect(onChange).toHaveBeenLastCalledWith('1234');
   });
 
-  // `<Activity>` exists from React 19.2; the React 18.2 floor run (scripts/compat-react.ts) skips it.
+  // `<Activity>` exists from React 19.2; the React 19.0 floor run (scripts/compat-react.ts) skips it.
+  // It is read from the namespace because Bun rejects a named import of an export that is missing.
+  const { Activity } = React;
   const withActivity = typeof Activity === 'undefined' ? it.skip : it;
 
   withActivity(
     'keeps the value and stays usable when <Activity> hides and shows it again',
     async () => {
-      const onChange = vi.fn<(value: string) => void>();
+      const onChange = mock<(value: string) => void>();
       const view = (mode: 'visible' | 'hidden'): ReactNode => (
         <Activity mode={mode}>
           <OtpInput length={4} defaultValue="12" onChange={onChange} />
@@ -258,6 +292,28 @@ describe('lifecycle', () => {
       await user.keyboard('3');
       expect(input.value).toBe('123');
       expect(onChange.mock.calls).toEqual([['123']]);
+    },
+  );
+
+  withActivity(
+    'revives with the latest props, not the first ones, when <Activity> shows it again',
+    async () => {
+      const view = (mode: 'visible' | 'hidden', length: number): ReactNode => (
+        <Activity mode={mode}>
+          <OtpInput length={length} />
+        </Activity>
+      );
+      const { container, rerender } = render(view('visible', 4));
+      const input = container.querySelector('input')!;
+      rerender(view('visible', 6));
+      const user = userEvent.setup();
+      await user.click(input);
+      await user.keyboard('123456');
+      expect(input.value).toBe('123456');
+      rerender(view('hidden', 6));
+      rerender(view('visible', 6));
+      expect(input.value).toBe('123456');
+      expect(container.querySelectorAll('[data-otp-slot]')).toHaveLength(6);
     },
   );
 
@@ -279,7 +335,7 @@ describe('lifecycle', () => {
   });
 
   it('drops a pending onComplete when onChange unmounts the input', () => {
-    const onComplete = vi.fn<(value: string) => void>();
+    const onComplete = mock<(value: string) => void>();
     const { input, unmount } = renderCustom({
       onChange: () => unmount(),
       onComplete,

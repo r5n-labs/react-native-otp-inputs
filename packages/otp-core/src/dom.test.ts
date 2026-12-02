@@ -1,5 +1,4 @@
-// @vitest-environment happy-dom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, mock, spyOn } from 'bun:test';
 import { attachOtpInput } from './dom';
 import { createOtpController, type OtpControllerOptions } from './index';
 
@@ -14,8 +13,8 @@ const setup = (
   options: Partial<OtpControllerOptions> = {},
   attach: Parameters<typeof attachOtpInput>[2] = {},
 ) => {
-  const onChange = vi.fn<(value: string) => void>();
-  const onComplete = vi.fn<(value: string) => void>();
+  const onChange = mock<(value: string) => void>();
+  const onComplete = mock<(value: string) => void>();
   const controller = createOtpController({ length: 6, onChange, onComplete, ...options });
   const input = document.createElement('input');
   document.body.append(input);
@@ -64,8 +63,8 @@ const nextTask = (): Promise<void> => new Promise((resolve) => setTimeout(resolv
 
 /** An input inside a `<form>`, as in markup: `defaultValue` is its `value` attribute. */
 const setupInForm = (defaultValue = '') => {
-  const onChange = vi.fn<(value: string) => void>();
-  const onComplete = vi.fn<(value: string) => void>();
+  const onChange = mock<(value: string) => void>();
+  const onComplete = mock<(value: string) => void>();
   const controller = createOtpController({ length: 6, onChange, onComplete });
   const form = document.createElement('form');
   const input = document.createElement('input');
@@ -269,6 +268,16 @@ describe('attachOtpInput', () => {
       expect(selection(input)).toEqual([4, 4]);
     });
 
+    it('puts the caret after the pasted text, also between repeated characters', () => {
+      const { input, controller } = setup({ defaultValue: '11' });
+      input.focus();
+      input.setSelectionRange(1, 1);
+      paste(input, '1');
+      expect(input.value).toBe('111');
+      expect(selection(input)).toEqual([2, 2]);
+      expect(controller.getSnapshot().selection).toEqual({ start: 2, end: 2 });
+    });
+
     it('leaves an empty clipboard to the browser', () => {
       const { input } = setup();
       expect(paste(input, '').defaultPrevented).toBe(false);
@@ -320,7 +329,7 @@ describe('attachOtpInput', () => {
 
     it('ignores document selection changes while another element is focused', () => {
       const { controller } = setup({ defaultValue: '123456' });
-      const setSelection = vi.spyOn(controller, 'setSelection');
+      const setSelection = spyOn(controller, 'setSelection');
       document.dispatchEvent(new Event('selectionchange'));
       expect(setSelection).not.toHaveBeenCalled();
     });
@@ -490,6 +499,17 @@ describe('attachOtpInput', () => {
       dispose();
     });
 
+    it('leaves text the controller has not seen alone when another form is reset', async () => {
+      const { controller, input } = setup();
+      input.value = '12';
+      const other = document.createElement('form');
+      other.append(document.createElement('input'));
+      document.body.append(other);
+      other.reset();
+      await nextTask();
+      expect(controller.getSnapshot().value).toBe('');
+    });
+
     it('follows the form the input is in at reset time, also inside a shadow root', async () => {
       const { controller, input } = setup({ defaultValue: '12' });
       const form = document.createElement('form');
@@ -599,7 +619,7 @@ describe('attachOtpInput', () => {
     });
 
     it('W:#4: applies text typed or autofilled before attaching as user input', () => {
-      const onChange = vi.fn<(value: string) => void>();
+      const onChange = mock<(value: string) => void>();
       const controller = createOtpController({ length: 6, onChange });
       const input = document.createElement('input');
       document.body.append(input);
@@ -607,7 +627,8 @@ describe('attachOtpInput', () => {
       disposers.push(attachOtpInput(input, controller));
       expect(controller.getSnapshot().value).toBe('12');
       expect(input.value).toBe('12');
-      expect(onChange).toHaveBeenCalledExactlyOnceWith('12');
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange).toHaveBeenCalledWith('12');
     });
 
     it('W:#4: adopts edits of a server-rendered value but never overrides other values', () => {

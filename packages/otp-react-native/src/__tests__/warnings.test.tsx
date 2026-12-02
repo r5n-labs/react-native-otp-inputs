@@ -1,10 +1,14 @@
-import { render } from '@testing-library/react-native';
+import { describe, expect, type Mock, spyOn, test } from 'bun:test';
+import { render } from '../../test/testing-library';
+import { warnOnce } from '../dev';
 import OtpInputs, { type OtpCellProps, OtpInput, type OtpTextInputProps } from '../index';
+import { setDev } from './helpers';
 
 // Development warnings are remembered for the lifetime of the module, so they are checked in this
-// file (its own module registry) in one sequence, and each test uses keys no earlier test used.
+// file (its own module registry under `bun test --isolate`) in one sequence, and each test uses keys
+// no earlier test used.
 test('legacy wrapper warnings are printed once per process (G9)', async () => {
-  const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+  const warn = spyOn(console, 'warn').mockImplementation(() => {});
   const messages = () => warn.mock.calls.map(([message]) => String(message));
 
   await render(<OtpInputs />);
@@ -36,25 +40,38 @@ test('legacy wrapper warnings are printed once per process (G9)', async () => {
 });
 
 test('no warnings in production builds', async () => {
-  const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
-  const dev = jest.replaceProperty(globalThis as unknown as { __DEV__: boolean }, '__DEV__', false);
+  const warn = spyOn(console, 'warn').mockImplementation(() => {});
+  setDev(false);
 
   await render(<OtpInputs contextMenuHidden />);
   expect(warn).not.toHaveBeenCalled();
 
-  dev.restore();
+  setDev(true);
   await render(<OtpInputs contextMenuHidden />);
   expect(warn).toHaveBeenCalledWith(
     'react-native-otp-inputs: ignored v7 props (no effect in v8): contextMenuHidden.',
   );
 });
 
+test('warnOnce itself prints nothing outside development, even when a caller forgets the guard', () => {
+  const warn = spyOn(console, 'warn').mockImplementation(() => {});
+  setDev(false);
+
+  warnOnce('production-key', 'not printed');
+  expect(warn).not.toHaveBeenCalled();
+
+  setDev(true);
+  warnOnce('production-key', 'printed once');
+  warnOnce('production-key', 'printed once');
+  expect(warn.mock.calls).toEqual([['react-native-otp-inputs: printed once']]);
+});
+
 describe('OtpInput development warnings', () => {
-  const messages = (warn: jest.SpyInstance): string[] =>
+  const messages = (warn: Mock<(...args: unknown[]) => void>): string[] =>
     warn.mock.calls.map(([message]) => String(message));
 
   test('`value` without `onChange` warns once; disabled does not (W:#21)', async () => {
-    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const warn = spyOn(console, 'warn').mockImplementation(() => {});
 
     await render(<OtpInput length={4} value="" disabled />);
     await render(<OtpInput length={4} value="" onChange={() => {}} />);
@@ -68,7 +85,7 @@ describe('OtpInput development warnings', () => {
   });
 
   test('switching between controlled and uncontrolled warns once (W:#21)', async () => {
-    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const warn = spyOn(console, 'warn').mockImplementation(() => {});
     const onChange = () => {};
     const { rerender } = await render(<OtpInput length={4} onChange={onChange} />);
 
@@ -82,7 +99,7 @@ describe('OtpInput development warnings', () => {
   });
 
   test('managed textInputProps and cellProps are named once per distinct list (C:S3-6)', async () => {
-    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const warn = spyOn(console, 'warn').mockImplementation(() => {});
     const textInputProps = { caretHidden: true, maxLength: 4 } as unknown as OtpTextInputProps;
     const cellProps = { 'aria-hidden': false } as unknown as OtpCellProps;
 

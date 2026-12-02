@@ -11,10 +11,11 @@ import {
   type RefAttributes,
   useId,
   useImperativeHandle,
+  useLayoutEffect,
   useState,
 } from 'react';
 import { PASSIVE_STYLE, restoreStyle } from './styles';
-import { focusAtEnd, type UseOtpOptions, useIsomorphicLayoutEffect, useOtp } from './use-otp';
+import { focusAtEnd, type UseOtpOptions, useOtp } from './use-otp';
 
 /** What {@link OtpInputProps.render} receives besides the core slot state. */
 export interface OtpSlotState {
@@ -250,7 +251,7 @@ export const OtpInput: ForwardRefExoticComponent<OtpInputProps & RefAttributes<O
     // of an unedited field without an `input` event.
     const [resetValue] = useState(options.defaultValue);
 
-    useIsomorphicLayoutEffect(() => {
+    useLayoutEffect(() => {
       // This component always renders the input, as a child of the root, so both exist here.
       const input = inputRef.current as HTMLInputElement;
       const { labels } = input;

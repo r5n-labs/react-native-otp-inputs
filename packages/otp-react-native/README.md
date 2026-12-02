@@ -25,7 +25,7 @@ real SMS autofill, API levels other than 35, and the Android clipboard read on w
 npm install react-native-otp-inputs
 ```
 
-Peer dependencies: `react-native` 0.76 or later and `react` 18.3 or later. There is nothing else to
+Peer dependencies: `react-native` 0.86 or later and `react` 19.2.3 or later. There is nothing else to
 install and nothing to rebuild: the package has no native code, so `npx expo install` is optional
 and Expo Go runs it.
 
@@ -193,9 +193,8 @@ before upgrading.
 ## Jest
 
 The package ships a CommonJS build for Jest next to the ES modules Metro uses, so no
-`transformIgnorePatterns` entry is needed. Use your React Native version's preset:
-`@react-native/jest-preset` from 0.85, `react-native` on 0.76 to 0.84, or `jest-expo`.
-Examples with React Native Testing Library 14, and how to run them with RNTL 13 on React 18:
+`transformIgnorePatterns` entry is needed. Use `@react-native/jest-preset` (installed at the
+version of `react-native`), or `jest-expo` on Expo. Examples with React Native Testing Library 14:
 [testing](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/react-native/testing.md).
 
 ## Documentation

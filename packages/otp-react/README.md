@@ -11,7 +11,7 @@ data attributes. Behaviour comes from
 - `onComplete` once per completed code; `autoSubmit` submits the form, once.
 - One accessible text field, named by your `<label>`; slots hidden from assistive technology; an
   `errorMessage` announced as an alert.
-- React 18.2 and later (18 and 19), StrictMode, server rendering and hydration (also under a strict Content
+- React 19 and later, StrictMode, server rendering and hydration (also under a strict Content
   Security Policy), Next.js App Router (`'use client'` is kept in the build).
 
 ## Install
@@ -20,7 +20,7 @@ data attributes. Behaviour comes from
 npm install @r5n/otp-react
 ```
 
-The only peer dependency is `react` 18.2 or later.
+The only peer dependency is `react` 19 or later.
 
 ## Usage
 

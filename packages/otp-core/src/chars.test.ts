@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { isComplete, type ResolvedOtpOptions, resolveOptions, sanitize } from './index';
 
 const numeric = resolveOptions({ length: 6 });
@@ -28,6 +28,12 @@ describe('sanitize', () => {
     expect(sanitize(' a\tb\nc\u00A0d\u3000e\u2028f ', any)).toBe('abcdef');
     expect(sanitize('a\u0000b\u007Fc', any)).toBe('abc');
     expect(sanitize('a\uFE0Eb\u{E0100}c\u{E01EF}d\u{E0001}', any)).toBe('abcd');
+  });
+
+  it('drops variation selectors from the first to the last code point of their ranges', () => {
+    const any = resolveOptions({ length: 8, charset: 'any' });
+    expect(sanitize('a\uFE00b\uFE0Fc\u{E0100}d\u{E01EF}e', any)).toBe('abcde');
+    expect(sanitize('a\uFE20', any)).toBe('a\uFE20');
   });
 
   it('applies the built-in charsets to ASCII letters and digits', () => {

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { getSlots, type OtpSlot, resolveOptions } from './index';
 
 const six = resolveOptions({ length: 6, groups: [3, 3] });

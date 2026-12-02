@@ -65,16 +65,11 @@ export const accessibilityValue = (
 
 /**
  * Announces `text` to VoiceOver/TalkBack; a no-op for an empty text. Queued on iOS, so it follows
- * the echo of the last typed character instead of cutting it off or being dropped (W:#17). Every
- * supported React Native version has the options API, but the Jest mock of React Native 0.76 to
- * 0.7x (`react-native/jest/setup.js`) does not, so fall back rather than crash consumers' tests.
+ * the echo of the last typed character instead of cutting it off or being dropped (W:#17). `queue`
+ * is iOS-only: on Android React Native ignores the options and announces the text.
  */
 export const announce = (text: string): void => {
   if (text === '') return;
-  if (typeof AccessibilityInfo.announceForAccessibilityWithOptions !== 'function') {
-    AccessibilityInfo.announceForAccessibility(text);
-    return;
-  }
   AccessibilityInfo.announceForAccessibilityWithOptions(text, { queue: true });
 };
 

@@ -1,5 +1,7 @@
 // Type-level tests, checked by `tsc` (`bun run typecheck`); never executed.
 // Every `@ts-expect-error` below asserts that the public types reject a misuse.
+
+import { expectTypeOf } from 'bun:test';
 import type {
   OtpCasing as CoreCasing,
   OtpCharset as CoreCharset,
@@ -17,7 +19,6 @@ import {
   type ReactElement,
   type RefAttributes,
 } from 'react';
-import { expectTypeOf } from 'vitest';
 // #293: every public type is importable from the package entry.
 import {
   type OtpAutoComplete,
@@ -55,7 +56,7 @@ expectTypeOf<OtpInputMode>().toEqualTypeOf<'numeric' | 'text' | 'none'>();
 expectTypeOf<OtpInputDirection>().toEqualTypeOf<'ltr' | 'rtl' | 'auto'>();
 expectTypeOf<OtpRootProps['dir']>().toEqualTypeOf<'ltr' | 'rtl' | undefined>();
 
-// The component works with React 18 and 19 refs.
+// The component accepts callback refs and ref objects.
 expectTypeOf(OtpInput).toEqualTypeOf<
   ForwardRefExoticComponent<OtpInputProps & RefAttributes<OtpInputRef>>
 >();

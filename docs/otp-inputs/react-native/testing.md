@@ -1,14 +1,9 @@
 # Testing (React Native)
 
 > The tests on this page were run against the packed package on 2026-12-02, with no Jest
-> configuration besides the preset, in two projects:
->
-> - React Native 0.88.1, React 19.3, Jest 30.5, `@react-native/jest-preset` 0.88.1, React Native
->   Testing Library 14.1.1 and `test-renderer` 1.3.1: every example as written;
-> - React Native 0.76.9, React 18.3.1, Jest 29.7, the `react-native` preset, React Native Testing
->   Library 13.3 and `react-test-renderer` 18.3.1: the examples rewritten for RNTL 13 as described
->   below, with the announcement spy changed as described under
->   [what the cells and screen readers get](#what-the-cells-and-screen-readers-get).
+> configuration besides the preset, in this project: React Native 0.88.1, React 19.3, Jest 30.5,
+> `@react-native/jest-preset` 0.88.1, React Native Testing Library 14.1.1 and `test-renderer`
+> 1.3.1, every example as written.
 
 The component is one `TextInput` with cells drawn over it, so tests talk to that one input. Find
 it by its accessibility label or by `testID`, then type, paste or change its text.
@@ -17,22 +12,12 @@ it by its accessibility label or by `testID`, then type, paste or change its tex
 
 No `transformIgnorePatterns` entry is needed. Next to the ES modules that Metro uses, the package
 ships a CommonJS build, which Jest loads through the `require` export condition; `@r5n/otp-core`
-does the same. Use the preset that matches your React Native version:
-
-| React Native   | Jest preset                 |
-| -------------- | --------------------------- |
-| 0.85 and later | `@react-native/jest-preset` |
-| 0.76 to 0.84   | `react-native`              |
-| Expo           | `jest-expo`                 |
+does the same. Use the Jest preset of your React Native version, `@react-native/jest-preset`
+(React Native 0.86 and later), or `jest-expo` on Expo:
 
 ```js
-// jest.config.js, React Native 0.85 and later
+// jest.config.js
 module.exports = { preset: '@react-native/jest-preset' };
-```
-
-```js
-// jest.config.js, React Native 0.76 to 0.84
-module.exports = { preset: 'react-native' };
 ```
 
 ```js
@@ -40,48 +25,16 @@ module.exports = { preset: 'react-native' };
 module.exports = { preset: 'jest-expo' };
 ```
 
-`@react-native/jest-preset` is published from React Native 0.85 on; before that the preset ships
-inside `react-native`. Keep the Jest version your project template installed: the React Native
-0.76 template uses Jest 29, and the package's own compatibility job also runs the `react-native`
-preset on 0.76.9 with Jest 30. `jest-expo` was checked with SDK 58.
+Install `@react-native/jest-preset` at the same version as `react-native`. The `react-native`
+package still has a `jest-preset.js`, but it only forwards to `@react-native/jest-preset` and throws
+an error that names it when it is not installed. Keep the Jest version your project template
+installed. `jest-expo` was checked with SDK 58.
 
-### Testing Library versions
+### Testing Library version
 
-| Your React Native and React  | React Native Testing Library | Renderer                                                  |
-| ---------------------------- | ---------------------------- | --------------------------------------------------------- |
-| 0.78 or later with React 19  | 14.x                         | `test-renderer`, matching your React minor (1.3 for 19.3) |
-| 0.76 or 0.77 with React 18.3 | 13.x                         | `react-test-renderer` 18.3                                |
-
-The examples use RNTL 14, where `render`, `fireEvent` and `act` return promises and must be
-awaited. With RNTL 13 `render` and `fireEvent` are synchronous: drop the `await` before them and
-before `act` with a synchronous callback. Keep it before `act(async () => ...)` and before
-`userEvent` calls, which stay asynchronous. For example:
-
-```tsx
-// otp-input.rntl13.test.tsx
-// React Native 0.76 or 0.77, React 18.3, RNTL 13 with react-test-renderer
-import { fireEvent, render, screen, userEvent } from '@testing-library/react-native';
-import { OtpInput } from 'react-native-otp-inputs';
-
-test('typing a code completes it once', async () => {
-  const onComplete = jest.fn();
-  render(<OtpInput length={6} testID="otp" onComplete={onComplete} />);
-
-  await userEvent.setup().type(screen.getByTestId('otp'), '123456');
-
-  expect(onComplete).toHaveBeenCalledTimes(1);
-  expect(onComplete).toHaveBeenCalledWith('123456');
-});
-
-test('a pasted SMS is reduced to its code', () => {
-  const onComplete = jest.fn();
-  render(<OtpInput length={6} testID="otp" onComplete={onComplete} />);
-
-  fireEvent.changeText(screen.getByTestId('otp'), 'Your code is 123-456.');
-
-  expect(onComplete).toHaveBeenCalledWith('123456');
-});
-```
+Use React Native Testing Library 14 with `test-renderer`, matching your React minor (1.3 for React
+19.3). In it `render`, `fireEvent` and `act` return promises and must be awaited, as in the
+examples below.
 
 ## Finding the input
 
@@ -215,9 +168,7 @@ test('ref.setValue takes a whole SMS body and ignores other text', async () => {
 
 Jest runs as iOS unless you mock `Platform`. On Android the accessibility value holds only the
 error text, so the progress assertions above apply to iOS. React Native's Jest mock has
-`announceForAccessibilityWithOptions` in recent versions (0.88 has it). Where it is missing, as in
-0.76 and other older versions, the component calls `announceForAccessibility(text)` instead, so spy
-on that one.
+`announceForAccessibilityWithOptions`, which is the call the component makes, so spy on that one.
 
 ## Controlled inputs
 

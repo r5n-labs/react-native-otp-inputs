@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import {
   applyInput,
   type OtpSelection,
@@ -385,6 +385,25 @@ describe('applyInput', () => {
         kind: 'type',
       });
       expect(applyInput(state('1234', 3, 1), '12349', undefined, six).value).toBe('12349');
+    });
+
+    it('trusts the native caret over a previous selection that is stale', () => {
+      // Text inserted before an untouched value: the caret says where, the old selection (at the end)
+      // would put the character after the value.
+      expect(applyInput(state('11', 2), '111', caret(1), six)).toEqual({
+        value: '111',
+        selection: caret(1),
+        kind: 'type',
+      });
+    });
+
+    it('reads a replaced selection from the previous selection when no caret is reported', () => {
+      // The diff alone would read '1234' -> '134' as a deletion of one character.
+      expect(applyInput(state('1234', 1, 3), '134', undefined, six)).toEqual({
+        value: '134',
+        selection: caret(2),
+        kind: 'replace',
+      });
     });
 
     it('sanitises a previous value that is not valid under the options', () => {

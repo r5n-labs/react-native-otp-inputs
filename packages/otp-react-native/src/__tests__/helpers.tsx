@@ -1,6 +1,8 @@
-import { act, screen } from '@testing-library/react-native';
-import { StyleSheet, TextInput } from 'react-native';
+import { test } from 'bun:test';
+import { StyleSheet } from 'react-native';
 import type { TestInstance } from 'test-renderer';
+import { AppState, I18nManager, Platform, TextInput } from '../../test/react-native';
+import { act, screen } from '../../test/testing-library';
 
 /** The hidden input of the instance rendered with `testID="otp"` (or another test ID). */
 export const getInput = (testID = 'otp'): TestInstance => screen.getByTestId(testID);
@@ -9,15 +11,9 @@ export const getInput = (testID = 'otp'): TestInstance => screen.getByTestId(tes
 export const getCell = (index: number, testID = 'otp'): TestInstance =>
   screen.getByTestId(`${testID}-cell-${index}`, { includeHiddenElements: true });
 
-/**
- * Host children of `instance`. RNTL 14's renderer exposes host elements only, while RNTL 13's
- * `react-test-renderer` (the React 18 floor) also lists composite components such as `Text` and
- * memoised cells; looking through them keeps these helpers independent of the tree's shape.
- */
+/** Host children of `instance` (React Native Testing Library's renderer exposes hosts only). */
 export const hostChildren = (instance: TestInstance): TestInstance[] =>
-  instance.children.flatMap((child) =>
-    typeof child === 'string' ? [] : typeof child.type === 'string' ? [child] : hostChildren(child),
-  );
+  instance.children.filter((child): child is TestInstance => typeof child !== 'string');
 
 /** Host descendants of `instance` with the given host type, in render order. */
 export const hostDescendants = (instance: TestInstance, type: string): TestInstance[] =>
@@ -51,22 +47,49 @@ export const flush = (): Promise<void> =>
   });
 
 /**
- * The Jest preset's `TextInput` mock has no `setSelection`; React Native's real instance does.
- * Adds a spy for the duration of a test.
+ * Prototype of the test double's native input: its `focus`, `blur`, `isFocused` and `setSelection`
+ * spies are shared by every instance (`test/react-native.ts`).
  */
-export const mockSetSelection = (): jest.Mock => {
-  const spy = jest.fn();
-  Object.assign(mockedInput, { setSelection: spy });
-  return spy;
+export const mockedInput = TextInput.prototype;
+
+/** Makes `Platform.OS` read as `os` until the next test. */
+export const setPlatform = (os: 'ios' | 'android' | 'web'): void => {
+  Platform.OS = os;
 };
 
-export const removeSetSelection = (): void => {
-  Reflect.deleteProperty(mockedInput, 'setSelection');
+/** Makes `I18nManager.isRTL` read as `isRTL` until the next test. */
+export const setAppRtl = (isRTL: boolean): void => {
+  I18nManager.isRTL = isRTL;
 };
 
-/** Prototype of the mocked native input: its `focus`/`blur`/`isFocused` spies are shared by every instance. */
-export const mockedInput = (
-  TextInput as unknown as {
-    prototype: { focus: jest.Mock; blur: jest.Mock; isFocused: jest.Mock };
-  }
-).prototype;
+/**
+ * `test.each` for rows with `%s` placeholders that print any value (`false`, `undefined`, `2.5`) as
+ * Jest does: Bun's `%s` leaves a placeholder alone when the value is not a string, which would
+ * rename the tests.
+ */
+export const eachRow =
+  <Row extends readonly unknown[]>(rows: readonly Row[]) =>
+  (
+    title: string,
+    run: (...row: { -readonly [Key in keyof Row]: Row[Key] }) => Promise<void> | void,
+  ) => {
+    for (const row of rows) {
+      let next = 0;
+      test(
+        title.replace(/%s/g, () => String(row[next++])),
+        () => run(...(row as { -readonly [Key in keyof Row]: Row[Key] })),
+      );
+    }
+  };
+
+/** The `AppState` subscriptions the library has made so far, with the spy of their `remove`. */
+export const appStateSubscriptions = () =>
+  AppState.addEventListener.mock.calls.flatMap(([type, listener], index) => {
+    const result = AppState.addEventListener.mock.results[index];
+    return result?.type === 'return' ? [{ type, listener, subscription: result.value }] : [];
+  });
+
+/** Switches the `__DEV__` global (true again before every test). */
+export const setDev = (dev: boolean): void => {
+  (globalThis as unknown as { __DEV__: boolean }).__DEV__ = dev;
+};

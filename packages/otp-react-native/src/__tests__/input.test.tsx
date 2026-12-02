@@ -1,5 +1,6 @@
-import { act, fireEvent, render, screen, userEvent } from '@testing-library/react-native';
+import { describe, expect, mock, spyOn, test } from 'bun:test';
 import { Keyboard } from 'react-native';
+import { act, fireEvent, render, screen, userEvent } from '../../test/testing-library';
 import { OtpInput, type OtpInputProps } from '../index';
 import { cellTexts, flatStyle, getCell, getInput, mockedInput } from './helpers';
 
@@ -7,8 +8,8 @@ const ACTIVE_BORDER = '#007AFF';
 
 const setup = async (props: Partial<OtpInputProps> = {}) => {
   const log: string[] = [];
-  const onChange = jest.fn((value: string) => log.push(`change:${value}`));
-  const onComplete = jest.fn((value: string) => log.push(`complete:${value}`));
+  const onChange = mock((value: string) => log.push(`change:${value}`));
+  const onComplete = mock((value: string) => log.push(`complete:${value}`));
   await render(
     <OtpInput length={6} testID="otp" onChange={onChange} onComplete={onComplete} {...props} />,
   );
@@ -73,8 +74,8 @@ describe('typing and deleting', () => {
   });
 
   test('never dismisses the keyboard or blurs while typing, deleting and pasting (#304 #265 #237, G5)', async () => {
-    const dismiss = jest.spyOn(Keyboard, 'dismiss');
-    const onBlur = jest.fn();
+    const dismiss = spyOn(Keyboard, 'dismiss');
+    const onBlur = mock();
     await setup({ onBlur });
     const input = getInput();
     await fireEvent(input, 'focus');
@@ -180,8 +181,8 @@ describe('completion (G6)', () => {
 
 describe('instances and options', () => {
   test('two instances on one screen are independent (#162)', async () => {
-    const first = jest.fn();
-    const second = jest.fn();
+    const first = mock();
+    const second = mock();
     await render(
       <>
         <OtpInput length={4} testID="a" onChange={first} />
@@ -199,8 +200,8 @@ describe('instances and options', () => {
   });
 
   test('a shorter length at runtime truncates the value without callbacks (scenario 30)', async () => {
-    const onChange = jest.fn();
-    const onComplete = jest.fn();
+    const onChange = mock();
+    const onComplete = mock();
     const props = { testID: 'otp', onChange, onComplete, defaultValue: '12345' };
     const { rerender } = await render(<OtpInput length={6} {...props} />);
 
@@ -213,9 +214,8 @@ describe('instances and options', () => {
   });
 
   test('an invalid length surfaces the core configuration error instead of rendering', async () => {
-    jest.spyOn(console, 'error').mockImplementation(() => {});
+    spyOn(console, 'error').mockImplementation(() => {});
 
-    // RNTL 14's `render` returns a promise; RNTL 13's (React 18 floor) throws synchronously.
-    await expect(async () => render(<OtpInput length={0} />)).rejects.toThrow(RangeError);
+    await expect(render(<OtpInput length={0} />)).rejects.toThrow(RangeError);
   });
 });

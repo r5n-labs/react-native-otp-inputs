@@ -1,5 +1,5 @@
 // Type-level tests for `@r5n/otp-core/dom`, checked by `tsc`; never executed.
-import { expectTypeOf } from 'vitest';
+import { expectTypeOf } from 'bun:test';
 import { type AttachOptions, attachOtpInput } from './dom';
 import { createOtpController, type OtpController } from './index';
 

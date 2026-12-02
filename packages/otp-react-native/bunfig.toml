@@ -1,0 +1,12 @@
+# Tests run on `bun test --isolate` (see `package.json`): every file gets its own module registry, as
+# in Jest, because development warnings are remembered per module (`src/__tests__/warnings.test.tsx`).
+# Bun reports line and function coverage only (no branch or statement coverage), so the branch
+# logic is guarded by the mutation checks recorded in the revamp notes.
+[test]
+preload = ["./test/preload.ts"]
+coverageThreshold = { lines = 1.0, functions = 1.0 }
+coverageReporter = ["text", "lcov"]
+coverageDir = "coverage"
+# Coverage measures `src`; core's sources (loaded through the alias in the preload) have their own
+# package and thresholds.
+coveragePathIgnorePatterns = ["test/**", "**/__tests__/**", "../otp-core/**"]

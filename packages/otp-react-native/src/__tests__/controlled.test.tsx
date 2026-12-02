@@ -1,8 +1,17 @@
-import { act, fireEvent, render, screen, userEvent } from '@testing-library/react-native';
+import { describe, expect, jest, mock, spyOn, test } from 'bun:test';
 import { Activity, createRef, type RefObject, StrictMode, useState } from 'react';
-import { AppState, Pressable } from 'react-native';
+import { Pressable } from 'react-native';
+import { act, fireEvent, render, screen, userEvent } from '../../test/testing-library';
 import { type OtpClipboardProvider, OtpInput, type OtpInputRef } from '../index';
-import { cellTexts, flatStyle, flush, getCell, getInput, mockedInput } from './helpers';
+import {
+  appStateSubscriptions,
+  cellTexts,
+  flatStyle,
+  flush,
+  getCell,
+  getInput,
+  mockedInput,
+} from './helpers';
 
 /** A parent that keeps the code in state, as most screens do. */
 const Parent = ({
@@ -66,8 +75,8 @@ const Filtering = ({ onComplete }: { onComplete: (value: string) => void }) => {
 
 describe('controlled value', () => {
   test('parent updates are silent; the parent may echo onChange (#297 #320, scenario 4 and 16)', async () => {
-    const onChange = jest.fn();
-    const onComplete = jest.fn();
+    const onChange = mock();
+    const onComplete = mock();
     await render(<Parent onChange={onChange} onComplete={onComplete} />);
 
     await fireEvent.changeText(getInput(), '12');
@@ -80,8 +89,8 @@ describe('controlled value', () => {
   });
 
   test('reset after a wrong code: cells clear silently, focus stays, completion fires again (scenario 14, #277 #248)', async () => {
-    const onChange = jest.fn();
-    const onComplete = jest.fn();
+    const onChange = mock();
+    const onComplete = mock();
     const ref = createRef<OtpInputRef>();
     await render(<Parent onChange={onChange} onComplete={onComplete} inputRef={ref} />);
     await fireEvent(getInput(), 'focus');
@@ -100,7 +109,7 @@ describe('controlled value', () => {
   });
 
   test('a change the parent does not accept is reverted', async () => {
-    const onChange = jest.fn();
+    const onChange = mock();
     await render(<OtpInput length={4} testID="otp" value="12" onChange={onChange} />);
 
     await fireEvent.changeText(getInput(), '123');
@@ -111,7 +120,7 @@ describe('controlled value', () => {
   });
 
   test('onComplete fires only for a complete value the parent accepts (C:S3-4)', async () => {
-    const onComplete = jest.fn();
+    const onComplete = mock();
     await render(<Filtering onComplete={onComplete} />);
 
     await fireEvent.changeText(getInput(), '1239');
@@ -123,8 +132,8 @@ describe('controlled value', () => {
   });
 
   test('defaultValue fills the cells without callbacks', async () => {
-    const onChange = jest.fn();
-    const onComplete = jest.fn();
+    const onChange = mock();
+    const onComplete = mock();
     await render(
       <OtpInput
         length={4}
@@ -141,8 +150,8 @@ describe('controlled value', () => {
   });
 
   test('callbacks are read at event time: a new onChange identity is used without re-creating state', async () => {
-    const first = jest.fn();
-    const second = jest.fn();
+    const first = mock();
+    const second = mock();
     const { rerender } = await render(<OtpInput length={4} testID="otp" onChange={first} />);
     await fireEvent.changeText(getInput(), '1');
 
@@ -157,8 +166,8 @@ describe('controlled value', () => {
 describe('ref API (scenario 15)', () => {
   test('setValue fires onChange and onComplete and extracts SMS codes (G4, #276)', async () => {
     const ref = createRef<OtpInputRef>();
-    const onChange = jest.fn();
-    const onComplete = jest.fn();
+    const onChange = mock();
+    const onComplete = mock();
     await render(
       <OtpInput ref={ref} length={6} testID="otp" onChange={onChange} onComplete={onComplete} />,
     );
@@ -172,7 +181,7 @@ describe('ref API (scenario 15)', () => {
 
   test('clear empties the value and fires onChange once', async () => {
     const ref = createRef<OtpInputRef>();
-    const onChange = jest.fn();
+    const onChange = mock();
     await render(
       <OtpInput ref={ref} length={4} testID="otp" defaultValue="12" onChange={onChange} />,
     );
@@ -225,13 +234,24 @@ describe('ref API (scenario 15)', () => {
     expect(mockedInput.focus).toHaveBeenCalledTimes(1);
     jest.useRealTimers();
   });
+
+  test('turning autoFocus off before the frame runs cancels the focus', async () => {
+    jest.useFakeTimers();
+    const { rerender } = await render(<OtpInput length={4} autoFocus />);
+    await rerender(<OtpInput length={4} />);
+
+    await act(() => jest.runOnlyPendingTimers());
+
+    expect(mockedInput.focus).not.toHaveBeenCalled();
+    jest.useRealTimers();
+  });
 });
 
 describe('React lifecycle', () => {
   test('StrictMode: one callback per change, no render-phase updates, one listener (#320, scenario 17 and 18)', async () => {
-    const errors = jest.spyOn(console, 'error');
-    const onChange = jest.fn();
-    const onComplete = jest.fn();
+    const errors = spyOn(console, 'error');
+    const onChange = mock();
+    const onComplete = mock();
     await render(
       <StrictMode>
         <Parent
@@ -249,53 +269,48 @@ describe('React lifecycle', () => {
     expect(onChange.mock.calls).toEqual([['1'], ['12'], ['123'], ['9876']]);
     expect(onComplete.mock.calls).toEqual([['9876']]);
     expect(errors).not.toHaveBeenCalled();
-    const subscriptions = jest.mocked(AppState.addEventListener).mock.results;
-    const active = subscriptions.filter(
-      ({ value }) => jest.mocked(value.remove).mock.calls.length === 0,
+    const active = appStateSubscriptions().filter(
+      ({ subscription }) => subscription.remove.mock.calls.length === 0,
     );
     expect(active).toHaveLength(1);
   });
 
-  // `<Activity>` is stable from React 19.2; the React 18.3 floor has none, so this runs only where
-  // React provides it. StrictMode above covers the same effect re-run on every version.
-  const withActivity = typeof Activity === 'undefined' ? test.skip : test;
-  withActivity(
-    'a hidden then visible <Activity> keeps the value and takes focus from the native input (C:S3-1)',
-    async () => {
-      const ref = createRef<OtpInputRef>();
-      const onChange = jest.fn();
-      const tree = (mode: 'visible' | 'hidden') => (
-        <Activity mode={mode}>
-          <OtpInput ref={ref} length={4} testID="otp" onChange={onChange} />
-        </Activity>
-      );
-      const { rerender } = await render(tree('visible'));
-      await fireEvent(getInput(), 'focus');
-      await fireEvent.changeText(getInput(), '12');
+  test('a hidden then visible <Activity> keeps the value and takes focus from the native input (C:S3-1)', async () => {
+    const ref = createRef<OtpInputRef>();
+    const onChange = mock();
+    const tree = (mode: 'visible' | 'hidden') => (
+      <Activity mode={mode}>
+        <OtpInput ref={ref} length={4} testID="otp" onChange={onChange} />
+      </Activity>
+    );
+    const { rerender } = await render(tree('visible'));
+    await fireEvent(getInput(), 'focus');
+    await fireEvent.changeText(getInput(), '12');
 
-      // React Native blurs a hidden input; the event reaches a controller that is already destroyed.
-      const hiddenInput = getInput();
-      await rerender(tree('hidden'));
-      await fireEvent(hiddenInput, 'blur');
-      await rerender(tree('visible'));
+    // React Native blurs a hidden input; the event reaches a controller that is already destroyed.
+    const hiddenInput = getInput();
+    await rerender(tree('hidden'));
+    await fireEvent(hiddenInput, 'blur');
+    await rerender(tree('visible'));
 
-      expect(ref.current?.isFocused()).toBe(false);
-      expect(flatStyle(getCell(2)).borderColor).not.toBe('#007AFF');
-      await fireEvent.changeText(getInput(), '123');
-      expect(onChange.mock.calls).toEqual([['12'], ['123']]);
-      expect(cellTexts(4)).toEqual(['1', '2', '3', '']);
+    expect(ref.current?.isFocused()).toBe(false);
+    expect(getInput().props.value).toBe('12');
+    expect(cellTexts(4)).toEqual(['1', '2', '', '']);
+    expect(flatStyle(getCell(2)).borderColor).not.toBe('#007AFF');
+    await fireEvent.changeText(getInput(), '123');
+    expect(onChange.mock.calls).toEqual([['12'], ['123']]);
+    expect(cellTexts(4)).toEqual(['1', '2', '3', '']);
 
-      // An input that is still focused natively keeps its focus state.
-      mockedInput.isFocused.mockReturnValueOnce(true);
-      await rerender(tree('hidden'));
-      await rerender(tree('visible'));
-      expect(ref.current?.isFocused()).toBe(true);
-    },
-  );
+    // An input that is still focused natively keeps its focus state.
+    mockedInput.isFocused.mockReturnValueOnce(true);
+    await rerender(tree('hidden'));
+    await rerender(tree('visible'));
+    expect(ref.current?.isFocused()).toBe(true);
+  });
 
   test('unmounting stops everything: later ref calls and native events change nothing', async () => {
     const ref = createRef<OtpInputRef>();
-    const onChange = jest.fn();
+    const onChange = mock();
     const { unmount } = await render(
       <OtpInput ref={ref} length={4} testID="otp" onChange={onChange} />,
     );

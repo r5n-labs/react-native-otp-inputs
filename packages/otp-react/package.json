@@ -56,20 +56,22 @@
   "scripts": {
     "build": "tsdown",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run",
-    "test:coverage": "vitest run --coverage",
+    "test": "bun test",
+    "test:coverage": "bun test --coverage",
     "check:package": "publint --strict && attw --pack ."
   },
   "dependencies": {
     "@r5n/otp-core": "workspace:^"
   },
   "peerDependencies": {
-    "react": ">=18.2"
+    "react": ">=19"
   },
   "devDependencies": {
+    "@happy-dom/global-registrator": "^21.0.4",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.14",
+    "@types/bun": "^1.4.5",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "react": "19.3.0",

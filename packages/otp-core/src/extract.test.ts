@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import { extractCode, type ResolvedOtpOptions, resolveOptions } from './index';
 
 const six = resolveOptions({ length: 6 });

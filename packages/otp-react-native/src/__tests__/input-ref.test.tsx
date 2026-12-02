@@ -1,6 +1,7 @@
-import { fireEvent, render } from '@testing-library/react-native';
+import { describe, expect, spyOn, test } from 'bun:test';
 import { Activity, createRef, StrictMode } from 'react';
 import { TextInput } from 'react-native';
+import { fireEvent, render } from '../../test/testing-library';
 import OtpInputs, {
   OtpInput,
   type OtpInputRef,
@@ -60,9 +61,7 @@ describe('OtpInputRef.input (W:#22)', () => {
     expect(isNativeInput(ref.current?.input)).toBe(true);
   });
 
-  // `<Activity>` is stable from React 19.2; the React 18.3 floor has none.
-  const withActivity = typeof Activity === 'undefined' ? test.skip : test;
-  withActivity('is the same instance again after an <Activity> is hidden and shown', async () => {
+  test('is the same instance again after an <Activity> is hidden and shown', async () => {
     const ref = createRef<OtpInputRef>();
     const tree = (mode: 'visible' | 'hidden') => (
       <Activity mode={mode}>
@@ -93,7 +92,7 @@ describe('OtpInputRef.input (W:#22)', () => {
   });
 
   test('the v7 default export keeps its ref contract: no input', async () => {
-    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    spyOn(console, 'warn').mockImplementation(() => {});
     const ref = createRef<OtpInputsRef>();
     await render(<OtpInputs ref={ref} />);
 

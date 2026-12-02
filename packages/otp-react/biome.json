@@ -3,20 +3,6 @@
   "extends": "//",
   "linter": {
     "rules": {
-      "correctness": {
-        "useExhaustiveDependencies": {
-          "level": "error",
-          "options": {
-            "hooks": [
-              {
-                "name": "useIsomorphicLayoutEffect",
-                "closureIndex": 0,
-                "dependenciesIndex": 1
-              }
-            ]
-          }
-        }
-      },
       "a11y": {
         "noLabelWithoutControl": {
           "level": "error",

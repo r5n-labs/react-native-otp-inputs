@@ -1,11 +1,11 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, mock } from 'bun:test';
 import { createOtpController, type OtpControllerOptions, type OtpSnapshot } from './index';
 
 const setup = (options: Partial<OtpControllerOptions> = {}) => {
-  const onChange = vi.fn<(value: string) => void>();
-  const onComplete = vi.fn<(value: string) => void>();
+  const onChange = mock<(value: string) => void>();
+  const onComplete = mock<(value: string) => void>();
   const controller = createOtpController({ length: 6, onChange, onComplete, ...options });
-  const listener = vi.fn<() => void>();
+  const listener = mock<() => void>();
   controller.subscribe(listener);
   return { controller, onChange, onComplete, listener };
 };
@@ -256,7 +256,7 @@ describe('createOtpController', () => {
   describe('subscribe', () => {
     it('returns an idempotent unsubscribe that only removes its own subscription', () => {
       const controller = createOtpController({ length: 4 });
-      const listener = vi.fn();
+      const listener = mock();
       const first = controller.subscribe(listener);
       controller.subscribe(listener);
       first();
@@ -267,7 +267,7 @@ describe('createOtpController', () => {
 
     it('does not call a listener removed by an earlier listener in the same round', () => {
       const controller = createOtpController({ length: 4 });
-      const late = vi.fn();
+      const late = mock();
       let removeLate = (): void => {};
       controller.subscribe(() => removeLate());
       removeLate = controller.subscribe(late);
@@ -324,6 +324,15 @@ describe('createOtpController', () => {
       expect(onComplete).not.toHaveBeenCalled();
     });
 
+    it('drops the extra slots when a shorter length leaves the remaining slots unchanged', () => {
+      const controller = createOtpController({ length: 6, groups: [2, 2, 2] });
+      const before = controller.getSnapshot().slots;
+      controller.update({ length: 4, groups: [2, 2] });
+      const { slots } = controller.getSnapshot();
+      expect(slots.map((slot) => slot.index)).toEqual([0, 1, 2, 3]);
+      expect(slots.every((slot, index) => slot === before[index])).toBe(true);
+    });
+
     it('restores defaults for keys set to undefined', () => {
       const { controller } = setup({ casing: 'upper', charset: 'alphabetic' });
       controller.update({ casing: undefined, charset: undefined });
@@ -356,7 +365,7 @@ describe('createOtpController', () => {
 
     it('uses the latest callbacks', () => {
       const { controller, onChange } = setup();
-      const next = vi.fn();
+      const next = mock();
       controller.update({ onChange: next });
       controller.input('1');
       expect(onChange).not.toHaveBeenCalled();
@@ -387,12 +396,13 @@ describe('createOtpController', () => {
       controller.update({ onChange });
       expect(onComplete).not.toHaveBeenCalled();
       controller.update({ value: '123456' });
-      expect(onComplete).toHaveBeenCalledExactlyOnceWith('123456');
+      expect(onComplete).toHaveBeenCalledTimes(1);
+      expect(onComplete).toHaveBeenCalledWith('123456');
       controller.update({ value: '123456' });
       expect(onComplete).toHaveBeenCalledOnce();
     });
 
-    it('C:S3-4: survives stale reports of the previous value until the parent confirms (React 18)', () => {
+    it('C:S3-4: survives stale reports of the previous value until the parent confirms (stale re-render)', () => {
       const { controller, onComplete, listener } = setup({ length: 4, value: '' });
       controller.input('1234', caret(4));
       listener.mockClear();
@@ -402,7 +412,8 @@ describe('createOtpController', () => {
       expect(listener).toHaveBeenCalledOnce();
       expect(onComplete).not.toHaveBeenCalled();
       controller.update({ value: '1234' });
-      expect(onComplete).toHaveBeenCalledExactlyOnceWith('1234');
+      expect(onComplete).toHaveBeenCalledTimes(1);
+      expect(onComplete).toHaveBeenCalledWith('1234');
       expect(controller.getSnapshot().value).toBe('1234');
       controller.update({ value: '1234' });
       expect(onComplete).toHaveBeenCalledOnce();
@@ -436,7 +447,8 @@ describe('createOtpController', () => {
       controller.input('1234', caret(4));
       controller.update({ value: '' });
       controller.update({ value: '1234' });
-      expect(onComplete).toHaveBeenCalledExactlyOnceWith('1234');
+      expect(onComplete).toHaveBeenCalledTimes(1);
+      expect(onComplete).toHaveBeenCalledWith('1234');
       const edited = setup({ length: 4, value: '' });
       edited.controller.input('1234', caret(4));
       edited.controller.update({ value: '' });
@@ -469,7 +481,7 @@ describe('createOtpController', () => {
       const { controller, onComplete } = setup({ value: '' });
       controller.subscribe(() => order.push('notify'));
       controller.setValue('<#> 482193 FA+9qCX9VSu');
-      const latest = vi.fn<(value: string) => void>((value) => order.push(`complete:${value}`));
+      const latest = mock<(value: string) => void>((value) => order.push(`complete:${value}`));
       controller.update({ value: '482193', onComplete: latest });
       expect(onComplete).not.toHaveBeenCalled();
       expect(order).toEqual(['notify', 'complete:482193']);
@@ -481,7 +493,8 @@ describe('createOtpController', () => {
     it('C:S3-4: leaves uncontrolled controllers unchanged (G6)', () => {
       const { controller, onComplete } = setup();
       controller.input('123456');
-      expect(onComplete).toHaveBeenCalledExactlyOnceWith('123456');
+      expect(onComplete).toHaveBeenCalledTimes(1);
+      expect(onComplete).toHaveBeenCalledWith('123456');
     });
   });
 
@@ -490,7 +503,7 @@ describe('createOtpController', () => {
     const normalising = (transform: (value: string) => string, length = 6) => {
       const order: string[] = [];
       let parent = '';
-      const onComplete = vi.fn<(value: string) => void>((value) => order.push(`complete:${value}`));
+      const onComplete = mock<(value: string) => void>((value) => order.push(`complete:${value}`));
       const controller = createOtpController({
         length,
         charset: 'alphanumeric',
@@ -510,7 +523,8 @@ describe('createOtpController', () => {
       controller.input('abc123');
       expect(onComplete).not.toHaveBeenCalled();
       render();
-      expect(onComplete).toHaveBeenCalledExactlyOnceWith('ABC123');
+      expect(onComplete).toHaveBeenCalledTimes(1);
+      expect(onComplete).toHaveBeenCalledWith('ABC123');
       expect(controller.getSnapshot().value).toBe('ABC123');
       expect(order).toEqual(['notify:abc123', 'notify:ABC123', 'complete:ABC123']);
       render();
@@ -526,11 +540,13 @@ describe('createOtpController', () => {
       const spaced = normalising((value) => `${value.slice(0, 3)} ${value.slice(3)}`.trim());
       spaced.controller.input('123456');
       spaced.render();
-      expect(spaced.onComplete).toHaveBeenCalledExactlyOnceWith('123456');
+      expect(spaced.onComplete).toHaveBeenCalledTimes(1);
+      expect(spaced.onComplete).toHaveBeenCalledWith('123456');
       const mapped = normalising((value) => value.replace(/O/g, '0'));
       mapped.controller.input('ABCO12');
       mapped.render();
-      expect(mapped.onComplete).toHaveBeenCalledExactlyOnceWith('ABC012');
+      expect(mapped.onComplete).toHaveBeenCalledTimes(1);
+      expect(mapped.onComplete).toHaveBeenCalledWith('ABC012');
       expect(mapped.controller.getSnapshot().value).toBe('ABC012');
     });
 
@@ -574,7 +590,8 @@ describe('createOtpController', () => {
       controller.update({ value: '' });
       expect(controller.getSnapshot().value).toBe('');
       render();
-      expect(onComplete).toHaveBeenCalledExactlyOnceWith('ABC123');
+      expect(onComplete).toHaveBeenCalledTimes(1);
+      expect(onComplete).toHaveBeenCalledWith('ABC123');
       const silenced = setup({ length: 4, charset: 'alphanumeric', value: 'ABCD' });
       silenced.controller.setValue('ABC', { silent: true });
       silenced.controller.input('ABCE', caret(4));
@@ -585,13 +602,15 @@ describe('createOtpController', () => {
       moved.controller.input('123456', caret(6));
       moved.controller.update({ value: '12' });
       moved.controller.update({ value: '123456' });
-      expect(moved.onComplete).toHaveBeenCalledExactlyOnceWith('123456');
+      expect(moved.onComplete).toHaveBeenCalledTimes(1);
+      expect(moved.onComplete).toHaveBeenCalledWith('123456');
       const back = setup({ value: '123456' });
       back.controller.input('123457', caret(6));
       back.controller.input('123456', caret(6));
       back.controller.update({ value: '123456' });
       back.controller.update({ value: '123456' });
-      expect(back.onComplete).toHaveBeenCalledExactlyOnceWith('123456');
+      expect(back.onComplete).toHaveBeenCalledTimes(1);
+      expect(back.onComplete).toHaveBeenCalledWith('123456');
     });
 
     it('device-android finding 2: never fires for a report without a pending completion', () => {
@@ -607,7 +626,8 @@ describe('createOtpController', () => {
       late.controller.input('abc123');
       late.controller.update({ value: '' });
       late.render();
-      expect(late.onComplete).toHaveBeenCalledExactlyOnceWith('ABC123');
+      expect(late.onComplete).toHaveBeenCalledTimes(1);
+      expect(late.onComplete).toHaveBeenCalledWith('ABC123');
       const typedOver = normalising((value) => value.toUpperCase());
       typedOver.controller.input('abc123');
       typedOver.controller.update({ value: '' });
@@ -690,7 +710,7 @@ describe('createOtpController', () => {
     });
 
     it('supports setValue from onComplete (clear after submit)', () => {
-      const onChange = vi.fn();
+      const onChange = mock();
       const controller = createOtpController({
         length: 2,
         onChange,
@@ -702,8 +722,8 @@ describe('createOtpController', () => {
     });
 
     it('commits state before callbacks and rethrows the first error after delivering the rest', () => {
-      const listener = vi.fn();
-      const onComplete = vi.fn();
+      const listener = mock();
+      const onComplete = mock();
       const controller = createOtpController({
         length: 2,
         onChange: () => {
@@ -736,7 +756,7 @@ describe('createOtpController', () => {
       controller.setSelection(caret(0));
       controller.setFocused(true);
       controller.update({ value: '5' });
-      const late = vi.fn();
+      const late = mock();
       controller.subscribe(late)();
       controller.destroy();
       expect(controller.getSnapshot()).toBe(last);
@@ -746,7 +766,7 @@ describe('createOtpController', () => {
     });
 
     it('drops callbacks still pending when destroyed from a listener', () => {
-      const onChange = vi.fn();
+      const onChange = mock();
       const controller = createOtpController({ length: 4, onChange });
       controller.subscribe(() => controller.destroy());
       controller.input('1');

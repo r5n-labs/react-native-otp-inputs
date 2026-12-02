@@ -1,5 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { expect, mock, test } from 'bun:test';
 import { Pressable, Text, TextInput, View } from 'react-native';
+import { fireEvent, render, screen } from '../../test/testing-library';
 import { type UseOtpInputOptions, useOtpInput } from '../index';
 import { getInput, mockedInput } from './helpers';
 
@@ -24,7 +25,7 @@ const CustomOtp = (options: UseOtpInputOptions) => {
 };
 
 test('useOtpInput drives a custom design with the same input behaviour (#315)', async () => {
-  const onComplete = jest.fn();
+  const onComplete = mock();
   await render(<CustomOtp length={4} testID="otp" groups={[2, 2]} onComplete={onComplete} />);
 
   await fireEvent.press(screen.getByTestId('cells'));

@@ -1,20 +1,22 @@
-import { act, fireEvent, render, userEvent } from '@testing-library/react-native';
+import { afterEach, beforeEach, describe, expect, jest, mock, spyOn, test } from 'bun:test';
 import { Activity, createRef, StrictMode } from 'react';
-import { AppState, type AppStateStatus, Platform } from 'react-native';
+import { emitAppState } from '../../test/native';
+import { AppState } from '../../test/react-native';
+import { act, fireEvent, render, userEvent } from '../../test/testing-library';
 import {
   type OtpClipboardProvider,
   OtpInput,
   type OtpInputProps,
   type OtpInputRef,
 } from '../index';
-import { flush, getInput } from './helpers';
+import { appStateSubscriptions, flush, getInput, setPlatform } from './helpers';
 
 /** A fake system clipboard with a read-only provider over it. */
 const fakeClipboard = (initial: string) => {
   let text = initial;
   const provider = {
-    getString: jest.fn(async () => text),
-    setString: jest.fn(),
+    getString: mock(async () => text),
+    setString: mock(),
   };
   return {
     provider,
@@ -25,19 +27,16 @@ const fakeClipboard = (initial: string) => {
 };
 
 const toForeground = async (): Promise<void> => {
-  const listeners = jest
-    .mocked(AppState.addEventListener)
-    .mock.calls.map(([, listener]) => listener as (state: AppStateStatus) => void);
   await act(async () => {
-    for (const listener of listeners) listener('active');
+    emitAppState('change', 'active');
   });
   await flush();
 };
 
 const setup = async (clipboardAutofill: OtpInputProps['clipboardAutofill'], length = 4) => {
   const ref = createRef<OtpInputRef>();
-  const onChange = jest.fn();
-  const onComplete = jest.fn();
+  const onChange = mock();
+  const onComplete = mock();
   const result = await render(
     <OtpInput
       ref={ref}
@@ -53,13 +52,35 @@ const setup = async (clipboardAutofill: OtpInputProps['clipboardAutofill'], leng
 };
 
 test('off by default: no clipboard access, no timers, no app-state listener (#269 #259 #321)', async () => {
-  const setInterval = jest.spyOn(globalThis, 'setInterval');
+  const setInterval = spyOn(globalThis, 'setInterval');
   await setup(undefined);
 
   await fireEvent(getInput(), 'focus');
 
   expect(setInterval).not.toHaveBeenCalled();
   expect(AppState.addEventListener).not.toHaveBeenCalled();
+});
+
+test.each([[0], [-1], [Number.NaN], [Number.POSITIVE_INFINITY]])(
+  'intervalMs %s starts no timer',
+  async (intervalMs) => {
+    const setInterval = spyOn(globalThis, 'setInterval');
+    await setup({ getString: async () => '', intervalMs });
+
+    expect(setInterval).not.toHaveBeenCalled();
+  },
+);
+
+test('the interval timer is cleared when the input unmounts', async () => {
+  const setInterval = spyOn(globalThis, 'setInterval');
+  const clearInterval = spyOn(globalThis, 'clearInterval');
+  const { unmount } = await setup({ getString: async () => '', intervalMs: 1000 });
+  const timer = setInterval.mock.results[0]?.value;
+  expect(timer).toBeDefined();
+
+  await unmount();
+
+  expect(clearInterval).toHaveBeenCalledWith(timer);
 });
 
 test('ignores what was on the clipboard when enabled, then applies a new code once (#259 #132, G3)', async () => {
@@ -133,13 +154,25 @@ test('reads only while focused and incomplete, also on the interval', async () =
 });
 
 test('hasString=false skips the read', async () => {
-  const getString = jest.fn(async () => '1234');
+  const getString = mock(async () => '1234');
   await setup({ getString, hasString: async () => false });
 
   await fireEvent(getInput(), 'focus');
   await flush();
 
   expect(getString).not.toHaveBeenCalled();
+});
+
+test('a clipboard value that is not a string counts as empty, so the first code is not taken for the baseline', async () => {
+  const getString = mock<() => Promise<string>>()
+    .mockResolvedValueOnce(undefined as unknown as string)
+    .mockResolvedValue('Code 5678');
+  const { onChange } = await setup({ getString });
+
+  await fireEvent(getInput(), 'focus');
+  await flush();
+
+  expect(onChange.mock.calls).toEqual([['5678']]);
 });
 
 test.each<[string, OtpClipboardProvider]>([
@@ -154,7 +187,7 @@ test.each<[string, OtpClipboardProvider]>([
   ],
   ['hasString throws', { getString: async () => '1234', hasString: () => Promise.reject('no') }],
 ])('a provider that %s is ignored with one development warning (#269)', async (_, provider) => {
-  const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+  const warn = spyOn(console, 'warn').mockImplementation(() => {});
   const { onChange } = await setup(provider);
 
   await fireEvent(getInput(), 'focus');
@@ -182,10 +215,9 @@ test.each([
 ] as const)(
   'a read that resolves after %s changes nothing (#269 #259, scenario 28)',
   async (_, stop) => {
-    const errors = jest.spyOn(console, 'error');
+    const errors = spyOn(console, 'error');
     let resolve: (text: string) => void = () => {};
-    const getString = jest
-      .fn<Promise<string>, []>()
+    const getString = mock<() => Promise<string>>()
       .mockResolvedValueOnce('')
       .mockImplementationOnce(() => new Promise((done) => (resolve = done)));
     const { onChange, unmount, rerender } = await setup({ getString });
@@ -225,6 +257,26 @@ test('a new provider object on every render keeps the baseline and the listener'
   expect(AppState.addEventListener).toHaveBeenCalledTimes(1);
 });
 
+test('switching autofill off forgets the baseline: switching it on again takes a new one', async () => {
+  const clipboard = fakeClipboard('1111');
+  const { rerender, onChange } = await setup(clipboard.provider);
+  const tree = (clipboardAutofill: OtpInputProps['clipboardAutofill']) => (
+    <OtpInput length={4} testID="otp" onChange={onChange} clipboardAutofill={clipboardAutofill} />
+  );
+
+  await rerender(tree(false));
+  clipboard.copy('Code 2222');
+  await rerender(tree(clipboard.provider));
+  await flush();
+  await fireEvent(getInput(), 'focus');
+  await flush();
+  expect(onChange).not.toHaveBeenCalled();
+
+  clipboard.copy('Code 3333');
+  await toForeground();
+  expect(onChange.mock.calls).toEqual([['3333']]);
+});
+
 test('ref.clear() never writes to the clipboard (#269)', async () => {
   const clipboard = fakeClipboard('');
   const { ref } = await setup(clipboard.provider);
@@ -246,51 +298,46 @@ test('StrictMode reads the clipboard once at mount, not once per effect run (C:S
   await flush();
 
   expect(clipboard.provider.getString).toHaveBeenCalledTimes(1);
-  // At most one subscription per controller: React 19 subscribes for the first controller and then
-  // for its revived replacement, React 18.3 only once. A destroyed controller never subscribes.
-  expect(jest.mocked(AppState.addEventListener).mock.calls.length).toBeLessThanOrEqual(2);
-  const live = jest
-    .mocked(AppState.addEventListener)
-    .mock.results.filter(({ value }) => jest.mocked(value.remove).mock.calls.length === 0);
+  // At most one subscription per controller: StrictMode subscribes for the first controller and then
+  // for its revived replacement. A destroyed controller never subscribes.
+  expect(AppState.addEventListener.mock.calls.length).toBeLessThanOrEqual(2);
+  const live = appStateSubscriptions().filter(
+    ({ subscription }) => subscription.remove.mock.calls.length === 0,
+  );
   expect(live).toHaveLength(1);
 });
 
-const withActivity = typeof Activity === 'undefined' ? test.skip : test;
-withActivity(
-  'revealing an <Activity> keeps the baseline: no read, and a code copied while hidden still applies (C:S3-1)',
-  async () => {
-    const clipboard = fakeClipboard('1111');
-    const onChange = jest.fn();
-    const tree = (mode: 'visible' | 'hidden') => (
-      <Activity mode={mode}>
-        <OtpInput
-          length={4}
-          testID="otp"
-          onChange={onChange}
-          clipboardAutofill={clipboard.provider}
-        />
-      </Activity>
-    );
-    const { rerender } = await render(tree('visible'));
-    await flush();
+test('revealing an <Activity> keeps the baseline: no read, and a code copied while hidden still applies (C:S3-1)', async () => {
+  const clipboard = fakeClipboard('1111');
+  const onChange = mock();
+  const tree = (mode: 'visible' | 'hidden') => (
+    <Activity mode={mode}>
+      <OtpInput
+        length={4}
+        testID="otp"
+        onChange={onChange}
+        clipboardAutofill={clipboard.provider}
+      />
+    </Activity>
+  );
+  const { rerender } = await render(tree('visible'));
+  await flush();
 
-    await rerender(tree('hidden'));
-    clipboard.copy('Code 2222');
-    await rerender(tree('visible'));
-    await flush();
-    expect(clipboard.provider.getString).toHaveBeenCalledTimes(1);
+  await rerender(tree('hidden'));
+  clipboard.copy('Code 2222');
+  await rerender(tree('visible'));
+  await flush();
+  expect(clipboard.provider.getString).toHaveBeenCalledTimes(1);
 
-    await fireEvent(getInput(), 'focus');
-    await flush();
-    expect(onChange.mock.calls).toEqual([['2222']]);
-  },
-);
+  await fireEvent(getInput(), 'focus');
+  await flush();
+  expect(onChange.mock.calls).toEqual([['2222']]);
+});
 
 test('a read that never settles is abandoned after 5 s with one development warning (C:S4-1)', async () => {
   jest.useFakeTimers();
-  const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
-  const getString = jest
-    .fn<Promise<string>, []>()
+  const warn = spyOn(console, 'warn').mockImplementation(() => {});
+  const getString = mock<() => Promise<string>>()
     .mockResolvedValueOnce('')
     .mockImplementationOnce(() => new Promise(() => {}))
     .mockResolvedValue('5678');
@@ -346,8 +393,8 @@ const lateClipboard = (initial: string) => {
   let text = initial;
   let visible = true;
   const provider = {
-    getString: jest.fn(async () => text),
-    hasString: jest.fn(async () => visible && text !== ''),
+    getString: mock(async () => text),
+    hasString: mock(async () => visible && text !== ''),
   };
   return {
     provider,
@@ -364,8 +411,8 @@ const lateClipboard = (initial: string) => {
 };
 /** Spies that find the follow-up timer (the only 800 ms timeout) and whether it was cleared. */
 const followUpTimer = () => {
-  const set = jest.spyOn(globalThis, 'setTimeout');
-  const clear = jest.spyOn(globalThis, 'clearTimeout');
+  const set = spyOn(globalThis, 'setTimeout');
+  const clear = spyOn(globalThis, 'clearTimeout');
   return {
     id: () => set.mock.results[set.mock.calls.findIndex(([, ms]) => ms === 800)]?.value,
     clear,
@@ -381,6 +428,8 @@ describe('one follow-up after an empty read at focus or foreground (D:#2)', () =
     jest.useFakeTimers();
   });
   afterEach(() => {
+    // Spies on the fake timers go first: restoring them after `useRealTimers` would bring the fakes back.
+    mock.restore();
     jest.useRealTimers();
   });
 
@@ -461,6 +510,23 @@ describe('one follow-up after an empty read at focus or foreground (D:#2)', () =
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  test('a read that settles empty after a blur schedules no follow-up', async () => {
+    let settle: (hasText: boolean) => void = () => {};
+    const hasString = mock<() => Promise<boolean>>()
+      .mockResolvedValueOnce(true)
+      .mockImplementationOnce(() => new Promise((done) => (settle = done)));
+    await setup({ getString: async () => '4321', hasString });
+    const timer = followUpTimer();
+    await fireEvent(getInput(), 'focus');
+    await fireEvent(getInput(), 'blur');
+
+    await act(async () => settle(false));
+    await advance(800);
+
+    expect(timer.id()).toBeUndefined();
+    expect(hasString).toHaveBeenCalledTimes(2);
+  });
+
   test('unmount cancels the follow-up', async () => {
     const clipboard = lateClipboard('4321');
     const { unmount } = await setup(clipboard.provider);
@@ -512,30 +578,24 @@ describe('one follow-up after an empty read at focus or foreground (D:#2)', () =
 });
 
 describe('device-android finding 1: window focus is one more trigger on Android', () => {
-  /** Calls the `AppState` listeners registered for `event`, as React Native would. */
+  /** Delivers the events to the `AppState` listeners that are subscribed, as React Native would. */
   const emit = async (...events: ('change' | 'focus')[]): Promise<void> => {
-    const calls = jest.mocked(AppState.addEventListener).mock.calls;
     await act(async () => {
-      for (const event of events) {
-        for (const [type, listener] of calls) {
-          if (type === event) (listener as (state: AppStateStatus) => void)('active');
-        }
-      }
+      for (const event of events) emitAppState(event, 'active');
     });
     await flush();
   };
   const focusSubscriptions = () =>
-    jest
-      .mocked(AppState.addEventListener)
-      .mock.calls.flatMap(([type], index) =>
-        type === 'focus' ? [jest.mocked(AppState.addEventListener).mock.results[index]?.value] : [],
-      );
+    appStateSubscriptions()
+      .filter(({ type }) => type === 'focus')
+      .map(({ subscription }) => subscription);
 
   beforeEach(() => {
     jest.useFakeTimers();
-    jest.replaceProperty(Platform, 'OS', 'android');
+    setPlatform('android');
   });
   afterEach(() => {
+    mock.restore();
     jest.useRealTimers();
   });
 
@@ -607,7 +667,7 @@ describe('device-android finding 1: window focus is one more trigger on Android'
   });
 
   test('absent on iOS', async () => {
-    jest.replaceProperty(Platform, 'OS', 'ios');
+    setPlatform('ios');
     await setup(fakeClipboard('4321').provider);
 
     expect(focusSubscriptions()).toEqual([]);

@@ -10,10 +10,10 @@ import { type AttachOptions, attachOtpInput } from '@r5n/otp-core/dom';
 import {
   type CSSProperties,
   type MouseEvent,
-  useEffect,
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
 } from 'react';
 import { INPUT_STYLE, ROOT_STYLE, restoreStyle } from './styles';
 
@@ -50,9 +50,8 @@ export interface UseOtpOptions extends OtpControllerOptions {
 }
 
 /**
- * Ref object holding the `<input>`. Declared structurally because `RefObject<T>` means different
- * things in the React 18 and 19 type packages; this shape is accepted by the `ref` of an
- * `<input>` in both.
+ * Ref object holding the `<input>`. Declared structurally, so the exported type does not depend on
+ * how `@types/react` defines `RefObject`; this shape is accepted by the `ref` of an `<input>`.
  */
 export interface OtpInputElementRef {
   current: HTMLInputElement | null;
@@ -91,14 +90,6 @@ export interface UseOtpResult {
   readonly rootProps: OtpRootProps;
   readonly inputProps: OtpInputElementProps;
 }
-
-/**
- * Layout effects reconcile props before the browser paints. On the server they would only warn
- * (React 18), and effects never run there anyway.
- * @internal
- */
-export const useIsomorphicLayoutEffect: typeof useLayoutEffect =
-  typeof document === 'undefined' ? useEffect : useLayoutEffect;
 
 const defaultInputMode = (charset: OtpCharset | RegExp | undefined): OtpInputMode =>
   charset === undefined || charset === 'numeric' ? 'numeric' : 'text';
@@ -199,30 +190,11 @@ export function useOtp(options: UseOtpOptions): UseOtpResult {
   const latest = useRef(controllerOptions);
   const [controller, setController] = useState(() => createOtpController(controllerOptions));
   const destroyed = useRef<OtpController | null>(null);
-  // The store is mirrored in state rather than read with `useSyncExternalStore`, whose updates
-  // React 18 always renders on the sync lane, apart from a parent's state update made outside a
-  // browser event (default lane: `ref.setValue` from a timer or a promise, or a DOM without
-  // `window.event` such as happy-dom). A controlled parent's `value` would then arrive one render
-  // late, and the edit would be reverted on screen for a frame before the parent re-applies it.
-  // State updates made in the same task share a lane, so the edit and the parent's answer render
-  // together. The first snapshot derives from the props alone, so server and hydration renders
-  // match.
-  const [mirror, setMirror] = useState(() => ({ controller, snapshot: controller.getSnapshot() }));
-  // A revived controller (see below) is read directly until its subscription publishes.
-  const snapshot = mirror.controller === controller ? mirror.snapshot : controller.getSnapshot();
-
-  useIsomorphicLayoutEffect(() => {
-    const publish = (): void =>
-      setMirror((current) => {
-        const next = controller.getSnapshot();
-        return current.controller === controller && current.snapshot === next
-          ? current
-          : { controller, snapshot: next };
-      });
-    // Catches up with changes made between the render and the subscription.
-    publish();
-    return controller.subscribe(publish);
-  }, [controller]);
+  const snapshot = useSyncExternalStore(
+    controller.subscribe,
+    controller.getSnapshot,
+    controller.getSnapshot,
+  );
 
   // Props reach the controller after every commit, never during render. `update()` never calls
   // onChange and notifies only on real changes (options are compared structurally), so fresh
@@ -230,12 +202,12 @@ export function useOtp(options: UseOtpOptions): UseOtpResult {
   // reverts an optimistic edit the parent did not accept, and fires the `onComplete` of an edit
   // the parent's `value` confirms: the edit re-rendered this component through the store
   // subscription, together with the parent's state update.
-  useIsomorphicLayoutEffect(() => {
+  useLayoutEffect(() => {
     latest.current = controllerOptions;
     controller.update(controllerOptions);
   });
 
-  useIsomorphicLayoutEffect(() => {
+  useLayoutEffect(() => {
     const input = inputRef.current;
     if (!input || destroyed.current === controller) return;
     restoreStyle(input, INPUT_STYLE);
@@ -259,7 +231,7 @@ export function useOtp(options: UseOtpOptions): UseOtpResult {
   // unmount. React also cleans up and re-runs the effects of components it keeps (StrictMode in
   // development, `<Activity>`): a destroyed controller is then replaced by a fresh one holding the
   // last value instead of staying dead.
-  useIsomorphicLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (destroyed.current === controller) {
       const { value: last } = controller.getSnapshot();
       setController(createOtpController({ ...latest.current, defaultValue: last }));

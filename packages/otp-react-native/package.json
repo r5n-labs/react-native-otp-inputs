@@ -65,26 +65,21 @@
   "scripts": {
     "build": "bob build",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "jest",
-    "test:coverage": "jest --coverage",
+    "test": "bun test --isolate",
+    "test:coverage": "bun test --isolate --coverage",
     "check:package": "publint --strict && attw --pack ."
   },
   "dependencies": {
     "@r5n/otp-core": "workspace:^"
   },
   "peerDependencies": {
-    "react": ">=18.3",
-    "react-native": ">=0.76"
+    "react": ">=19.2.3",
+    "react-native": ">=0.86"
   },
   "devDependencies": {
-    "@babel/core": "^7.29.16",
-    "@react-native/babel-preset": "0.88.1",
-    "@react-native/jest-preset": "0.88.1",
     "@testing-library/react-native": "^14.1.1",
-    "@types/jest": "^30.0.0",
+    "@types/bun": "^1.4.5",
     "@types/react": "^19.3.3",
-    "babel-jest": "^30.5.2",
-    "jest": "^30.5.2",
     "react": "19.3.0",
     "react-native": "0.88.1",
     "react-native-builder-bob": "^0.44.1",

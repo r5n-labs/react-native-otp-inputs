@@ -1,20 +1,24 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { createRef, StrictMode, useState } from 'react';
-import { I18nManager, Keyboard, Platform } from 'react-native';
+import { beforeEach, describe, expect, jest, mock, spyOn, test } from 'bun:test';
+import { Activity, createRef, StrictMode, useState } from 'react';
+import { Keyboard } from 'react-native';
+import { act, fireEvent, render, screen } from '../../test/testing-library';
 import OtpInputs, { OtpInput, type OtpInputsRef } from '../index';
 import {
   cellTexts,
+  eachRow,
   flatStyle,
   flush,
   getCell,
   getCellText,
   getInput,
   mockedInput,
+  setAppRtl,
+  setPlatform,
 } from './helpers';
 
 // The one-time deprecation warnings are covered in `legacy.warnings.test.tsx`.
 beforeEach(() => {
-  jest.spyOn(console, 'warn').mockImplementation(() => {});
+  spyOn(console, 'warn').mockImplementation(() => {});
 });
 
 /** A v7-style parent that feeds `handleChange` back into `defaultValue`. */
@@ -34,8 +38,8 @@ const Echo = ({ handleChange }: { handleChange: (code: string) => void }) => {
 
 describe('v7 default export (G9)', () => {
   test('v7 defaults: 4 inputs, any character, phone pad, otpInput test IDs, dismiss on complete', async () => {
-    const dismiss = jest.spyOn(Keyboard, 'dismiss');
-    const handleChange = jest.fn();
+    const dismiss = spyOn(Keyboard, 'dismiss');
+    const handleChange = mock();
     await render(<OtpInputs handleChange={handleChange} />);
 
     await fireEvent.changeText(getInput('otpInput'), 'a1');
@@ -58,8 +62,8 @@ describe('v7 default export (G9)', () => {
   });
 
   test('maps v7 props onto OtpInput', async () => {
-    const onFocus = jest.fn();
-    const onSubmitEditing = jest.fn();
+    const onFocus = mock();
+    const onSubmitEditing = mock();
     await render(
       <OtpInputs
         numberOfInputs={3}
@@ -105,7 +109,7 @@ describe('v7 default export (G9)', () => {
 
   // v7 reversed the cells inside a `row` that React Native mirrors in a right-to-left app, so the
   // first character was on the right exactly when `isRTL` and `I18nManager.isRTL` differed.
-  test.each([
+  eachRow([
     [false, false, 'ltr'],
     [true, false, 'rtl'],
     [false, true, 'rtl'],
@@ -113,26 +117,22 @@ describe('v7 default export (G9)', () => {
   ] as const)(
     'isRTL=%s in an app with I18nManager.isRTL=%s lays the row out %s, as v7 did (P:S2-5)',
     async (isRTL, appIsRTL, expected) => {
-      jest.replaceProperty(I18nManager, 'isRTL', appIsRTL);
+      setAppRtl(appIsRTL);
       await render(<OtpInputs numberOfInputs={2} isRTL={isRTL} />);
 
       expect(flatStyle(screen.root!).direction).toBe(expected);
     },
   );
 
-  test.each([0, 33, 2.5])(
+  eachRow([[0], [33], [2.5]] as const)(
     'numberOfInputs=%s throws a RangeError that names numberOfInputs, not only length (P:S4-7)',
     async (numberOfInputs) => {
-      jest.spyOn(console, 'error').mockImplementation(() => {});
+      spyOn(console, 'error').mockImplementation(() => {});
 
-      // RNTL 14's `render` returns a promise; RNTL 13's (React 18 floor) throws synchronously.
-      const rendering = expect(async () =>
-        render(<OtpInputs numberOfInputs={numberOfInputs} />),
-      ).rejects;
-      await rendering.toThrow(RangeError);
-      await expect(async () =>
-        render(<OtpInputs numberOfInputs={numberOfInputs} />),
-      ).rejects.toThrow(
+      await expect(render(<OtpInputs numberOfInputs={numberOfInputs} />)).rejects.toThrow(
+        RangeError,
+      );
+      await expect(render(<OtpInputs numberOfInputs={numberOfInputs} />)).rejects.toThrow(
         `invalid \`numberOfInputs\` (${numberOfInputs}), which v8 passes to OtpInput as \`length\`: ` +
           `resolveOptions: "length" must be an integer from 1 to 32, received ${numberOfInputs}`,
       );
@@ -184,8 +184,8 @@ describe('v7 default export (G9)', () => {
 
   test('ref.reset() clears and calls handleChange(""), also when empty, never the clipboard; ref.focus() focuses (#269, C:S4-3)', async () => {
     const ref = createRef<OtpInputsRef>();
-    const handleChange = jest.fn();
-    const clipboard = { getString: jest.fn(async () => ''), setString: jest.fn() };
+    const handleChange = mock();
+    const clipboard = { getString: mock(async () => ''), setString: mock() };
     await render(
       <OtpInputs
         ref={ref}
@@ -211,8 +211,8 @@ describe('v7 default export (G9)', () => {
 
 describe('v7 defaultValue (C:S2-1)', () => {
   test('mount: shown and reported once through handleChange, as v7 did; no keyboard dismissal', async () => {
-    const dismiss = jest.spyOn(Keyboard, 'dismiss');
-    const handleChange = jest.fn();
+    const dismiss = spyOn(Keyboard, 'dismiss');
+    const handleChange = mock();
     await render(
       <StrictMode>
         <OtpInputs testID="otp" handleChange={handleChange} defaultValue="1234" />
@@ -225,8 +225,8 @@ describe('v7 defaultValue (C:S2-1)', () => {
   });
 
   test('a later non-empty value fills the cells as if entered (SMS listener, #276 #297)', async () => {
-    const dismiss = jest.spyOn(Keyboard, 'dismiss');
-    const handleChange = jest.fn();
+    const dismiss = spyOn(Keyboard, 'dismiss');
+    const handleChange = mock();
     const tree = (defaultValue?: string) => (
       <OtpInputs testID="otp" handleChange={handleChange} defaultValue={defaultValue} />
     );
@@ -242,8 +242,25 @@ describe('v7 defaultValue (C:S2-1)', () => {
     expect(handleChange.mock.calls).toEqual([['4821']]);
   });
 
+  test('a hidden then visible <Activity> does not apply the defaultValue again over what was typed', async () => {
+    const handleChange = mock();
+    const tree = (mode: 'visible' | 'hidden') => (
+      <Activity mode={mode}>
+        <OtpInputs testID="otp" handleChange={handleChange} defaultValue="12" />
+      </Activity>
+    );
+    const { rerender } = await render(tree('visible'));
+    await fireEvent.changeText(getInput(), '123');
+
+    await rerender(tree('hidden'));
+    await rerender(tree('visible'));
+
+    expect(cellTexts(4)).toEqual(['1', '2', '3', '']);
+    expect(handleChange.mock.calls).toEqual([['12'], ['123']]);
+  });
+
   test('a parent that echoes handleChange into defaultValue does not loop', async () => {
-    const handleChange = jest.fn();
+    const handleChange = mock();
     await render(<Echo handleChange={handleChange} />);
 
     await fireEvent.changeText(getInput(), '1');
@@ -270,6 +287,17 @@ describe('v7 cell styling (C:S3-7)', () => {
     expect(flatStyle(getCell(0))).toEqual({ margin: 2 });
     expect(flatStyle(getCell(1))).toEqual({ margin: 2 });
     expect(flatStyle(getCellText(0))).toEqual({ borderWidth: 1, width: 40, height: 40 });
+  });
+
+  test.each([
+    ['inputContainerStyles', { margin: 2 }],
+    ['inputStyles', { fontSize: 20 }],
+    ['focusStyles', { borderColor: 'red' }],
+  ])('%s alone switches the built-in look off', async (name, style) => {
+    await render(<OtpInputs testID="otp" {...{ [name]: style }} />);
+
+    expect(flatStyle(getCell(0))).not.toHaveProperty('borderWidth');
+    expect(flatStyle(getCellText(0))).not.toHaveProperty('fontWeight');
   });
 
   test('without v7 style props the built-in look stays', async () => {
@@ -310,11 +338,36 @@ describe('v7 clipboard autofill', () => {
 
   test('reads through the given clipboard module with its own `this` (#269 #259)', async () => {
     const clipboard = new ClipboardModule();
-    const handleChange = jest.fn();
+    const handleChange = mock();
     await render(<OtpInputs testID="otp" handleChange={handleChange} clipboard={clipboard} />);
     await flush();
 
     clipboard.text = 'Code: 4567';
+    await fireEvent(getInput(), 'focus');
+    await flush();
+
+    expect(handleChange.mock.calls).toEqual([['4567']]);
+  });
+
+  test('hasString and getString both keep the `this` of a module with private state', async () => {
+    class PrivateModule {
+      #text = '';
+      copy(text: string): void {
+        this.#text = text;
+      }
+      async getString(): Promise<string> {
+        return this.#text;
+      }
+      async hasString(): Promise<boolean> {
+        return this.#text !== '';
+      }
+    }
+    const clipboard = new PrivateModule();
+    const handleChange = mock();
+    await render(<OtpInputs testID="otp" handleChange={handleChange} clipboard={clipboard} />);
+    await flush();
+
+    clipboard.copy('Code: 4567');
     await fireEvent(getInput(), 'focus');
     await flush();
 
@@ -338,7 +391,7 @@ describe('v7 clipboard autofill', () => {
   });
 
   test('autofillFromClipboard={false} never reads', async () => {
-    const clipboard = { getString: jest.fn(async () => '1234') };
+    const clipboard = { getString: mock(async () => '1234') };
     await render(<OtpInputs testID="otp" clipboard={clipboard} autofillFromClipboard={false} />);
     await fireEvent(getInput(), 'focus');
     await flush();
@@ -349,8 +402,8 @@ describe('v7 clipboard autofill', () => {
 
 describe('device-android finding 3: secureTextEntry is a secure field on Android only', () => {
   test('Android: the hidden input has secureTextEntry, keeps the mask and a number pad', async () => {
-    jest.replaceProperty(Platform, 'OS', 'android');
-    const handleChange = jest.fn();
+    setPlatform('android');
+    const handleChange = mock();
     await render(
       <OtpInputs handleChange={handleChange} secureTextEntry returnKeyType="done" testID="otp" />,
     );
@@ -367,14 +420,14 @@ describe('device-android finding 3: secureTextEntry is a secure field on Android
   });
 
   test('Android: a keyboard other than the phone pad is kept', async () => {
-    jest.replaceProperty(Platform, 'OS', 'android');
+    setPlatform('android');
     await render(<OtpInputs secureTextEntry keyboardType="default" testID="otp" />);
 
     expect(getInput().props).toMatchObject({ secureTextEntry: true, keyboardType: 'default' });
   });
 
   test('Android: without secureTextEntry the input is an ordinary phone-pad field', async () => {
-    jest.replaceProperty(Platform, 'OS', 'android');
+    setPlatform('android');
     await render(<OtpInputs secureTextEntry={false} testID="otp" />);
 
     expect(getInput().props).not.toHaveProperty('secureTextEntry');
@@ -382,7 +435,7 @@ describe('device-android finding 3: secureTextEntry is a secure field on Android
   });
 
   test('iOS: mask only, no secureTextEntry', async () => {
-    jest.replaceProperty(Platform, 'OS', 'ios');
+    setPlatform('ios');
     await render(<OtpInputs secureTextEntry defaultValue="12" testID="otp" />);
 
     expect(getInput().props).not.toHaveProperty('secureTextEntry');
@@ -391,7 +444,7 @@ describe('device-android finding 3: secureTextEntry is a secure field on Android
   });
 
   test('OtpInput default (also with mask) on Android: no secureTextEntry', async () => {
-    jest.replaceProperty(Platform, 'OS', 'android');
+    setPlatform('android');
     await render(<OtpInput length={4} mask testID="otp" />);
 
     expect(getInput().props).not.toHaveProperty('secureTextEntry');

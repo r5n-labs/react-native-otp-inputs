@@ -1,113 +1,58 @@
 /**
- * Runs the Jest suite of a `react-native` package against React Native and React versions other
- * than the ones the workspace pins, in an isolated project outside the workspace. The package is
- * the one given by `--package-dir`, or the only package whose `r5n.kind` is `react-native`:
+ * Runs the `bun test` suite of a `react-native` package against React Native and React versions
+ * other than the ones the workspace pins, in an isolated project outside the workspace, and
+ * type-checks the package (sources, tests and the conformance file of its `react-native` test
+ * double) against the React Native types that project installed. The package is the one given by
+ * `--package-dir`, or the only package whose `r5n.kind` is `react-native`:
  *
- *   floor   newest patch of the minimum minor in `peerDependencies` (`react-native >=0.76` ->
- *           0.76.x, `react >=18.3` -> 18.3.x). React 18 needs @testing-library/react-native 13 with
- *           react-test-renderer (RNTL 14 requires React 19 and React Native 0.78).
+ *   floor   newest patch of the minimum minor in `peerDependencies` (`react-native >=0.86` ->
+ *           0.86.x, `react >=19.2.3` -> the newest 19.2.x), with the `@types/react` of that React.
  *   latest  `react-native@latest` with the exact React version its renderer expects (the lower
- *           bound of its `react` peer range) and the package's own testing libraries.
+ *           bound of its `react` peer range) and the newest `@types/react` of that minor.
  *
- * Sources and tests are copied unchanged. Workspace dependencies are built and installed from
- * tarballs packed with `bun pm pack`. React Native up to 0.84 ships its Jest preset as
- * `react-native`, later versions as `@react-native/jest-preset`; `--preset` overrides the
- * package's Jest config accordingly.
+ * Sources and tests are copied unchanged. The suite runs against the package's `react-native`
+ * double (`test/react-native.ts`), so the versions of React Native only reach it through the
+ * conformance type-check: a member of the double that the installed React Native types do not
+ * have, or that is no longer assignable to theirs, fails that step. Workspace dependencies are built
+ * and installed from tarballs packed with `bun pm pack`.
  *
  * Usage: bun scripts/compat-rn.ts --target floor|latest [--package-dir <dir>] [--work-dir <dir>]
- *        [--keep] [-- <extra jest arguments>]
+ *        [--keep] [-- <extra bun test arguments>]
  */
+import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseCli } from './lib/cli.ts';
-import {
-  type CompatTarget,
-  compatPackage,
-  type DependencyOverrides,
-  lowerBound,
-  newestPatchOf,
-  newestStable,
-  parseTarget,
-  peerMinimum,
-  withFixture,
-} from './lib/compat.ts';
-import { runMain } from './lib/errors.ts';
+import { compatPackage, parseTarget, withFixture } from './lib/compat.ts';
+import { CONFORMANCE_FILE, fixtureTsconfig, rnMatrix } from './lib/compat-rn.ts';
+import { runMain, scriptError } from './lib/errors.ts';
 import { run } from './lib/exec.ts';
 import { fetchRegistryPackage } from './lib/registry.ts';
-import { parseVersion } from './lib/semver.ts';
-import { type PublicPackage, publicPackages } from './lib/workspace.ts';
-
-interface Matrix {
-  readonly reactNative: string;
-  readonly react: string;
-  readonly preset: string;
-  readonly devDependencies: DependencyOverrides;
-}
+import { publicPackages, repoRoot, rootManifest } from './lib/workspace.ts';
 
 const USAGE =
-  'Usage: bun scripts/compat-rn.ts --target floor|latest [--package-dir <dir>] [--work-dir <dir>] [--keep] [-- <jest args>]';
+  'Usage: bun scripts/compat-rn.ts --target floor|latest [--package-dir <dir>] [--work-dir <dir>] [--keep] [-- <bun test args>]';
 const REPORTED_PACKAGES = [
   'react-native',
   'react',
+  '@types/react',
   '@testing-library/react-native',
   'test-renderer',
-  'react-test-renderer',
-  'jest',
-  '@react-native/babel-preset',
-  '@react-native/jest-preset',
+  '@types/bun',
+  'typescript',
 ];
 
-const resolveMatrix = async (target: CompatTarget, pkg: PublicPackage): Promise<Matrix> => {
-  const { manifest } = pkg;
-  const [reactNativeRegistry, reactRegistry, jestPresetRegistry] = await Promise.all([
-    fetchRegistryPackage('react-native'),
-    fetchRegistryPackage('react'),
-    fetchRegistryPackage('@react-native/jest-preset'),
-  ]);
-  const reactNative =
-    target === 'floor'
-      ? newestPatchOf('react-native', reactNativeRegistry, peerMinimum(pkg, 'react-native'))
-      : (reactNativeRegistry.distTags.latest ?? '');
-  // React Native's renderer is built for one exact React version: the lower bound of its peer.
-  const react =
-    target === 'floor'
-      ? newestPatchOf('react', reactRegistry, peerMinimum(pkg, 'react'))
-      : lowerBound(
-          reactNativeRegistry.versions.get(reactNative)?.peerDependencies.react,
-          `react-native@${reactNative}`,
-        );
-  const hasPresetPackage = jestPresetRegistry.versions.has(reactNative);
-  const reactNativeScoped = Object.fromEntries(
-    Object.keys(manifest.devDependencies ?? {})
-      .filter((name) => name.startsWith('@react-native/'))
-      .map((name) => [
-        name,
-        name === '@react-native/jest-preset' && !hasPresetPackage ? null : reactNative,
-      ]),
-  );
-  const legacyRenderer = parseVersion(react).major < 19;
-  const testing: Record<string, string | null> = legacyRenderer
-    ? {
-        '@testing-library/react-native': newestStable(
-          '@testing-library/react-native',
-          await fetchRegistryPackage('@testing-library/react-native'),
-          (version) => version.major === 13,
-        ),
-        'react-test-renderer': react,
-        'test-renderer': null,
-      }
-    : {};
-  return {
-    reactNative,
-    react,
-    preset: hasPresetPackage ? '@react-native/jest-preset' : 'react-native',
-    devDependencies: {
-      ...reactNativeScoped,
-      ...testing,
-      'react-native': reactNative,
-      react,
-      'react-native-builder-bob': null,
-    },
-  };
+/** The compiler the fixture type-checks with: the workspace's own, so a failure is not a version skew. */
+const typescriptRange = (): string => {
+  const range = rootManifest().devDependencies?.typescript;
+  if (range === undefined) {
+    throw scriptError(
+      'WorkspaceInvalid',
+      'read root tooling',
+      { name: 'typescript' },
+      'missing from the root devDependencies',
+    );
+  }
+  return range;
 };
 
 runMain('React Native compatibility', async () => {
@@ -131,32 +76,54 @@ runMain('React Native compatibility', async () => {
   const target = parseTarget(values.target, USAGE);
   const pkg = compatPackage(publicPackages(), 'react-native', values['package-dir'], USAGE);
   const { dir: packageDir, manifest } = pkg;
-  const matrix = await resolveMatrix(target, pkg);
-  console.log(
-    `Target ${target}: react-native ${matrix.reactNative}, react ${matrix.react}, preset ${matrix.preset}`,
-  );
+  const [reactNative, react, reactTypes] = await Promise.all([
+    fetchRegistryPackage('react-native'),
+    fetchRegistryPackage('react'),
+    fetchRegistryPackage('@types/react'),
+  ]);
+  const matrix = rnMatrix(target, pkg, { reactNative, react, reactTypes });
+  console.log(`Target ${target}: react-native ${matrix.reactNative}, react ${matrix.react}`);
 
   withFixture(
     {
       target,
       packageDir,
       manifest,
-      devDependencies: matrix.devDependencies,
+      devDependencies: { ...matrix.devDependencies, typescript: typescriptRange() },
       workDir: values['work-dir'] === undefined ? undefined : resolve(values['work-dir']),
       keep: values.keep,
+      files: {
+        'tsconfig.json': fixtureTsconfig(
+          readFileSync(join(repoRoot, 'tsconfig.base.json'), 'utf8'),
+          readFileSync(join(packageDir, 'tsconfig.json'), 'utf8'),
+        ),
+      },
       report: REPORTED_PACKAGES,
       expect: { 'react-native': matrix.reactNative, react: matrix.react },
     },
     (workDir) => {
-      run(
-        join(workDir, 'node_modules', '.bin', 'jest'),
-        ['--ci', '--preset', matrix.preset, ...positionals],
-        {
-          cwd: workDir,
-          operation: `jest (${target}: react-native ${matrix.reactNative}, react ${matrix.react})`,
-          inherit: true,
-        },
-      );
+      const label = `${target}: react-native ${matrix.reactNative}, react ${matrix.react}`;
+      // The guard that the `react-native` double matches the installed types must be part of the
+      // project, or this step would pass without checking anything.
+      if (!existsSync(join(workDir, CONFORMANCE_FILE))) {
+        throw scriptError(
+          'WorkspaceInvalid',
+          'check conformance file',
+          { file: CONFORMANCE_FILE, package: pkg.relativeDir },
+          'the react-native test double has no conformance file in the package',
+        );
+      }
+      run(join(workDir, 'node_modules', '.bin', 'tsc'), ['-p', 'tsconfig.json'], {
+        cwd: workDir,
+        operation: `type-check sources, tests and ${CONFORMANCE_FILE} (${label})`,
+        inherit: true,
+      });
+      // `--isolate`: a fresh module registry per test file, as the workspace run (see bunfig.toml).
+      run('bun', ['test', '--isolate', ...positionals], {
+        cwd: workDir,
+        operation: `bun test (${label})`,
+        inherit: true,
+      });
     },
   );
 });

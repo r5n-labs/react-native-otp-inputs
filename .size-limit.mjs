@@ -22,13 +22,13 @@ const production = (config) => ({
 export default [
   {
     name: '@r5n/otp-core',
-    path: 'packages/core/dist/index.js',
+    path: 'packages/otp-core/dist/index.js',
     gzip: true,
     limit: '4.4 kB',
   },
   {
     name: '@r5n/otp-core: extractCode only (tree shaking)',
-    path: 'packages/core/dist/index.js',
+    path: 'packages/otp-core/dist/index.js',
     import: '{ extractCode }',
     gzip: true,
     limit: '1.65 kB',
@@ -37,29 +37,29 @@ export default [
     // `./dom` is never used without a controller, and both share a chunk, so measure them together.
     name: '@r5n/otp-core with @r5n/otp-core/dom (createOtpController and attachOtpInput)',
     import: {
-      'packages/core/dist/index.js': '{ createOtpController }',
-      'packages/core/dist/dom.js': '{ attachOtpInput }',
+      'packages/otp-core/dist/index.js': '{ createOtpController }',
+      'packages/otp-core/dist/dom.js': '{ attachOtpInput }',
     },
     gzip: true,
     limit: '5.7 kB',
   },
   {
     name: '@r5n/otp-react, including @r5n/otp-core',
-    path: 'packages/react/dist/index.js',
+    path: 'packages/otp-react/dist/index.js',
     ignore: WEB_PEERS,
     gzip: true,
     limit: '8.1 kB',
   },
   {
     name: '@r5n/otp-react alone',
-    path: 'packages/react/dist/index.js',
+    path: 'packages/otp-react/dist/index.js',
     ignore: [...WEB_PEERS, '@r5n/otp-core'],
     gzip: true,
     limit: '2.85 kB',
   },
   {
     name: 'react-native-otp-inputs, including @r5n/otp-core (production)',
-    path: 'packages/react-native/lib/module/index.js',
+    path: 'packages/otp-react-native/lib/module/index.js',
     ignore: RN_PEERS,
     gzip: true,
     modifyRolldownConfig: production,
@@ -67,7 +67,7 @@ export default [
   },
   {
     name: 'react-native-otp-inputs alone (production)',
-    path: 'packages/react-native/lib/module/index.js',
+    path: 'packages/otp-react-native/lib/module/index.js',
     ignore: [...RN_PEERS, '@r5n/otp-core'],
     gzip: true,
     modifyRolldownConfig: production,

@@ -141,7 +141,7 @@ runMain('React compatibility', async () => {
     options: {
       target: { type: 'string' },
       react: { type: 'string' },
-      'package-dir': { type: 'string', default: join(repoRoot, 'packages', 'react') },
+      'package-dir': { type: 'string', default: join(repoRoot, 'packages', 'otp-react') },
       'work-dir': { type: 'string' },
       keep: { type: 'boolean', default: false },
       help: { type: 'boolean', default: false },

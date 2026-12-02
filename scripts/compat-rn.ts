@@ -111,7 +111,7 @@ runMain('React Native compatibility', async () => {
   const { values, positionals } = parseArgs({
     options: {
       target: { type: 'string' },
-      'package-dir': { type: 'string', default: join(repoRoot, 'packages', 'react-native') },
+      'package-dir': { type: 'string', default: join(repoRoot, 'packages', 'otp-react-native') },
       'work-dir': { type: 'string' },
       keep: { type: 'boolean', default: false },
       help: { type: 'boolean', default: false },

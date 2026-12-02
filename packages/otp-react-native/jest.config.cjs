@@ -2,9 +2,9 @@ const { existsSync } = require('node:fs');
 const { join } = require('node:path');
 
 // Inside the monorepo, test against core's sources rather than its build, so a stale
-// `packages/core/dist` is never tested silently (C:S4-7). Outside it (the compatibility fixtures),
+// `packages/otp-core/dist` is never tested silently (C:S4-7). Outside it (the compatibility fixtures),
 // core is installed from its tarball and resolved normally.
-const coreSource = join(__dirname, '../core/src/index.ts');
+const coreSource = join(__dirname, '../otp-core/src/index.ts');
 
 /** @type {import('jest').Config} */
 module.exports = {

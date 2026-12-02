@@ -5,11 +5,11 @@ with N cells drawn over it**: the platform keeps typing, deletion, paste, SMS au
 accessibility, and the cells only show the value. The behaviour lives in a headless,
 framework-independent core, with adapters for React Native and React on the web.
 
-| Package                                                      | npm                                                                                                                   | For                                                |
-| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| [`react-native-otp-inputs`](packages/react-native/README.md) | [![npm](https://img.shields.io/npm/v/react-native-otp-inputs)](https://www.npmjs.com/package/react-native-otp-inputs) | React Native and Expo                              |
-| [`@r5n/otp-react`](packages/react/README.md)                 | [![npm](https://img.shields.io/npm/v/@r5n/otp-react)](https://www.npmjs.com/package/@r5n/otp-react)                   | React DOM: Vite, Next.js, Remix and React Router   |
-| [`@r5n/otp-core`](packages/core/README.md)                   | [![npm](https://img.shields.io/npm/v/@r5n/otp-core)](https://www.npmjs.com/package/@r5n/otp-core)                     | Any framework, or none: the logic and a DOM binder |
+| Package                                                          | npm                                                                                                                   | For                                                |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| [`react-native-otp-inputs`](packages/otp-react-native/README.md) | [![npm](https://img.shields.io/npm/v/react-native-otp-inputs)](https://www.npmjs.com/package/react-native-otp-inputs) | React Native and Expo                              |
+| [`@r5n/otp-react`](packages/otp-react/README.md)                 | [![npm](https://img.shields.io/npm/v/@r5n/otp-react)](https://www.npmjs.com/package/@r5n/otp-react)                   | React DOM: Vite, Next.js, Remix and React Router   |
+| [`@r5n/otp-core`](packages/otp-core/README.md)                   | [![npm](https://img.shields.io/npm/v/@r5n/otp-core)](https://www.npmjs.com/package/@r5n/otp-core)                     | Any framework, or none: the logic and a DOM binder |
 
 ## React Native quick start
 

@@ -14,14 +14,14 @@
     "expo",
     "inputs"
   ],
-  "homepage": "https://github.com/r5n-labs/react-native-otp-inputs/tree/master/packages/react-native#readme",
+  "homepage": "https://github.com/r5n-labs/react-native-otp-inputs/tree/master/packages/otp-react-native#readme",
   "bugs": {
     "url": "https://github.com/r5n-labs/react-native-otp-inputs/issues"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/r5n-labs/react-native-otp-inputs.git",
-    "directory": "packages/react-native"
+    "directory": "packages/otp-react-native"
   },
   "license": "MIT",
   "author": "Damian Sznajder <damsznajder@gmail.com>",

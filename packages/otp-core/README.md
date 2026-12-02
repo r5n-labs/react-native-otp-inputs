@@ -139,8 +139,8 @@ Known limitations: cells hold code points, not grapheme clusters; keyboards that
 
 MIT
 
-[rn]: https://github.com/r5n-labs/react-native-otp-inputs/tree/master/packages/react-native
-[react]: https://github.com/r5n-labs/react-native-otp-inputs/tree/master/packages/react
+[rn]: https://github.com/r5n-labs/react-native-otp-inputs/tree/master/packages/otp-react-native
+[react]: https://github.com/r5n-labs/react-native-otp-inputs/tree/master/packages/otp-react
 [vanilla]: https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/recipes/vanilla.md
 [vue]: https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/recipes/vue.md
 [svelte]: https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/recipes/svelte.md

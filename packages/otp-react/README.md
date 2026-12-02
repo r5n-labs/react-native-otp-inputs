@@ -170,4 +170,4 @@ For React Native, use
 
 ## Licence
 
-[MIT](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/packages/react/LICENSE)
+[MIT](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/packages/otp-react/LICENSE)

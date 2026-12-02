@@ -1,27 +1,26 @@
 {
-  "name": "@r5n/otp-core",
+  "name": "@r5n/otp-react",
   "version": "0.0.0",
-  "description": "Framework-agnostic, zero-dependency one-time-code input logic: filtering, paste and SMS code extraction, caret mapping and a tiny store, plus a DOM binder.",
+  "description": "Headless one-time code input for React DOM: one real input, any number of visual slots, with autofill and paste.",
   "keywords": [
     "otp",
-    "one-time-code",
+    "otp-input",
     "one-time-password",
+    "one-time-code",
     "verification-code",
     "pin",
-    "sms",
     "autofill",
-    "headless",
-    "framework-agnostic",
-    "input"
+    "react",
+    "headless"
   ],
-  "homepage": "https://github.com/r5n-labs/react-native-otp-inputs/tree/master/packages/core#readme",
+  "homepage": "https://github.com/r5n-labs/react-native-otp-inputs/tree/master/packages/otp-react#readme",
   "bugs": {
     "url": "https://github.com/r5n-labs/react-native-otp-inputs/issues"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/r5n-labs/react-native-otp-inputs.git",
-    "directory": "packages/core"
+    "directory": "packages/otp-react"
   },
   "license": "MIT",
   "author": "Damian Sznajder <damsznajder@gmail.com>",
@@ -41,16 +40,6 @@
         "default": "./dist/index.cjs"
       }
     },
-    "./dom": {
-      "import": {
-        "types": "./dist/dom.d.ts",
-        "default": "./dist/dom.js"
-      },
-      "require": {
-        "types": "./dist/dom.d.cts",
-        "default": "./dist/dom.cjs"
-      }
-    },
     "./package.json": "./package.json"
   },
   "main": "./dist/index.cjs",
@@ -58,15 +47,29 @@
   "types": "./dist/index.d.cts",
   "files": [
     "dist",
-    "dom",
     "CHANGELOG.md"
   ],
   "scripts": {
     "build": "tsdown",
-    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.core.json",
+    "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "check:package": "publint --strict && attw --pack ."
+  },
+  "dependencies": {
+    "@r5n/otp-core": "workspace:^"
+  },
+  "peerDependencies": {
+    "react": ">=18.2"
+  },
+  "devDependencies": {
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.14",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
   },
   "publishConfig": {
     "access": "public"

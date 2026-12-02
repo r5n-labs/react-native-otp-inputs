@@ -25,15 +25,15 @@ suite maps `@r5n/otp-core` to core's sources instead, so a stale core build cann
 
 ## Repository layout
 
-| Path                    | Contents                                                                                                                                                                   |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `packages/core`         | `@r5n/otp-core`: the headless logic and the DOM binder (`src/dom.ts`). Built with tsdown, tested with Vitest.                                                              |
-| `packages/react`        | `@r5n/otp-react`: the React DOM adapter. Built with tsdown, tested with Vitest and Testing Library in happy-dom.                                                           |
-| `packages/react-native` | `react-native-otp-inputs`: the React Native adapter and the deprecated v7 wrapper. Built with react-native-builder-bob, tested with Jest and React Native Testing Library. |
-| `docs/`                 | User documentation; [index](docs/README.md).                                                                                                                               |
-| `scripts/`              | Release and check scripts: React Native and React compatibility runs, tarball checks, versioning, publishing.                                                              |
-| `.changeset/`           | Pending changesets.                                                                                                                                                        |
-| `.github/`              | CI and release workflows, issue forms, the [release guide](.github/RELEASING.md).                                                                                          |
+| Path                        | Contents                                                                                                                                                                   |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/otp-core`         | `@r5n/otp-core`: the headless logic and the DOM binder (`src/dom.ts`). Built with tsdown, tested with Vitest.                                                              |
+| `packages/otp-react`        | `@r5n/otp-react`: the React DOM adapter. Built with tsdown, tested with Vitest and Testing Library in happy-dom.                                                           |
+| `packages/otp-react-native` | `react-native-otp-inputs`: the React Native adapter and the deprecated v7 wrapper. Built with react-native-builder-bob, tested with Jest and React Native Testing Library. |
+| `docs/`                     | User documentation; [index](docs/README.md).                                                                                                                               |
+| `scripts/`                  | Release and check scripts: React Native and React compatibility runs, tarball checks, versioning, publishing.                                                              |
+| `.changeset/`               | Pending changesets.                                                                                                                                                        |
+| `.github/`                  | CI and release workflows, issue forms, the [release guide](.github/RELEASING.md).                                                                                          |
 
 How the packages fit together: [architecture](docs/architecture.md).
 

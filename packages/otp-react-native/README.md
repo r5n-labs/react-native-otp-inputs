@@ -214,6 +214,6 @@ For the web, use [`@r5n/otp-react`](https://www.npmjs.com/package/@r5n/otp-react
 
 ## Licence
 
-[MIT](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/packages/react-native/LICENSE).
+[MIT](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/packages/otp-react-native/LICENSE).
 Created by Damian Sznajder and Michal Kantor; see the
 [contributors](https://github.com/r5n-labs/react-native-otp-inputs/graphs/contributors).

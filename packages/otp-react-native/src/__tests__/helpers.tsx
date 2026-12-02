@@ -1,8 +1,8 @@
 import { test } from 'bun:test';
+import { AppState, I18nManager, Platform, TextInput } from '@r5n/test-react-native/react-native';
+import { act, screen } from '@r5n/test-react-native/testing-library';
 import { StyleSheet } from 'react-native';
 import type { TestInstance } from 'test-renderer';
-import { AppState, I18nManager, Platform, TextInput } from '../../test/react-native';
-import { act, screen } from '../../test/testing-library';
 
 /** The hidden input of the instance rendered with `testID="otp"` (or another test ID). */
 export const getInput = (testID = 'otp'): TestInstance => screen.getByTestId(testID);
@@ -48,7 +48,7 @@ export const flush = (): Promise<void> =>
 
 /**
  * Prototype of the test double's native input: its `focus`, `blur`, `isFocused` and `setSelection`
- * spies are shared by every instance (`test/react-native.ts`).
+ * spies are shared by every instance (`@r5n/test-react-native`).
  */
 export const mockedInput = TextInput.prototype;
 

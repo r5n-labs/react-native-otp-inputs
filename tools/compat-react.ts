@@ -183,7 +183,8 @@ runMain('React compatibility', async () => {
     },
     (workDir) => {
       const label = `${target}: react ${matrix.react}`;
-      run(join(workDir, 'node_modules', '.bin', 'tsc'), ['-p', 'tsconfig.json'], {
+      // On Bun, as the workspace runs it: `--bun` ignores the Node shebang of the compiler's launcher.
+      run('bun', ['--bun', join(workDir, 'node_modules', '.bin', 'tsc'), '-p', 'tsconfig.json'], {
         cwd: workDir,
         operation: `type-check sources (${label})`,
         inherit: true,

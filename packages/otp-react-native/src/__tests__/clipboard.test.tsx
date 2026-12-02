@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, jest, mock, spyOn, test } from 'bun:test';
+import { emitAppState } from '@r5n/test-react-native/native';
+import { AppState } from '@r5n/test-react-native/react-native';
+import { act, fireEvent, render, userEvent } from '@r5n/test-react-native/testing-library';
 import { Activity, createRef, StrictMode } from 'react';
-import { emitAppState } from '../../test/native';
-import { AppState } from '../../test/react-native';
-import { act, fireEvent, render, userEvent } from '../../test/testing-library';
 import {
   type OtpClipboardProvider,
   OtpInput,

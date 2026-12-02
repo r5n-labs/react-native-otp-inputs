@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { fixtureTsconfig, type RnRegistries, rnMatrix } from './compat-rn.ts';
+import { compilesConformance, fixtureTsconfig, type RnRegistries, rnMatrix } from './compat-rn.ts';
 import { isScriptError } from './errors.ts';
 import type { RegistryPackage } from './registry.ts';
 
@@ -71,15 +71,6 @@ describe('rnMatrix', () => {
     assert.equal(matrix.devDependencies['@types/react'], '19.3.3');
   });
 
-  it('removes what the suite does not need from the fixture', () => {
-    const { devDependencies } = rnMatrix(
-      'floor',
-      pkg({ 'react-native': '>=0.86', react: '>=19.2.3' }),
-      registries,
-    );
-    assert.equal(devDependencies['react-native-builder-bob'], null);
-  });
-
   it('floor: rejects a react range whose minor is older than the one the chosen react-native needs', () => {
     assert.throws(
       () => rnMatrix('floor', pkg({ 'react-native': '>=0.88', react: '>=19.2.3' }), registries),
@@ -137,5 +128,48 @@ describe('fixtureTsconfig', () => {
         error._tag === 'WorkspaceInvalid' &&
         /tsconfig\.json/.test(error.message),
     );
+  });
+});
+
+describe('compilesConformance', () => {
+  const listing = (...files: readonly string[]): string => `${files.join('\n')}\n`;
+  const shared = '/work/node_modules/@r5n/test-react-native/src/conformance.ts';
+
+  it('accepts a program that compiles the conformance file of the shared double', () => {
+    assert.equal(
+      compilesConformance(listing('/work/src/index.ts', shared, '/work/test/conformance.ts')),
+      true,
+    );
+    // From the workspace the folder is a symlink target: no `node_modules` in the path.
+    assert.equal(
+      compilesConformance(listing('/repo/packages/test-react-native/src/conformance.ts')),
+      true,
+    );
+    assert.equal(
+      compilesConformance(listing('C:\\repo\\packages\\test-react-native\\src\\conformance.ts')),
+      true,
+    );
+  });
+
+  it('rejects a program where the package re-export is missing or emptied', () => {
+    // The package's own file is listed even when it is empty: it must not count.
+    assert.equal(
+      compilesConformance(listing('/work/src/index.ts', '/work/test/conformance.ts')),
+      false,
+    );
+    assert.equal(compilesConformance(''), false);
+  });
+
+  it('rejects look-alikes: another package, another file, another folder', () => {
+    for (const path of [
+      '/work/node_modules/@r5n/test-react-native-extra/src/conformance.ts',
+      '/work/node_modules/@r5n/test-react-native/src/conformance.d.ts',
+      '/work/node_modules/@r5n/test-react-native/src/react-native.ts',
+      '/work/node_modules/other/test-react-native/lib/conformance.ts',
+      '/work/node_modules/@r5n/test-react-native/src/nested/conformance.ts.map',
+      '/work/node_modules/@r5n/test-react-native/src/conformance.ts.map',
+    ]) {
+      assert.equal(compilesConformance(listing(path)), false, path);
+    }
   });
 });

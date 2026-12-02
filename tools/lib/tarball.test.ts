@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { describe, it } from 'node:test';
 import { publicPackage, REPOSITORY, reference } from './fixtures.ts';
+import { peerRangesFor } from './floors.ts';
 import type { PackageKind, TarballException } from './r5n.ts';
 import {
   evaluatePackage,
@@ -138,6 +139,9 @@ describe('forbidden files', () => {
     ['a log', 'dist/debug.log'],
     ['an editor setting', '.vscode/settings.json'],
     ['a lockfile', 'bun.lock'],
+    ['a binary lockfile', 'bun.lockb'],
+    ['the Bun configuration', 'bunfig.toml'],
+    ['a Biome configuration', 'biome.jsonc'],
   ];
   for (const [label, file] of cases) {
     it(`rejects ${label}`, () => {
@@ -410,7 +414,10 @@ describe('dependency ranges', () => {
 
   it('rejects a protocol in a peer dependency', () => {
     const subject = draft('react');
-    setField(subject, 'peerDependencies', { react: '>=18.2', 'some-library': 'workspace:^' });
+    setField(subject, 'peerDependencies', {
+      ...peerRangesFor('react'),
+      'some-library': 'workspace:^',
+    });
     assertFails(subject, 'dependency range', 'protocol is not installable');
   });
 
@@ -463,19 +470,19 @@ describe('peer dependencies follow the kind', () => {
 
   it('rejects a react package with a react-native peer', () => {
     const subject = draft('react');
-    setField(subject, 'peerDependencies', { react: '>=18.2', 'react-native': '>=0.76' });
+    setField(subject, 'peerDependencies', peerRangesFor('react-native'));
     assertFails(subject, 'peer dependency', 'react-native');
   });
 
   it('rejects a react-native package without a react-native peer', () => {
     const subject = draft('react-native');
-    setField(subject, 'peerDependencies', { react: '>=18.3' });
+    setField(subject, 'peerDependencies', { react: '>=19.2.3' });
     assertFails(subject, 'peer dependency', '"react-native"');
   });
 
   it('rejects a headless package with a react peer', () => {
     const subject = draft('headless');
-    setField(subject, 'peerDependencies', { react: '>=18.2' });
+    setField(subject, 'peerDependencies', peerRangesFor('react'));
     assertFails(subject, 'peer dependency', 'headless');
   });
 });

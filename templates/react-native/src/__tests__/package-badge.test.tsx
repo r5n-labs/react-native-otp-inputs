@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react-native';
+import { describe, expect, test } from 'bun:test';
+import { render, screen } from '@r5n/test-react-native/testing-library';
 import { PackageBadge } from '../index';
 
 describe('PackageBadge', () => {

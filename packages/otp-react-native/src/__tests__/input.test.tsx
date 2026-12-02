@@ -1,6 +1,6 @@
 import { describe, expect, mock, spyOn, test } from 'bun:test';
+import { act, fireEvent, render, screen, userEvent } from '@r5n/test-react-native/testing-library';
 import { Keyboard } from 'react-native';
-import { act, fireEvent, render, screen, userEvent } from '../../test/testing-library';
 import { OtpInput, type OtpInputProps } from '../index';
 import { cellTexts, flatStyle, getCell, getInput, mockedInput } from './helpers';
 

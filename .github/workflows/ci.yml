@@ -21,7 +21,7 @@ permissions:
 
 jobs:
   check:
-    name: Lint, build, typecheck, test
+    name: Check, build, test
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -34,20 +34,17 @@ jobs:
         uses: ./.github/actions/setup
 
       - name: Lint and format check
-        run: bun run lint --reporter=github
+        run: bun run check:lint --reporter=github
 
+      # Before the type checks: the adapters read the declarations of `@r5n/otp-core` from its build.
       - name: Build
         run: bun run build
 
-      - name: Typecheck
-        run: bun run typecheck
+      # Every workspace package and `tools/`.
+      - name: Type check
+        run: bun run check:types
 
-      - name: Typecheck repository scripts
-        run: bun run typecheck:scripts
-
-      - name: Test repository scripts
-        run: bun run test:scripts
-
+      # The packages on `bun test` (lines and functions at 100 per cent) and `tools/`.
       - name: Test with coverage
         run: bun run test:coverage
 
@@ -76,11 +73,24 @@ jobs:
       - name: Build
         run: bun run build
 
-      - name: publint and Are the Types Wrong
+      # publint and Are the Types Wrong? on the packed tarballs, both on Bun.
+      - name: Package lint
         run: bun run check:packages
 
       - name: Tarball contents
         run: bun run check:tarballs
+
+      # Node is set up here only as the consumer runtime: the packages ship to Node users, so the
+      # built entries are loaded (ESM and CommonJS) under Node as well as under Bun. The repository's
+      # own tooling stays on Bun.
+      - name: Set up Node.js as a consumer runtime
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Entry points load under Bun and Node
+        run: bun tools/check-entries.ts
 
       - name: Size budgets
         run: bun run size
@@ -111,17 +121,21 @@ jobs:
         id: matrix
         run: bun tools/ci-matrix.ts --github-output
 
-  # Runs each package's own test suite in an isolated install against both ends of its supported
-  # peer range, with its workspace dependencies built and installed from packed tarballs. See
-  # .github/RELEASING.md for what each target pins and what it does not prove.
-  #   react-native kind: Jest with the React Native preset, whose native layer is mocked. It proves
-  #     the JavaScript works with those React Native and React versions, not native builds or
-  #     devices. Tests that need a newer React or Jest mock than the floor has are skipped there.
+  # Runs each package's own `bun test` suite in an isolated install against both ends of its
+  # supported peer range, with its workspace dependencies built and installed from packed tarballs.
+  # See .github/RELEASING.md for what each target pins and what it does not prove.
+  #   react-native kind: React Native cannot load under Bun, so the suite runs against the shared
+  #     `react-native` test double (`@r5n/test-react-native`). The installed versions reach it
+  #     through a type check: the double's conformance file is compiled against the real React
+  #     Native types of the target, together with the package's sources and tests. It proves the
+  #     JavaScript works with those React Native and React versions, not native builds or devices.
   #     floor: the minimum of the react-native and react peer ranges (newest patch of each).
   #     latest: react-native@latest with the React version its renderer expects.
-  #   react kind: Vitest (client, server rendering, hydration) plus a type check of the sources.
+  #   react kind: `bun test` in happy-dom (client, server rendering, hydration) plus a type check of
+  #     the sources.
   #     floor: the oldest React the peer range allows (newest patch of its minimum minor).
   #     latest: react@latest, which Dependabot does not bring (React Native pins React).
+  # Neither kind needs Node.js: the tests, the type checks and the installs run on Bun.
   # The floor jobs are pinned by the peer ranges, so they gate pull requests (through the `ci` job
   # below). The latest jobs resolve whatever the registry serves today, so a React Native or React
   # release could turn an unrelated pull request red. They are therefore not required, and on pull

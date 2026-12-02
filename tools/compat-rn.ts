@@ -1,7 +1,7 @@
 /**
  * Runs the `bun test` suite of a `react-native` package against React Native and React versions
  * other than the ones the workspace pins, in an isolated project outside the workspace, and
- * type-checks the package (sources, tests and the conformance file of its `react-native` test
+ * type-checks the package (sources, tests and the conformance file of the `react-native` test
  * double) against the React Native types that project installed. The package is the one given by
  * `--package-dir`, or the only package whose `r5n.kind` is `react-native`:
  *
@@ -10,20 +10,22 @@
  *   latest  `react-native@latest` with the exact React version its renderer expects (the lower
  *           bound of its `react` peer range) and the newest `@types/react` of that minor.
  *
- * Sources and tests are copied unchanged. The suite runs against the package's `react-native`
- * double (`test/react-native.ts`), so the versions of React Native only reach it through the
- * conformance type-check: a member of the double that the installed React Native types do not
- * have, or that is no longer assignable to theirs, fails that step. Workspace dependencies are built
- * and installed from tarballs packed with `bun pm pack`.
+ * Sources and tests are copied unchanged. The suite runs against the shared `react-native` test
+ * double (`@r5n/test-react-native`, installed from a tarball like the other workspace
+ * dependencies), so the versions of React Native only reach it through the conformance
+ * type-check: a member of the double that the installed React Native types do not have, or that
+ * is no longer assignable to theirs, fails that step. The check refuses a program that does not
+ * compile the double's conformance file. Workspace dependencies are built and installed from
+ * tarballs packed with `bun pm pack`; the type check and the tests run on Bun.
  *
  * Usage: bun tools/compat-rn.ts --target floor|latest [--package-dir <dir>] [--work-dir <dir>]
  *        [--keep] [-- <extra bun test arguments>]
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseCli } from './lib/cli.ts';
 import { compatPackage, parseTarget, withFixture } from './lib/compat.ts';
-import { CONFORMANCE_FILE, fixtureTsconfig, rnMatrix } from './lib/compat-rn.ts';
+import { compilesConformance, fixtureTsconfig, rnMatrix } from './lib/compat-rn.ts';
 import { runMain, scriptError } from './lib/errors.ts';
 import { run } from './lib/exec.ts';
 import { fetchRegistryPackage } from './lib/registry.ts';
@@ -103,19 +105,25 @@ runMain('React Native compatibility', async () => {
     },
     (workDir) => {
       const label = `${target}: react-native ${matrix.reactNative}, react ${matrix.react}`;
-      // The guard that the `react-native` double matches the installed types must be part of the
-      // project, or this step would pass without checking anything.
-      if (!existsSync(join(workDir, CONFORMANCE_FILE))) {
+      // Type-check on Bun, as the workspace does. The guard that the `react-native` double matches
+      // the installed types must be part of the program, or the check would pass without
+      // comparing anything: list the files first and refuse a program without it.
+      const tsc = join(workDir, 'node_modules', '.bin', 'tsc');
+      const listing = run('bun', ['--bun', tsc, '-p', 'tsconfig.json', '--listFilesOnly'], {
+        cwd: workDir,
+        operation: `list the files of the type check (${label})`,
+      });
+      if (!compilesConformance(listing.stdout)) {
         throw scriptError(
           'WorkspaceInvalid',
           'check conformance file',
-          { file: CONFORMANCE_FILE, package: pkg.relativeDir },
-          'the react-native test double has no conformance file in the package',
+          { module: '@r5n/test-react-native/conformance', package: pkg.relativeDir },
+          'the type check does not compile the conformance file of the react-native test double: re-export it from test/conformance.ts of the package',
         );
       }
-      run(join(workDir, 'node_modules', '.bin', 'tsc'), ['-p', 'tsconfig.json'], {
+      run('bun', ['--bun', tsc, '-p', 'tsconfig.json'], {
         cwd: workDir,
-        operation: `type-check sources, tests and ${CONFORMANCE_FILE} (${label})`,
+        operation: `type-check sources, tests and the test double's conformance (${label})`,
         inherit: true,
       });
       // `--isolate`: a fresh module registry per test file, as the workspace run (see bunfig.toml).

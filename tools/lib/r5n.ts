@@ -6,10 +6,14 @@
  *     "product": "calendar",                     // groups the packages of one product
  *     "kind": "headless | react | react-native", // selects compatibility jobs and tarball rules
  *     "flagship": true,                          // optional: its releases get GitHub's "Latest" badge
- *     "tarball": { "allow": [{ "path": "src/**", "reason": "..." }] }  // optional exceptions
+ *     "tarball": { "allow": [{ "path": "src/**", "reason": "..." }] }, // optional exceptions
+ *     "size": [{ "name": "...", "entry": "dist/index.js", "limit": "4 kB" }] // optional budgets
  *   }
+ *
+ * The size budgets are parsed by `size-budget.ts` and enforced by `tools/size.ts`.
  */
 import { scriptError } from './errors.ts';
+import { parseSizeBudgets, type SizeBudget } from './size-budget.ts';
 
 export const KINDS = ['headless', 'react', 'react-native'] as const;
 export type PackageKind = (typeof KINDS)[number];
@@ -26,9 +30,11 @@ export interface R5nMetadata {
   readonly kind: PackageKind;
   readonly flagship: boolean;
   readonly tarballAllow: readonly TarballException[];
+  /** Size budgets; absent when the manifest declares none. */
+  readonly size?: readonly SizeBudget[];
 }
 
-const KEYS: ReadonlySet<string> = new Set(['product', 'kind', 'flagship', 'tarball']);
+const KEYS: ReadonlySet<string> = new Set(['product', 'kind', 'flagship', 'tarball', 'size']);
 const PRODUCT = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -101,11 +107,13 @@ export const parseR5n = (packageName: string, value: unknown): R5nMetadata => {
   if (flagship !== undefined && typeof flagship !== 'boolean') {
     throw invalid(packageName, 'r5n.flagship must be true or false');
   }
+  const size = parseSizeBudgets(packageName, value.size);
   return {
     product,
     kind,
     flagship: flagship === true,
     tarballAllow: parseTarballBlock(packageName, value.tarball),
+    ...(value.size === undefined ? {} : { size }),
   };
 };
 

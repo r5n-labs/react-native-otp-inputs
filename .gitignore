@@ -1,7 +1,7 @@
 # Dependencies
 node_modules/
 
-# Build output (tsdown: dist, react-native-builder-bob: lib)
+# Build output (tools/build.ts: dist for headless and react packages, lib for React Native)
 /packages/*/dist/
 /packages/*/lib/
 *.tsbuildinfo

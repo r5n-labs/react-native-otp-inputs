@@ -1,8 +1,9 @@
 /**
  * Package generator: renders `templates/<kind>/` into `packages/<product>-<role>/`, plus the
- * product's docs stub (`templates/product-docs/`), the changeset of the first release
- * (`templates/changeset/`) and a size-limit entry. Rendering is pure; reading the repository and
- * writing the result are separate steps so each can be tested.
+ * product's docs stub (`templates/product-docs/`) and the changeset of the first release
+ * (`templates/changeset/`). The size budget starts as the `r5n.size` entry of the template's
+ * manifest. Rendering is pure; reading the repository and writing the result are separate steps so
+ * each can be tested.
  */
 import {
   existsSync,
@@ -16,6 +17,7 @@ import {
 import { builtinModules } from 'node:module';
 import { dirname, join, posix } from 'node:path';
 import { scriptError } from './errors.ts';
+import { FLOORS } from './floors.ts';
 import { KINDS, type PackageKind } from './r5n.ts';
 import {
   baseBranch,
@@ -76,12 +78,6 @@ export interface GeneratedFile {
   readonly content: string;
 }
 
-export interface SizeLimitEntry {
-  readonly source: string;
-  /** Names the entry needs from the top of `.size-limit.mjs`. */
-  readonly needs: readonly string[];
-}
-
 export interface RenderedPackage {
   readonly name: string;
   readonly kind: PackageKind;
@@ -93,7 +89,6 @@ export interface RenderedPackage {
   readonly docs: GeneratedFile;
   /** `.changeset/<folder>-initial-release.md`: the package starts at 0.0.0, this releases it. */
   readonly changeset: GeneratedFile;
-  readonly sizeLimit: SizeLimitEntry;
 }
 
 const usage = (
@@ -276,29 +271,6 @@ const finishManifest = (file: string, json: string, facts: RepoFacts): string =>
   return `${JSON.stringify(Object.fromEntries(entries), null, 2)}\n`;
 };
 
-const sizeLimitEntry = (kind: PackageKind, name: string, folder: string): SizeLimitEntry => {
-  const head = `  {\n    name: '${name}',\n    path: 'packages/${folder}/`;
-  const limit = "    gzip: true,\n    limit: '1 kB',\n  },\n";
-  switch (kind) {
-    case 'headless':
-      return { source: `${head}dist/index.js',\n${limit}`, needs: [] };
-    case 'react':
-      return {
-        source: `${head}dist/index.js',\n    ignore: WEB_PEERS,\n${limit}`,
-        needs: ['WEB_PEERS'],
-      };
-    case 'react-native':
-      return {
-        source: `${head}lib/module/index.js',\n    ignore: RN_PEERS,\n    modifyRolldownConfig: production,\n${limit}`,
-        needs: ['RN_PEERS', 'production'],
-      };
-    default: {
-      const unreachable: never = kind;
-      throw new Error(`Unhandled package kind ${String(unreachable)}`);
-    }
-  }
-};
-
 /** Renders the package from its template. Pure: throws when a token is unknown or text is left over. */
 export const renderPackage = (
   input: NewPackageInput,
@@ -317,6 +289,10 @@ export const renderPackage = (
     description: input.description ?? defaultDescription(input.kind, input.product),
     repositoryPath: facts.repository,
     baseBranch: facts.baseBranch,
+    // The support floors, from the one place that states them (`floors.ts`).
+    reactPeer: FLOORS.react,
+    reactNativePeer: FLOORS.reactNative['react-native'],
+    reactNativeReactPeer: FLOORS.reactNative.react,
   };
   const directory = `packages/${folder}`;
   const render = (root: string, file: TemplateFile): GeneratedFile => {
@@ -366,32 +342,7 @@ export const renderPackage = (
     files,
     docs,
     changeset,
-    sizeLimit: sizeLimitEntry(input.kind, fullName, folder),
   };
-};
-
-/**
- * Returns `.size-limit.mjs` with the entry appended to its default export, or `undefined` when the
- * file does not have the expected shape (an array ending the file, the helpers the entry uses, no
- * entry of that name yet): the caller then prints the entry instead.
- */
-export const appendSizeLimitEntry = (
-  source: string,
-  entry: SizeLimitEntry,
-  name: string,
-): string | undefined => {
-  const hasHelpers = entry.needs.every((helper) =>
-    new RegExp(`\\bconst ${helper}\\b`).test(source),
-  );
-  const closing = source.lastIndexOf('\n];');
-  const shapeOk =
-    /\nexport default \[\n/.test(source) &&
-    closing !== -1 &&
-    source.slice(closing).trim() === '];' &&
-    !source.includes(`name: '${name}'`);
-  return hasHelpers && shapeOk
-    ? `${source.slice(0, closing + 1)}${entry.source}${source.slice(closing + 1)}`
-    : undefined;
 };
 
 const walk = (root: string, folder = ''): readonly string[] =>
@@ -454,8 +405,6 @@ export interface GenerationPlan {
   readonly rendered: RenderedPackage;
   /** Whether `docs/<product>/` exists already: then its README is left alone. */
   readonly docsExist: boolean;
-  /** The new `.size-limit.mjs`, or `undefined` when the entry has to be added by hand. */
-  readonly sizeLimitSource: string | undefined;
 }
 
 /** Reads the repository and templates and decides what would be written. Writes nothing. */
@@ -489,14 +438,7 @@ export const planGeneration = (
       'the changeset exists already; nothing is ever overwritten (move or delete it first)',
     );
   }
-  const sizeLimitPath = join(root, '.size-limit.mjs');
-  return {
-    rendered,
-    docsExist: existsSync(join(root, 'docs', input.product)),
-    sizeLimitSource: existsSync(sizeLimitPath)
-      ? appendSizeLimitEntry(readFileSync(sizeLimitPath, 'utf8'), rendered.sizeLimit, rendered.name)
-      : undefined,
-  };
+  return { rendered, docsExist: existsSync(join(root, 'docs', input.product)) };
 };
 
 /** Removes `directory` and its sub-folders when they hold no files; anything else stays. */
@@ -543,9 +485,6 @@ export const applyPlan = (plan: GenerationPlan, root: string = repoRoot): void =
       error,
     );
   }
-  if (plan.sizeLimitSource !== undefined) {
-    writeFileSync(join(root, '.size-limit.mjs'), plan.sizeLimitSource);
-  }
 };
 
 /** What the generator cannot do, in the order to do it. */
@@ -561,11 +500,7 @@ export const manualSteps = (plan: GenerationPlan): readonly string[] => {
     plan.docsExist
       ? `Add ${rendered.name} to docs/${rendered.product}/README.md (the product's docs folder existed, so it was left untouched).`
       : `Link docs/${rendered.product}/ from docs/README.md and write the documentation there.`,
-    ...(plan.sizeLimitSource === undefined
-      ? ['Add the size-limit entry printed above to .size-limit.mjs.']
-      : [
-          `Tighten the size limit of ${rendered.name} in .size-limit.mjs once the package has real code (it starts at 1 kB).`,
-        ]),
+    `Tighten the size budget of ${rendered.name} (\`r5n.size\` in ${rendered.directory}/package.json) once the package has real code: it starts at 1 kB.`,
     'Run `bun run verify`.',
   ];
 };

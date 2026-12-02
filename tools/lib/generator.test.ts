@@ -12,11 +12,10 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
-import { pathToFileURL } from 'node:url';
 import { isScriptError } from './errors.ts';
 import { REPOSITORY } from './fixtures.ts';
+import { peerRangesFor } from './floors.ts';
 import {
-  appendSizeLimitEntry,
   applyPlan,
   manualSteps,
   type NewPackageInput,
@@ -239,6 +238,50 @@ describe('renderPackage', () => {
         );
       });
 
+      it('takes its peer ranges from the support floors, so a template cannot drift from them', () => {
+        assert.deepEqual(manifest.peerDependencies ?? {}, peerRangesFor(kind));
+      });
+
+      it('starts with one size budget on its built entry, which `tools/size.ts` enforces', () => {
+        const block = parseR5n(String(manifest.name), manifest.r5n);
+        assert.equal(block.size?.length, 1);
+        const [budget] = block.size ?? [];
+        assert.equal(budget?.name, manifest.name);
+        assert.equal(budget?.limitText, '1 kB');
+        // The budget measures the file consumers get for `import`: the manifest's `module` entry.
+        assert.deepEqual(
+          budget?.entries.map((entry) => entry.file),
+          [String(manifest.module).replace(/^\.\//, '')],
+        );
+      });
+
+      it('runs on Bun only: build, check, test and test:coverage, and no other tool config', () => {
+        const scripts = manifest.scripts as Record<string, string>;
+        assert.deepEqual(Object.keys(scripts).sort(), ['build', 'check', 'test', 'test:coverage']);
+        for (const [name, command] of Object.entries(scripts)) {
+          assert.match(command, /^bun /, name);
+          assert.doesNotMatch(command, /jest|vitest|tsdown|bob|npx|node /, name);
+        }
+        const paths = rendered.files.map((file) => file.path.slice(rendered.directory.length + 1));
+        assert.ok(paths.includes('bunfig.toml'), 'a bunfig.toml with the coverage threshold');
+        assert.deepEqual(
+          paths.filter((path) => /(jest|vitest|tsdown|babel|bob)[^/]*$/.test(path)),
+          [],
+        );
+        const devDependencies = Object.keys(manifest.devDependencies as Record<string, string>);
+        assert.deepEqual(
+          devDependencies.filter((name) =>
+            /jest|vitest|tsdown|babel|builder-bob|size-limit/.test(name),
+          ),
+          [],
+        );
+        assert.equal(
+          Object.keys(manifest).some((key) => /builder-bob|jest|babel/.test(key)),
+          false,
+          'no tool configuration block in package.json',
+        );
+      });
+
       it('names the package, its repository and its folder', () => {
         assert.equal(manifest.name, `@acme/gadgets-${kind}`);
         assert.equal(manifest.version, '0.0.0');
@@ -282,6 +325,20 @@ describe('renderPackage', () => {
         );
         assert.ok(paths.includes(`${rendered.directory}/README.md`));
         assert.ok(paths.some((path) => /\.test\.tsx?$/.test(path)));
+      });
+
+      it('has the tsconfig.build.json that tools/build.ts needs: declarations only, no tests', () => {
+        const build = rendered.files.find((file) => file.path.endsWith('/tsconfig.build.json'));
+        assert.ok(build, 'tsconfig.build.json is generated');
+        const config = JSON.parse(build.content);
+        assert.equal(config.extends, './tsconfig.json');
+        assert.equal(config.compilerOptions.emitDeclarationOnly, true);
+        assert.equal(config.compilerOptions.noEmit, false);
+        assert.deepEqual(config.compilerOptions.types, [], 'the build sees no test globals');
+        assert.ok(
+          config.exclude.some((pattern: string) => /test/.test(pattern)),
+          'tests are left out of the declarations',
+        );
       });
 
       it('leaves no token or placeholder text behind', () => {
@@ -340,6 +397,29 @@ describe('renderPackage', () => {
     assert.match(docs.content, /\.\.\/\.\.\/packages\/gadgets-core\/README\.md/);
   });
 
+  it('react-native: the smoke test runs on `bun test` through the shared test double', () => {
+    const rendered = render(inputFor('react-native'));
+    const file = (path: string): string => {
+      const found = rendered.files.find((candidate) => candidate.path.endsWith(`/${path}`));
+      assert.ok(found, `${path} is generated`);
+      return found.content;
+    };
+    assert.match(file('bunfig.toml'), /preload = \["@r5n\/test-react-native\/preload"\]/);
+    assert.match(file('bunfig.toml'), /coverageThreshold = \{ lines = 0\.95, functions = 0\.95 \}/);
+    // The compatibility script refuses a package that does not compile the double's conformance file.
+    assert.match(
+      file('test/conformance.ts'),
+      /export \* from '@r5n\/test-react-native\/conformance'/,
+    );
+    const smoke = file('src/__tests__/package-badge.test.tsx');
+    assert.match(smoke, /from 'bun:test'/);
+    assert.match(smoke, /from '@r5n\/test-react-native\/testing-library'/);
+    const devDependencies = manifestOf(rendered).devDependencies as Record<string, string>;
+    assert.equal(devDependencies['@r5n/test-react-native'], 'workspace:*');
+    assert.equal(devDependencies['@types/bun'] !== undefined, true);
+    assert.deepEqual(JSON.parse(file('tsconfig.json')).compilerOptions.types, ['bun']);
+  });
+
   it('gives the react-native source condition the package name', () => {
     const exportsMap = manifestOf(render(inputFor('react-native'))).exports as Record<
       string,
@@ -395,78 +475,10 @@ describe('renderPackage', () => {
   });
 });
 
-describe('appendSizeLimitEntry', () => {
-  const real = readFileSync(join(repoRoot, '.size-limit.mjs'), 'utf8');
-
-  const load = async (source: string): Promise<readonly Record<string, unknown>[]> => {
-    const directory = mkdtempSync(join(tmpdir(), 'r5n-size-limit-test-'));
-    try {
-      const file = join(directory, '.size-limit.mjs');
-      writeFileSync(file, source);
-      const module: { default: readonly Record<string, unknown>[] } = await import(
-        pathToFileURL(file).href
-      );
-      return module.default;
-    } finally {
-      rmSync(directory, { recursive: true, force: true });
-    }
-  };
-
-  for (const kind of KINDS) {
-    it(`appends a ${kind} entry and the file still loads`, async () => {
-      const rendered = render(inputFor(kind));
-      const before = await load(real);
-      const next = appendSizeLimitEntry(real, rendered.sizeLimit, rendered.name);
-      assert.ok(next, 'the real file has the expected shape');
-      const after = await load(next);
-      assert.equal(after.length, before.length + 1);
-      const entry = after.at(-1);
-      assert.equal(entry?.name, rendered.name);
-      assert.match(
-        String(entry?.path),
-        new RegExp(`^packages/${rendered.folder}/(dist|lib/module)/index\\.js$`),
-      );
-      assert.equal(entry?.limit, '1 kB');
-    });
-  }
-
-  it('appends several entries one after the other', async () => {
-    let source = real;
-    for (const kind of KINDS) {
-      const rendered = render(inputFor(kind));
-      const next = appendSizeLimitEntry(source, rendered.sizeLimit, rendered.name);
-      assert.ok(next);
-      source = next;
-    }
-    assert.equal((await load(source)).length, (await load(real)).length + 3);
-  });
-
-  it('refuses a duplicate name, a missing helper and a file of another shape', () => {
-    const rendered = render(inputFor('react-native'));
-    const once = appendSizeLimitEntry(real, rendered.sizeLimit, rendered.name);
-    assert.ok(once);
-    assert.equal(appendSizeLimitEntry(once, rendered.sizeLimit, rendered.name), undefined);
-    const withoutHelpers = real.replace('const RN_PEERS', 'const OTHER_PEERS');
-    assert.equal(
-      appendSizeLimitEntry(withoutHelpers, rendered.sizeLimit, rendered.name),
-      undefined,
-    );
-    assert.equal(
-      appendSizeLimitEntry('export default { limit: 1 };\n', rendered.sizeLimit, rendered.name),
-      undefined,
-    );
-    assert.equal(
-      appendSizeLimitEntry(`${real}// trailing text\n`, rendered.sizeLimit, rendered.name),
-      undefined,
-    );
-  });
-});
-
 describe('planGeneration and applyPlan (in a scratch repository)', () => {
   const scratch = (): string => {
     const root = mkdtempSync(join(tmpdir(), 'r5n-generator-test-'));
     cpSync(TEMPLATES, join(root, 'templates'), { recursive: true });
-    cpSync(join(repoRoot, '.size-limit.mjs'), join(root, '.size-limit.mjs'));
     mkdirSync(join(root, 'packages'));
     mkdirSync(join(root, 'docs'));
     mkdirSync(join(root, '.changeset'));
@@ -481,7 +493,7 @@ describe('planGeneration and applyPlan (in a scratch repository)', () => {
     }
   };
 
-  it('writes the package, the docs stub, the changeset and the size-limit entry', () => {
+  it('writes the package, the docs stub and the changeset', () => {
     withScratch((root) => {
       const plan = planGeneration(inputFor('react'), root, FACTS);
       applyPlan(plan, root);
@@ -492,7 +504,6 @@ describe('planGeneration and applyPlan (in a scratch repository)', () => {
         readFileSync(join(root, '.changeset/gadgets-react-initial-release.md'), 'utf8'),
         /^---\n"@acme\/gadgets-react": minor\n---\n/,
       );
-      assert.match(readFileSync(join(root, '.size-limit.mjs'), 'utf8'), /@acme\/gadgets-react/);
     });
   });
 
@@ -549,7 +560,6 @@ describe('planGeneration and applyPlan (in a scratch repository)', () => {
       assert.equal(existsSync(join(root, 'packages/gadgets-react/package.json')), false);
       assert.equal(existsSync(join(root, 'docs/gadgets')), false);
       assert.equal(existsSync(join(root, '.changeset/gadgets-react-initial-release.md')), false);
-      assert.doesNotMatch(readFileSync(join(root, '.size-limit.mjs'), 'utf8'), /gadgets-react/);
     });
   });
 
@@ -580,25 +590,11 @@ describe('planGeneration and applyPlan (in a scratch repository)', () => {
     });
   });
 
-  it('prints the size-limit entry when it cannot append it', () => {
-    withScratch((root) => {
-      writeFileSync(join(root, '.size-limit.mjs'), 'export default makeEntries();\n');
-      const plan = planGeneration(inputFor('headless'), root, FACTS);
-      assert.equal(plan.sizeLimitSource, undefined);
-      assert.ok(manualSteps(plan).some((step) => step.includes('size-limit entry printed above')));
-      applyPlan(plan, root);
-      assert.equal(
-        readFileSync(join(root, '.size-limit.mjs'), 'utf8'),
-        'export default makeEntries();\n',
-      );
-    });
-  });
-
   it('lists the manual steps without placeholder text', () => {
     withScratch((root) => {
       const steps = manualSteps(planGeneration(inputFor('react-native'), root, FACTS));
       const text = steps.join('\n');
-      for (const topic of ['bun install', 'CODEOWNERS', 'npm', 'trusted publishing']) {
+      for (const topic of ['bun install', 'CODEOWNERS', 'npm', 'trusted publishing', 'r5n.size']) {
         assert.ok(text.includes(topic), `mentions ${topic}`);
       }
       assert.doesNotMatch(text, /bun run changeset/, 'the generator writes the changeset itself');
@@ -690,5 +686,34 @@ describe('readNewPackageArgs', () => {
       () => readNewPackageArgs(['--product', 'g', '--kind', 'vue', '--name', 'x']),
       /--kind must be one of/,
     );
+  });
+});
+
+describe('templates/README.md', () => {
+  const readme = readFileSync(join(TEMPLATES, 'README.md'), 'utf8');
+  const tokensUsed = (): readonly string[] => {
+    const names = new Set<string>();
+    for (const folder of ['headless', 'react', 'react-native', 'product-docs', 'changeset']) {
+      for (const file of readTemplate(TEMPLATES, folder)) {
+        for (const match of file.content.matchAll(/\{\{(\w+)\}\}/g)) {
+          names.add(match[1] ?? '');
+        }
+      }
+    }
+    return [...names].sort();
+  };
+
+  it('documents every token that a template uses', () => {
+    const tokens = tokensUsed();
+    assert.ok(tokens.includes('reactNativeReactPeer'), 'the scan reads the templates');
+    for (const token of tokens) {
+      assert.ok(readme.includes(`\`{{${token}}}\``), `templates/README.md documents {{${token}}}`);
+    }
+  });
+
+  it('names the scripts every generated package has', () => {
+    for (const script of ['build', 'check', 'test', 'test:coverage']) {
+      assert.ok(readme.includes(`\`${script}\``), `${script} is described`);
+    }
   });
 });

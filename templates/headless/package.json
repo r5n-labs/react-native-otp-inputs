@@ -18,7 +18,14 @@
   },
   "r5n": {
     "product": "{{product}}",
-    "kind": "headless"
+    "kind": "headless",
+    "size": [
+      {
+        "name": "{{name}}",
+        "entry": "dist/index.js",
+        "limit": "1 kB"
+      }
+    ]
   },
   "sideEffects": false,
   "type": "module",
@@ -43,11 +50,10 @@
     "CHANGELOG.md"
   ],
   "scripts": {
-    "build": "tsdown",
-    "typecheck": "tsc -p tsconfig.json",
+    "build": "bun ../../tools/build.ts",
+    "check": "bun run --bun tsc -p tsconfig.json",
     "test": "bun test",
-    "test:coverage": "bun test --coverage",
-    "check:package": "publint --strict && attw --pack ."
+    "test:coverage": "bun test --coverage"
   },
   "devDependencies": {
     "@types/bun": "^1.4.5"

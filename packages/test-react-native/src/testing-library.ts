@@ -8,6 +8,9 @@
  * access to whichever `screen` the last `render` installed.
  */
 import type { screen as librariesScreen } from '@testing-library/react-native';
+// Types only: makes the matchers of the library known to `expect` in every package that imports
+// this file.
+import './matchers';
 
 const library =
   require('@testing-library/react-native') as typeof import('@testing-library/react-native');

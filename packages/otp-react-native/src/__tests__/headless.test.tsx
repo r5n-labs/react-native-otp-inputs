@@ -1,6 +1,6 @@
 import { expect, mock, test } from 'bun:test';
+import { fireEvent, render, screen } from '@r5n/test-react-native/testing-library';
 import { Pressable, Text, TextInput, View } from 'react-native';
-import { fireEvent, render, screen } from '../../test/testing-library';
 import { type UseOtpInputOptions, useOtpInput } from '../index';
 import { getInput, mockedInput } from './helpers';
 

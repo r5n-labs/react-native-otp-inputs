@@ -1,4 +1,4 @@
-// Type-level tests, checked by `tsc` (`bun run typecheck`); never executed.
+// Type-level tests, checked by `tsc` (`bun run check`); never executed.
 // Every `@ts-expect-error` below asserts that the public types reject a misuse.
 
 import { expectTypeOf } from 'bun:test';

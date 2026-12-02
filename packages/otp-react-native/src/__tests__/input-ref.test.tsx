@@ -1,7 +1,7 @@
 import { describe, expect, spyOn, test } from 'bun:test';
+import { fireEvent, render } from '@r5n/test-react-native/testing-library';
 import { Activity, createRef, StrictMode } from 'react';
 import { TextInput } from 'react-native';
-import { fireEvent, render } from '../../test/testing-library';
 import OtpInputs, {
   OtpInput,
   type OtpInputRef,

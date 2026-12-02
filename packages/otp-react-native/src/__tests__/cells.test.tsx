@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, spyOn, test } from 'bun:test';
+import { useColorScheme as scheme } from '@r5n/test-react-native/react-native';
+import { fireEvent, render, screen } from '@r5n/test-react-native/testing-library';
 import { Text } from 'react-native';
-import { useColorScheme as scheme } from '../../test/react-native';
-import { fireEvent, render, screen } from '../../test/testing-library';
 import { DECORATION_PROPS } from '../Cell';
 import OtpInputs, { OtpInput, type OtpInputCellState } from '../index';
 import { CELL_MANAGED_PROPS } from '../managedProps';

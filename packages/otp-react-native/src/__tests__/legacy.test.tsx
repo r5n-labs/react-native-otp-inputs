@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, jest, mock, spyOn, test } from 'bun:test';
+import { act, fireEvent, render, screen } from '@r5n/test-react-native/testing-library';
 import { Activity, createRef, StrictMode, useState } from 'react';
 import { Keyboard } from 'react-native';
-import { act, fireEvent, render, screen } from '../../test/testing-library';
 import OtpInputs, { OtpInput, type OtpInputsRef } from '../index';
 import {
   cellTexts,

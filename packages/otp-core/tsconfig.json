@@ -8,5 +8,5 @@
     "isolatedDeclarations": true,
     "noEmit": true
   },
-  "include": ["src", "test", "tsdown.config.ts"]
+  "include": ["src", "test"]
 }

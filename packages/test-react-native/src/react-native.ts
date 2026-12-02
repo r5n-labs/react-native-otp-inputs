@@ -2,8 +2,9 @@
  * Test double for `react-native`, registered by `./preload.ts`.
  *
  * `react-native` cannot load under Bun: its sources are Flow-typed and its entry point boots native
- * modules. This module implements only what `react-native-otp-inputs` and its tests import, with
- * the behaviour the tests rely on and no more:
+ * modules. This module implements only what the React Native packages of this repository (and
+ * their tests) import, with the behaviour the tests rely on and no more. A package that needs
+ * another member adds it here, with its entry in `./conformance.ts`:
  *
  * - `View`, `Text`, `TextInput` and `Pressable` render host elements with the names React Native
  *   Testing Library detects (`View`, `Text`, `TextInput`). `TextInput` is a class whose prototype

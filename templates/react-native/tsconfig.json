@@ -3,8 +3,8 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "rootDir": ".",
-    "types": ["jest", "node"],
+    "types": ["bun"],
     "noEmit": true
   },
-  "include": ["src"]
+  "include": ["src", "test"]
 }

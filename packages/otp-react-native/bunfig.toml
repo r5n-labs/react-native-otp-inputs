@@ -3,10 +3,11 @@
 # Bun reports line and function coverage only (no branch or statement coverage), so the branch
 # logic is guarded by the mutation checks recorded in the revamp notes.
 [test]
-preload = ["./test/preload.ts"]
+# The shared preload registers the `react-native` test double; the package's own aliases core.
+preload = ["@r5n/test-react-native/preload", "./test/preload.ts"]
 coverageThreshold = { lines = 1.0, functions = 1.0 }
 coverageReporter = ["text", "lcov"]
 coverageDir = "coverage"
-# Coverage measures `src`; core's sources (loaded through the alias in the preload) have their own
-# package and thresholds.
-coveragePathIgnorePatterns = ["test/**", "**/__tests__/**", "../otp-core/**"]
+# Coverage measures `src`; core's sources (loaded through the alias in the preload) and the shared
+# test double have their own package and checks.
+coveragePathIgnorePatterns = ["test/**", "**/__tests__/**", "../otp-core/**", "../test-react-native/**"]

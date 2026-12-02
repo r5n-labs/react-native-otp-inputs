@@ -127,7 +127,7 @@ const FORBIDDEN: readonly ForbiddenRule[] = [
   },
   {
     pattern:
-      /(^|\/)(\.babelrc|\.npmignore|\.DS_Store|\.size-limit\.json|biome\.json|lefthook\.yml|bunfig\.toml|bun\.lock)$/,
+      /(^|\/)(\.babelrc|\.npmignore|\.DS_Store|\.size-limit\.json|biome\.jsonc?|lefthook\.yml|bunfig\.toml|bun\.lockb?)$/,
     reason: 'tool or environment file',
   },
   { pattern: /\.(tsbuildinfo|tgz|log)$/, reason: 'build artefact or log' },
@@ -137,11 +137,12 @@ const SOURCE_MAP = /\.map$/;
 
 /** Whether a package of this kind ships its TypeScript sources (and so may ship source maps). */
 const KIND_SHIPS_SOURCES: Readonly<Record<PackageKind, boolean>> = {
-  // Built by tsdown: `dist` only. A map would point at sources that are not in the tarball.
+  // Bundled into `dist` without source maps (tools/build.ts); a map would point at sources that are
+  // not in the tarball.
   headless: false,
   react: false,
-  // `src` ships for the source export condition (Metro resolves TypeScript sources), so bob's
-  // maps resolve.
+  // `src` ships for the source export condition (Metro resolves TypeScript sources), so the maps
+  // that tools/build.ts writes next to each module resolve.
   'react-native': true,
 };
 

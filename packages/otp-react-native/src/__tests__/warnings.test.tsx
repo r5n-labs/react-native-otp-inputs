@@ -1,5 +1,5 @@
 import { describe, expect, type Mock, spyOn, test } from 'bun:test';
-import { render } from '../../test/testing-library';
+import { render } from '@r5n/test-react-native/testing-library';
 import { warnOnce } from '../dev';
 import OtpInputs, { type OtpCellProps, OtpInput, type OtpTextInputProps } from '../index';
 import { setDev } from './helpers';

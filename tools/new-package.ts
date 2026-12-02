@@ -1,8 +1,8 @@
 /**
  * Creates a workspace package from `templates/<kind>/`: manifest (with its `r5n` block), build,
- * TypeScript and test configuration, a smoke test, a README, the changeset of its first release, a
- * size-limit entry and the product's docs folder. It never overwrites anything and prints the steps
- * it cannot do itself.
+ * TypeScript and test configuration, a size budget (`r5n.size`), a smoke test, a README, the
+ * changeset of its first release and the product's docs folder. It never overwrites anything and
+ * prints the steps it cannot do itself.
  *
  *   bun run new-package -- --product calendar --kind react-native --name react-native-calendar \
  *     [--scope @r5n] [--description "..."] [--dry-run]
@@ -32,12 +32,6 @@ const report = (plan: GenerationPlan, dryRun: boolean): void => {
       : `${verb} ${rendered.docs.path}`,
   );
   console.log(`${verb} ${rendered.changeset.path} (minor: the first release of ${rendered.name})`);
-  if (plan.sizeLimitSource === undefined) {
-    console.log('\nAdd this entry to .size-limit.mjs (it could not be appended automatically):\n');
-    console.log(rendered.sizeLimit.source);
-  } else {
-    console.log(`${dryRun ? 'Would append' : 'Appended'} a size-limit entry to .size-limit.mjs`);
-  }
 };
 
 runMain('New package', async () => {

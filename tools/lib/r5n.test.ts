@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { isScriptError } from './errors.ts';
+import { peerRangesFor } from './floors.ts';
 import { parseR5n, peerProblems } from './r5n.ts';
 
 const rejects = (value: unknown, message: RegExp): void => {
@@ -132,24 +133,21 @@ describe('parseR5n', () => {
 describe('peerProblems', () => {
   it('accepts the peers each kind needs', () => {
     assert.deepEqual(peerProblems('headless', undefined), []);
-    assert.deepEqual(peerProblems('react', { react: '>=18.2' }), []);
-    assert.deepEqual(
-      peerProblems('react-native', { react: '>=18.3', 'react-native': '>=0.76' }),
-      [],
-    );
+    assert.deepEqual(peerProblems('react', peerRangesFor('react')), []);
+    assert.deepEqual(peerProblems('react-native', peerRangesFor('react-native')), []);
   });
 
   it('rejects a framework peer on a headless package', () => {
-    assert.equal(peerProblems('headless', { react: '>=18', 'react-native': '>=0.7' }).length, 2);
+    assert.equal(peerProblems('headless', { react: '>=19', 'react-native': '>=0.86' }).length, 2);
   });
 
   it('rejects a react package without react, or with react-native', () => {
     assert.equal(peerProblems('react', {}).length, 1);
-    assert.equal(peerProblems('react', { react: '>=18', 'react-native': '>=0.7' }).length, 1);
+    assert.equal(peerProblems('react', { react: '>=19', 'react-native': '>=0.86' }).length, 1);
   });
 
   it('rejects a react-native package that lacks a peer', () => {
-    assert.equal(peerProblems('react-native', { react: '>=18' }).length, 1);
+    assert.equal(peerProblems('react-native', { react: '>=19.2.3' }).length, 1);
     assert.equal(peerProblems('react-native', undefined).length, 2);
   });
 });

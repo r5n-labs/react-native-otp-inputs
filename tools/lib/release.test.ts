@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { isScriptError } from './errors.ts';
 import { publicPackage } from './fixtures.ts';
+import { peerRangesFor } from './floors.ts';
 import {
   assertPublishable,
   blockedBy,
@@ -119,7 +120,7 @@ describe('planEntry: which release is GitHub\'s "Latest"', () => {
   it('records the release facts: tag, npm, GitHub release and the workspace packages it installs', () => {
     const pkg = plain('1.0.0', {
       dependencies: { '@acme/widgets-core': '^1.0.0', zod: '^4.0.0' },
-      peerDependencies: { react: '>=18.2' },
+      peerDependencies: peerRangesFor('react'),
       devDependencies: { '@acme/widgets-native': 'workspace:^' },
     });
     assert.deepEqual(entryOf(pkg, '1.0.0', { published: ['1.0.0'], release: 'exists' }), {

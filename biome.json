@@ -75,7 +75,12 @@
   },
   "overrides": [
     {
-      "includes": ["**/*.test.{ts,tsx}", "**/__tests__/**", "**/test/**"],
+      "includes": [
+        "**/*.test.{ts,tsx}",
+        "**/__tests__/**",
+        "**/test/**",
+        "packages/test-react-native/**"
+      ],
       "linter": {
         "rules": {
           "suspicious": {

@@ -2,6 +2,7 @@
  * Synthetic workspace packages for the script tests. Names, folders and the repository are made
  * up, so the tests prove the rules are generic rather than tied to the packages of this repository.
  */
+import { peerRangesFor } from './floors.ts';
 import type { PackageKind, TarballException } from './r5n.ts';
 import type { PackageManifest, PublicPackage } from './workspace.ts';
 
@@ -112,7 +113,7 @@ export const reference = (kind: PackageKind): Reference => {
           types: './dist/index.d.cts',
           files: ['dist', 'CHANGELOG.md'],
           dependencies: { '@acme/widgets-core': '^1.2.3' },
-          peerDependencies: { react: '>=18.2' },
+          peerDependencies: peerRangesFor('react'),
         },
       };
     }
@@ -144,7 +145,7 @@ export const reference = (kind: PackageKind): Reference => {
           source: './src/index.ts',
           files: ['src', 'lib', 'CHANGELOG.md', '!**/__tests__', '!**/__mocks__'],
           dependencies: { '@acme/widgets-core': '^1.2.3' },
-          peerDependencies: { react: '>=18.3', 'react-native': '>=0.76' },
+          peerDependencies: peerRangesFor('react-native'),
         },
       };
     }

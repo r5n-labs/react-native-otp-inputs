@@ -17,7 +17,14 @@
   },
   "r5n": {
     "product": "{{product}}",
-    "kind": "react"
+    "kind": "react",
+    "size": [
+      {
+        "name": "{{name}}",
+        "entry": "dist/index.js",
+        "limit": "1 kB"
+      }
+    ]
   },
   "sideEffects": false,
   "type": "module",
@@ -42,14 +49,13 @@
     "CHANGELOG.md"
   ],
   "scripts": {
-    "build": "tsdown",
-    "typecheck": "tsc -p tsconfig.json",
+    "build": "bun ../../tools/build.ts",
+    "check": "bun run --bun tsc -p tsconfig.json",
     "test": "bun test",
-    "test:coverage": "bun test --coverage",
-    "check:package": "publint --strict && attw --pack ."
+    "test:coverage": "bun test --coverage"
   },
   "peerDependencies": {
-    "react": ">=19"
+    "react": "{{reactPeer}}"
   },
   "devDependencies": {
     "@happy-dom/global-registrator": "^21.0.4",

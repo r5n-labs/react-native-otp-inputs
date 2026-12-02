@@ -1,7 +1,8 @@
 name: Set up toolchain
 description: >-
-  Node.js from .nvmrc, Bun from the packageManager field, the Bun package cache keyed on bun.lock,
-  and a frozen install. Check out the repository first.
+  Bun from the packageManager field, the Bun package cache keyed on bun.lock, and a frozen install.
+  Every tool of the repository runs on Bun, so Node.js is not set up here: the one job that needs
+  it (publishing to npm) sets it up itself. Check out the repository first.
 
 inputs:
   install:
@@ -21,12 +22,6 @@ outputs:
 runs:
   using: composite
   steps:
-    - name: Set up Node.js
-      uses: actions/setup-node@v7
-      with:
-        node-version-file: .nvmrc
-        package-manager-cache: false
-
     # GitHub-owned actions use major tags; third-party actions are pinned to a commit.
     - name: Set up Bun
       id: bun

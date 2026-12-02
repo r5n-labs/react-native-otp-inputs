@@ -30,9 +30,6 @@ export interface RnRegistries {
   readonly reactTypes: RegistryPackage;
 }
 
-/** Dev dependencies of the package that the fixture does not need to run the suite. */
-const OMITTED_DEV_DEPENDENCIES = ['react-native-builder-bob'] as const;
-
 /**
  * The versions of one job:
  *
@@ -88,7 +85,6 @@ export const rnMatrix = (
       'react-native': reactNative,
       react,
       '@types/react': newestOfMinor('@types/react', registries.reactTypes, react),
-      ...Object.fromEntries(OMITTED_DEV_DEPENDENCIES.map((name) => [name, null])),
     },
   };
 };
@@ -113,8 +109,9 @@ const parseTsconfig = (text: string, source: string): TsconfigFile => {
 
 /**
  * The package's tsconfig extends the workspace base, which the fixture does not have: inline the
- * two. The fixture checks what the package checks (sources, tests and the `react-native` double's
- * conformance file, `include` of the package config) against the React Native types it installed.
+ * two. The fixture checks what the package checks (`include` of the package config: sources, tests
+ * and, through `test/conformance.ts`, the conformance file of the `react-native` test double)
+ * against the React Native types it installed.
  */
 export const fixtureTsconfig = (baseText: string, ownText: string): string => {
   const base = parseTsconfig(baseText, 'tsconfig.base.json');
@@ -130,5 +127,14 @@ export const fixtureTsconfig = (baseText: string, ownText: string): string => {
   )}\n`;
 };
 
-/** The file that proves the `react-native` test double matches React Native's types. */
-export const CONFORMANCE_FILE = 'test/conformance.ts';
+/**
+ * Whether a `tsc --listFilesOnly` listing contains the conformance file of the shared
+ * `react-native` test double (`@r5n/test-react-native`), the file that proves the double matches
+ * the React Native types the project installed. A package re-exports it from its own
+ * `test/conformance.ts`; checking the listing, not that file's existence, fails when the
+ * re-export is missing or emptied, so the guard cannot drop out unnoticed.
+ */
+export const compilesConformance = (listing: string): boolean =>
+  listing
+    .split('\n')
+    .some((line) => /[\\/]test-react-native[\\/]src[\\/]conformance\.ts$/.test(line.trim()));

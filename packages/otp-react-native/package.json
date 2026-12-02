@@ -31,7 +31,22 @@
   "r5n": {
     "product": "otp-inputs",
     "kind": "react-native",
-    "flagship": true
+    "flagship": true,
+    "size": [
+      {
+        "name": "with @r5n/otp-core (production)",
+        "entry": "lib/module/index.js",
+        "include": [
+          "@r5n/otp-core"
+        ],
+        "limit": "9.95 kB"
+      },
+      {
+        "name": "alone (production)",
+        "entry": "lib/module/index.js",
+        "limit": "5.85 kB"
+      }
+    ]
   },
   "type": "module",
   "sideEffects": false,
@@ -63,11 +78,10 @@
     "!**/__mocks__"
   ],
   "scripts": {
-    "build": "bob build",
-    "typecheck": "tsc -p tsconfig.json",
+    "build": "bun ../../tools/build.ts",
+    "check": "bun run --bun tsc -p tsconfig.json",
     "test": "bun test --isolate",
-    "test:coverage": "bun test --isolate --coverage",
-    "check:package": "publint --strict && attw --pack ."
+    "test:coverage": "bun test --isolate --coverage"
   },
   "dependencies": {
     "@r5n/otp-core": "workspace:^"
@@ -77,36 +91,12 @@
     "react-native": ">=0.86"
   },
   "devDependencies": {
+    "@r5n/test-react-native": "workspace:*",
     "@testing-library/react-native": "^14.1.1",
     "@types/bun": "^1.4.5",
     "@types/react": "^19.3.3",
     "react": "19.3.0",
     "react-native": "0.88.1",
-    "react-native-builder-bob": "^0.44.1",
     "test-renderer": "^1.3.1"
-  },
-  "react-native-builder-bob": {
-    "source": "src",
-    "output": "lib",
-    "targets": [
-      [
-        "module",
-        {
-          "esm": true
-        }
-      ],
-      [
-        "commonjs",
-        {
-          "esm": true
-        }
-      ],
-      [
-        "typescript",
-        {
-          "project": "tsconfig.build.json"
-        }
-      ]
-    ]
   }
 }

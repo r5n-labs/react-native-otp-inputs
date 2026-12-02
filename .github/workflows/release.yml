@@ -112,7 +112,7 @@ jobs:
       - name: Build
         run: bun run build
 
-      - name: publint and Are the Types Wrong
+      - name: Package lint
         run: bun run check:packages
 
       - name: Pack and check the tarballs
@@ -147,8 +147,10 @@ jobs:
         with:
           persist-credentials: false
 
-      # Node only: no dependency install and no Bun in the job that holds the publish credentials.
-      # Node 24 bundles npm 11.5.1 or newer, which trusted publishing needs (the script checks).
+      # The only job that needs Node.js: `npm publish` is the one publish path with provenance and
+      # trusted publishing. It installs no dependencies and has no Bun, because it holds the publish
+      # credentials. Node 24 bundles npm 11.5.1 or newer, which trusted publishing needs (the
+      # script checks).
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:

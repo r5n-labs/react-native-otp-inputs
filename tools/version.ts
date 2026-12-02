@@ -5,11 +5,11 @@
  * 1. `changeset version`: bump versions, write CHANGELOG.md files, delete the changesets.
  * 2. `bun install --lockfile-only`: `bun.lock` records each workspace package's version and is
  *    not refreshed by Changesets (a frozen install still passes, so the drift would go unnoticed).
- * 3. Format the generated files with Biome so the pull request passes `bun run lint`.
+ * 3. Format the generated files with Biome so the pull request passes `bun run check`.
  *
  * `@changesets/changelog-github` needs `GITHUB_TOKEN` (the action provides it).
  */
-import { basename } from 'node:path';
+import { basename, join } from 'node:path';
 import { runMain } from './lib/errors.ts';
 import { run } from './lib/exec.ts';
 import { repoRoot } from './lib/workspace.ts';
@@ -31,8 +31,12 @@ const changedFiles = (): readonly string[] => {
     .filter((file) => file !== '' && GENERATED.has(basename(file)));
 };
 
+// The workspace binaries, run on Bun (`--bun` ignores their Node shebang). A missing install fails
+// here instead of fetching another version from the registry.
+const bin = (name: string): string => join(repoRoot, 'node_modules', '.bin', name);
+
 runMain('Version', async () => {
-  run('bun', ['x', 'changeset', 'version'], {
+  run('bun', ['--bun', bin('changeset'), 'version'], {
     cwd: repoRoot,
     operation: 'changeset version',
     inherit: true,
@@ -44,7 +48,7 @@ runMain('Version', async () => {
   });
   const files = changedFiles();
   if (files.length > 0) {
-    run('bun', ['x', 'biome', 'format', '--write', ...files], {
+    run('bun', ['--bun', bin('biome'), 'format', '--write', ...files], {
       cwd: repoRoot,
       operation: 'format generated files',
       inherit: true,

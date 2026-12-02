@@ -17,10 +17,12 @@ workflow or script names a package. Today they are `react-native-otp-inputs`, `@
    `bun install --lockfile-only` (Changesets does not refresh the workspace versions in
    `bun.lock`), then Biome on the generated files. It then dispatches CI on that branch, because
    commits pushed with `GITHUB_TOKEN` start no workflows.
-3. Merging that pull request publishes. The `pack` job builds, runs publint and attw, packs each
-   package whose version is not on npm with `bun pm pack`, checks every tarball
-   ([`tools/check-tarballs.ts`](../tools/check-tarballs.ts) rules), and uploads them. The
-   `publish` job (Node.js only, no dependency install) runs
+3. Merging that pull request publishes. The `pack` job builds, runs publint and Are the Types Wrong?
+   on every package (`bun run check:packages`), packs each package whose version is not on npm with
+   `bun pm pack`, checks every tarball ([`tools/check-tarballs.ts`](../tools/check-tarballs.ts)
+   rules), and uploads them. Everything up to here runs on Bun. The `publish` job is the one job
+   that needs Node.js (`npm publish` is the only publish path with provenance and trusted
+   publishing), and it installs no dependencies and has no Bun; it runs
    [`tools/publish.ts`](../tools/publish.ts). For each package, dependencies first, it calls
    `npm publish <tarball> --provenance` and then creates the `<name>@<version>` tag and GitHub
    release from the changelog entry. Only stable releases of a package whose `r5n` block says
@@ -138,7 +140,8 @@ bun run new-package -- --product calendar --kind react-native --name calendar-re
 ```
 
 creates `packages/calendar-react-native/` from `templates/react-native/` (manifest with its `r5n`
-block, build, TypeScript and test configuration, a smoke test, a README and a size-limit entry),
+block, build, TypeScript and test configuration, a smoke test, a README and a size budget in
+`r5n.size`),
 `docs/calendar/README.md` and the changeset of the first release
 (`.changeset/calendar-react-native-initial-release.md`, a minor bump; edit its line when the first
 release has more to say), refuses to overwrite anything, and prints the steps below that it cannot
@@ -237,7 +240,7 @@ read and write]. Every workflow declares its own permissions.
 3. [Rules](https://github.com/r5n-labs/react-native-otp-inputs/settings/rules): protect `master`
    [not protected]. Require pull requests, block force pushes and deletion, and require one status
    check: **`CI passed`**. It is the last job of [`ci.yml`](./workflows/ci.yml) and fails when
-   `Lint, build, typecheck, test`, `Package checks`, `Workflow lint`, the planning job or any
+   `Check, build, test`, `Package checks`, `Workflow lint`, the planning job or any
    floor compatibility job did not pass (it is skipped when the whole run is cancelled by a newer
    push), so it covers every package, present and future. Do not require the compatibility jobs by name: they are named after the packages they
    test (`React floor`, `React Native floor`, and `React floor: <package>` once a second package
@@ -264,7 +267,6 @@ read and write]. Every workflow declares its own permissions.
    /tools/                <owners>
    /templates/              <owners>
    /.changeset/config.json  <owners>
-   /.size-limit.mjs         <owners>
    /package.json            <owners>
    /bun.lock                <owners>
    /packages/*/package.json <owners>
@@ -283,27 +285,32 @@ The floor jobs gate pull requests through `CI passed`; the `latest` jobs are not
 fail a run only on `master` and on the weekly schedule (see the comment in
 [`ci.yml`](./workflows/ci.yml)).
 
-**`react-native` kind** ([`tools/compat-rn.ts`](../tools/compat-rn.ts), Jest):
+**`react-native` kind** ([`tools/compat-rn.ts`](../tools/compat-rn.ts), `bun test`):
 
-| Target | React Native                                                           | React                                                     | Test renderer                                                 |
-| ------ | ---------------------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------- |
-| floor  | newest patch of the `react-native` peer minimum's minor (0.76.9 today) | newest patch of the `react` peer minimum's minor (18.3.1) | `@testing-library/react-native` 13 with `react-test-renderer` |
-| latest | the `latest` dist-tag                                                  | the version its renderer pins                             | `@testing-library/react-native` 14 with `test-renderer`       |
+| Target | React Native                                                           | React                                                     | Test renderer                                           |
+| ------ | ---------------------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------- |
+| floor  | newest patch of the `react-native` peer minimum's minor (0.86.3 today) | newest patch of the `react` peer minimum's minor (19.2.x) | `@testing-library/react-native` 14 with `test-renderer` |
+| latest | the `latest` dist-tag                                                  | the version its renderer pins                             | `@testing-library/react-native` 14 with `test-renderer` |
 
-Both run the same tests. A test that needs a newer React or Jest mock than the floor has can skip
-itself there; `react-native-otp-inputs` does so for `<Activity>` (React 19.2) and for queued
-announcements (missing from the React Native 0.76 Jest mock), and its other tests cover the same
-behaviour on every version.
+Both run the same tests, and nothing is skipped on a supported version.
 
-The suite uses the React Native Jest preset, whose native modules are mocked, and Babel compiles the
-sources. A green floor job means the JavaScript works with those versions of React Native and React.
-It does not build the iOS or Android app, exercise a real keyboard, SMS autofill, the clipboard or a
-screen reader on a device, or compare the old architecture with the New Architecture. The built
-`lib` (ES modules and CommonJS) is checked by the `Package checks` job instead (publint, Are the
-Types Wrong, tarball contents). Check device behaviour by hand before a major release, and raise
-the floor (with a changeset) rather than let it fail.
+React Native cannot load under Bun (Flow-typed sources, native module start-up), so the suite runs
+against the shared `react-native` test double in
+[`packages/test-react-native`](../packages/test-react-native) (`@r5n/test-react-native`, private,
+never published), which the fixture installs from a tarball like any other workspace dependency.
+The React Native version therefore reaches the suite through a type check: `tsc` compiles the
+package's sources, its tests and the double's conformance file against the real React Native types
+of the target, and the check fails when the double provides a member that those types lack or
+declare differently. The script refuses a type check that does not compile the conformance file.
 
-**`react` kind** ([`tools/compat-react.ts`](../tools/compat-react.ts), Vitest with happy-dom):
+A green floor job means the JavaScript works with those versions of React Native and React. It does
+not build the iOS or Android app, run the real `TextInput` bridge, exercise a real keyboard, SMS
+autofill, the clipboard or a screen reader on a device, or compare the old architecture with the New
+Architecture. The built `lib` (ES modules and CommonJS) is checked by the `Package checks` job
+instead (publint, Are the Types Wrong, tarball contents). Check device behaviour by hand before a
+major release, and raise the floor (with a changeset) rather than let it fail.
+
+**`react` kind** ([`tools/compat-react.ts`](../tools/compat-react.ts), `bun test` with happy-dom):
 
 | Target | React and React DOM                            | Types                               |
 | ------ | ---------------------------------------------- | ----------------------------------- |
@@ -311,20 +318,22 @@ the floor (with a changeset) rather than let it fail.
 | latest | the `latest` dist-tag (Dependabot skips React) | newest `@types/react` of that minor |
 
 The job type-checks the library sources against those types, then runs the package's tests (for
-`@r5n/otp-react`: client, server rendering and hydration). It does not run a real browser. To try a
-lower floor before changing the peer range, pass a version:
-`bun tools/compat-react.ts --target floor --react 18.2.0`.
+`@r5n/otp-react`: client, server rendering and hydration). It does not run a real browser. A test
+that needs a newer React than the floor has can skip itself there; `@r5n/otp-react` does so for
+`<Activity>`, which starts in React 19.2, on its 19.0 floor. To try a different version before
+changing the peer range, pass one: `bun tools/compat-react.ts --target floor --react 19.2.9`.
 
 The floor is the lowest version the peer range accepts: `>=X.Y[.Z]`, `^X.Y[.Z]`, `~X.Y[.Z]` and
-`||` alternatives (`^18.2 || ^19` has the floor 18.2.0) all work, with or without an upper bound
-(`>=18.2 <20`). A range with no lower bound (`*`, `<20`), an exclusive one (`>18.2.0`) or a
+`||` alternatives (`^19.0 || ^20` has the floor 19.0.0) all work, with or without an upper bound
+(`>=19.0 <21`). A range with no lower bound (`*`, `<21`), an exclusive one (`>19.0.0`) or a
 prerelease cannot give a floor: the plan job then fails for every pull request, with the package,
 the field and the file to edit named, and it also fails when a kind's peers are missing. Run a
 target locally with
 `bun tools/compat-rn.ts --target floor` or `bun tools/compat-react.ts --target floor` (or
 `latest`); add `--package-dir packages/<folder>` to choose a package (without it the script tests
 the only package of its kind, and fails asking for the option when there are several) and `--keep`
-to inspect the install.
+to inspect the install. The type checks and tests of both scripts run on Bun, so they need no
+Node.js.
 
 The scripts build and pack the workspace packages the package references, because none of them is
 on npm at this version, and install them from the tarballs: every workspace package named in
@@ -332,6 +341,23 @@ on npm at this version, and install them from the tarballs: every workspace pack
 helper, a peer on the core), and what those packages install in turn. A workspace peer is installed
 as a dependency of the fixture. A `workspace:` reference to a package that is not in the workspace
 fails early, naming the package, the field and the dependency.
+
+## Support floors
+
+The lowest React and React Native versions a package accepts are stated once, in
+[`tools/lib/floors.ts`](../tools/lib/floors.ts): React 19 (`>=19`) for the web packages, and React
+Native 0.86 with React 19.2.3 (`react-native >=0.86`, `react >=19.2.3`) for the React Native
+packages. The package generator renders them into new packages, and a test fails when a template or
+a package in the repository claims less. The compatibility jobs derive their floor jobs from each
+package's own peer ranges, not from that file.
+
+Policy: the React Native floor of an adapter is the lowest version that
+[reactnative.dev/releases](https://reactnative.dev/releases/overview) lists as Active or End of Cycle
+when the major version is released (the project supports the latest stable release and the previous
+two), with the React version that release itself accepts. The React floor of a web package follows
+React, not React Native. Floors are raised only in a major release, with the reason in the
+changeset; the lower bound of every peer range must stay a version the compatibility floor job can
+install.
 
 ## Checking a release locally
 

@@ -33,18 +33,13 @@ updates:
         patterns:
           - react-native
           - "@react-native/*"
-          - react-native-builder-bob
-          - "@babel/*"
-          - babel-jest
           - "@types/react"
           - "@types/react-dom"
       testing:
         patterns:
-          - vitest
-          - "@vitest/*"
-          - jest
-          - "@types/jest"
+          - "@types/bun"
           - happy-dom
+          - "@happy-dom/*"
           - "@testing-library/*"
           - test-renderer
       dev-tooling:
@@ -54,18 +49,12 @@ updates:
       # react-dom must equal react. Both move only together with a deliberate React Native upgrade.
       - dependency-name: react
       - dependency-name: react-dom
-      # React Native minors are breaking upgrades of the test toolchain; patches are fine.
+      # React Native minors are breaking upgrades of the test double's types (the conformance check
+      # compares the double with them); patches are fine.
       - dependency-name: react-native
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
       - dependency-name: "@react-native/*"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
-      # @react-native/babel-preset needs Babel 7.
-      - dependency-name: "@babel/core"
-        update-types: ["version-update:semver-major"]
-      # Major upgrades of the language and test runners are planned changes.
+      # Major upgrades of the language are planned changes.
       - dependency-name: typescript
-        update-types: ["version-update:semver-major"]
-      - dependency-name: jest
-        update-types: ["version-update:semver-major"]
-      - dependency-name: vitest
         update-types: ["version-update:semver-major"]

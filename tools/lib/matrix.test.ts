@@ -3,14 +3,15 @@ import { describe, it } from 'node:test';
 import { compatPackage } from './compat.ts';
 import { isScriptError } from './errors.ts';
 import { publicPackage } from './fixtures.ts';
+import { peerRangesFor } from './floors.ts';
 import { compatibilityMatrix, type MatrixEntry } from './matrix.ts';
 import type { PackageKind } from './r5n.ts';
 import type { PublicPackage } from './workspace.ts';
 
 const peers: Readonly<Record<PackageKind, Readonly<Record<string, string>>>> = {
-  headless: {},
-  react: { react: '>=18.2' },
-  'react-native': { react: '>=18.3', 'react-native': '>=0.76' },
+  headless: peerRangesFor('headless'),
+  react: peerRangesFor('react'),
+  'react-native': peerRangesFor('react-native'),
 };
 
 const pkg = (name: string, kind: PackageKind, peerDependencies = peers[kind]): PublicPackage =>
@@ -82,7 +83,7 @@ describe('compatibilityMatrix', () => {
     assert.throws(
       () =>
         compatibilityMatrix([
-          pkg('widgets-native', 'react-native', { react: '*', 'react-native': '>=0.76' }),
+          pkg('widgets-native', 'react-native', { react: '*', 'react-native': '>=0.86' }),
         ]),
       (error: unknown) =>
         isScriptError(error) &&
@@ -93,7 +94,7 @@ describe('compatibilityMatrix', () => {
   });
 
   it('accepts the usual npm range styles, which one new package must not turn red for everyone', () => {
-    for (const range of ['^18.2.0', '^18.2 || ^19', '~18.2', '>=18.2 <20', '>=18.2.1']) {
+    for (const range of ['^19.0.0', '^19.0 || ^20', '~19.0', '>=19.0 <21', '>=19.0.1']) {
       const matrix = compatibilityMatrix([pkg('@acme/widgets-react', 'react', { react: range })]);
       assert.equal(matrix.floor.include.length, 1, range);
     }

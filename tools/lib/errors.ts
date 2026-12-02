@@ -7,6 +7,8 @@ export type ScriptErrorTag =
   | 'CommandFailed'
   | 'WorkspaceInvalid'
   | 'TarballRejected'
+  | 'BuildFailed'
+  | 'SizeExceeded'
   | 'TemplateInvalid'
   | 'RegistryUnavailable'
   | 'GuardRejected'

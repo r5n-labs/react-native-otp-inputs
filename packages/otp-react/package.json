@@ -29,7 +29,22 @@
   ],
   "r5n": {
     "product": "otp-inputs",
-    "kind": "react"
+    "kind": "react",
+    "size": [
+      {
+        "name": "with @r5n/otp-core",
+        "entry": "dist/index.js",
+        "include": [
+          "@r5n/otp-core"
+        ],
+        "limit": "8.4 kB"
+      },
+      {
+        "name": "alone",
+        "entry": "dist/index.js",
+        "limit": "2.9 kB"
+      }
+    ]
   },
   "sideEffects": false,
   "type": "module",
@@ -54,11 +69,10 @@
     "CHANGELOG.md"
   ],
   "scripts": {
-    "build": "tsdown",
-    "typecheck": "tsc -p tsconfig.json",
+    "build": "bun ../../tools/build.ts",
+    "check": "bun run --bun tsc -p tsconfig.json",
     "test": "bun test",
-    "test:coverage": "bun test --coverage",
-    "check:package": "publint --strict && attw --pack ."
+    "test:coverage": "bun test --coverage"
   },
   "dependencies": {
     "@r5n/otp-core": "workspace:^"

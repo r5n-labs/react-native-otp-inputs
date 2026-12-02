@@ -1,7 +1,7 @@
 import { describe, expect, jest, mock, spyOn, test } from 'bun:test';
+import { act, fireEvent, render, screen, userEvent } from '@r5n/test-react-native/testing-library';
 import { Activity, createRef, type RefObject, StrictMode, useState } from 'react';
 import { Pressable } from 'react-native';
-import { act, fireEvent, render, screen, userEvent } from '../../test/testing-library';
 import { type OtpClipboardProvider, OtpInput, type OtpInputRef } from '../index';
 import {
   appStateSubscriptions,

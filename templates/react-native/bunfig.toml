@@ -1,0 +1,11 @@
+# Tests run on `bun test --isolate` (see `package.json`): every file gets its own module registry,
+# as the tests of the other React Native packages do. Bun reports line and function coverage only
+# (no branch or statement coverage), so keep the logic in small functions that the tests exercise
+# through their results.
+[test]
+# The shared preload registers the `react-native` test double (`@r5n/test-react-native`).
+preload = ["@r5n/test-react-native/preload"]
+coverageThreshold = { lines = 0.95, functions = 0.95 }
+coverageReporter = ["text", "lcov"]
+coverageDir = "coverage"
+coveragePathIgnorePatterns = ["test/**", "**/__tests__/**", "../test-react-native/**"]

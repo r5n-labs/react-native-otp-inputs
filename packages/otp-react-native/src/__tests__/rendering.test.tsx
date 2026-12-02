@@ -1,8 +1,8 @@
 import { describe, expect, mock, spyOn, test } from 'bun:test';
+import { AccessibilityInfo } from '@r5n/test-react-native/react-native';
+import { fireEvent, render, screen, userEvent } from '@r5n/test-react-native/testing-library';
 import { createRef } from 'react';
 import { Text } from 'react-native';
-import { AccessibilityInfo } from '../../test/react-native';
-import { fireEvent, render, screen, userEvent } from '../../test/testing-library';
 import {
   type OtpCellProps,
   OtpInput,

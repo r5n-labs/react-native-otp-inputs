@@ -1,4 +1,6 @@
-# Hoisted layout: React Native tooling (Jest preset transformIgnorePatterns, Metro, bob) and the
-# single shared React copy across packages assume a flat node_modules.
+# Hoisted layout: one flat node_modules keeps a single shared React copy across the packages, which
+# the hooks of react, react-dom and the React Native test double all require, and lets the test
+# preloads of the packages resolve `@r5n/test-react-native` and the `react-native` double the same
+# way everywhere.
 [install]
 linker = "hoisted"

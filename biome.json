@@ -15,6 +15,7 @@
       "!!packages/*/dist",
       "!!**/coverage",
       "!!**/.claude",
+      "!**/.sisyphus",
       "!**/bun.lock"
     ]
   },

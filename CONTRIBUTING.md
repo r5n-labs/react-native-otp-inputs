@@ -46,13 +46,13 @@ tooling reads.
 
 **Shared by every product:**
 
-| Path          | Contents                                                                                                      |
-| ------------- | ------------------------------------------------------------------------------------------------------------- |
-| `docs/`       | The [documentation index](docs/README.md), the [monorepo guide](docs/monorepo.md) and one folder per product. |
-| `tools/`      | The build, size, check, compatibility, versioning and publishing scripts, and the package generator.          |
-| `templates/`  | The package generator's [templates](templates/README.md), one per kind. Never published.                      |
-| `.changeset/` | Pending changesets.                                                                                           |
-| `.github/`    | CI and release workflows, issue forms, the [release guide](.github/RELEASING.md).                             |
+| Path         | Contents                                                                                                      |
+| ------------ | ------------------------------------------------------------------------------------------------------------- |
+| `docs/`      | The [documentation index](docs/README.md), the [monorepo guide](docs/monorepo.md) and one folder per product. |
+| `tools/`     | The build, size, check and compatibility scripts, and the package generator.                                  |
+| `templates/` | The package generator's [templates](templates/README.md), one per kind. Never published.                      |
+| `.sisyphus/` | The release configuration and the pending stones (release notes) of unreleased changes.                       |
+| `.github/`   | CI and release workflows, issue forms, the [release guide](.github/RELEASING.md).                             |
 
 `packages/test-react-native` is a private workspace package (`@r5n/test-react-native`, never
 published): the `react-native` test double that the React Native suites run against, with a
@@ -60,8 +60,8 @@ type-level check that keeps it faithful to the real types.
 
 ## Adding a package
 
-Generate it with `bun run new-package`, then add a changeset, the docs folder, a code owner entry
-and the npm set-up. The [monorepo guide](docs/monorepo.md#adding-a-package) lists every step. Code
+Generate it with `bun run new-package`, which writes its first-release stone, then fill in the docs
+folder, a code owner entry and the npm set-up. The [monorepo guide](docs/monorepo.md#adding-a-package) lists every step. Code
 that two products need becomes its own `@r5n/<name>` package; never import from another product's
 package internals.
 
@@ -69,23 +69,24 @@ package internals.
 
 Run from the repository root:
 
-| Command                  | Does                                                                                                                                    |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `bun run build`          | Builds every package, dependencies first ([`tools/build.ts`](tools/build.ts)).                                                          |
-| `bun run check`          | The static checks, no build and no tests: `check:lint` then `check:types`.                                                              |
-| `bun run check:lint`     | Biome lint and format check, read-only.                                                                                                 |
-| `bun run check:types`    | Type-checks every package and `tools/` (build first: the adapters read core's declarations from its build).                             |
-| `bun run fmt`            | Biome formatting and safe fixes, written to the files.                                                                                  |
-| `bun run test`           | Runs every package's tests with `bun test`, then the tests of `tools/`.                                                                 |
-| `bun run test:coverage`  | The same with coverage; each package enforces 100% of lines and functions.                                                              |
-| `bun run check:packages` | publint and Are the Types Wrong on the packed tarball of each package (build first).                                                    |
-| `bun run check:tarballs` | Packs each package and checks the files that would be published.                                                                        |
-| `bun run check:entries`  | Loads every built entry point as a consumer would, under Bun, and compares the ESM and CommonJS exports (build first).                  |
-| `bun run size`           | Gzipped bundle size budgets, from `r5n.size` in each package manifest ([`tools/size.ts`](tools/size.ts); build first).                  |
-| `bun run changeset`      | Adds a changeset.                                                                                                                       |
-| `bun run new-package`    | Creates a package from `templates/` ([monorepo guide](docs/monorepo.md#adding-a-package)).                                              |
-| `bun run ci:matrix`      | Prints the compatibility jobs CI derives from the manifests.                                                                            |
-| `bun run verify`         | What CI's main jobs run: lint, build, type checks, tests with coverage, package lint, tarball and entry-point checks, and size budgets. |
+| Command                   | Does                                                                                                                                    |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `bun run build`           | Builds every package, dependencies first ([`tools/build.ts`](tools/build.ts)).                                                          |
+| `bun run check`           | The static checks, no build and no tests: `check:lint` then `check:types`.                                                              |
+| `bun run check:lint`      | Biome lint and format check, read-only.                                                                                                 |
+| `bun run check:types`     | Type-checks every package and `tools/` (build first: the adapters read core's declarations from its build).                             |
+| `bun run fmt`             | Biome formatting and safe fixes, written to the files.                                                                                  |
+| `bun run test`            | Runs every package's tests with `bun test`, then the tests of `tools/`.                                                                 |
+| `bun run test:coverage`   | The same with coverage; each package enforces 100% of lines and functions.                                                              |
+| `bun run check:packages`  | publint and Are the Types Wrong on the packed tarball of each package (build first).                                                    |
+| `bun run check:tarballs`  | Packs each package and checks the files that would be published.                                                                        |
+| `bun run check:entries`   | Loads every built entry point as a consumer would, under Bun, and compares the ESM and CommonJS exports (build first).                  |
+| `bun run size`            | Gzipped bundle size budgets, from `r5n.size` in each package manifest ([`tools/size.ts`](tools/size.ts); build first).                  |
+| `bun run stone`           | Records a stone: a release note and a bump for the packages a change touches (`sis version`).                                           |
+| `bun run release:preview` | Previews the release the pending stones would make (`sis roll --dry-run`; run it in a fresh clone).                                     |
+| `bun run new-package`     | Creates a package from `templates/` ([monorepo guide](docs/monorepo.md#adding-a-package)).                                              |
+| `bun run ci:matrix`       | Prints the compatibility jobs CI derives from the manifests.                                                                            |
+| `bun run verify`          | What CI's main jobs run: lint, build, type checks, tests with coverage, package lint, tarball and entry-point checks, and size budgets. |
 
 Run `bun run build` once on a clean checkout before `bun run check:types`, `bun run test` or
 `bun run size`. Do not run a bare `bun test` at the root: it would start the package suites without
@@ -121,19 +122,31 @@ is `react-native@latest` with the React version it expects. For React, the floor
 of the lowest minor in the peer range (today 19.0.x) with its `react-dom` and type packages, and the
 latest is `react@latest`. All four download packages from npm.
 
-## Changesets
+## Release notes
 
-Every pull request that changes the behaviour, API or published files of a package adds a
-changeset:
+A release is made from **stones**: release notes with a bump per package. Most of the time you
+write none, because the title of your pull request becomes one. Pull requests are squash merged, so
+the title is the commit subject; write it as a conventional commit:
+
+- `feat: ...` is a minor release of the packages whose files you changed, `fix: ...` and
+  `perf: ...` a patch, and `feat!: ...` (or `fix!: ...`) a major one. The scope (`fix(core): ...`)
+  is for readers; the packages come from the files.
+- `docs:`, `test:`, `ci:`, `chore:`, `style:`, `build:` and `refactor:` release nothing, and
+  neither does a change that touches no package (`tools/`, `.github/`, `docs/`). Add `!` to one of
+  those types when it breaks users anyway.
+- The title is read by users in the changelog: say what changed for them, not what you did.
+
+When a change needs more than a title (a breaking change with the steps to migrate, a raised
+support floor), record a stone by hand and commit the file:
 
 ```sh
-bun run changeset
+bun run stone
 ```
 
-Pick the packages, the bump (patch for fixes, minor for features, major for breaking changes) and
-write a summary for users: what changed and what they need to do. Documentation, test and tooling
-changes need no changeset. Do not run `changeset version` or `changeset publish` yourself; the
-release workflow does that ([release guide](.github/RELEASING.md)).
+Pick the packages, the bump (patch for fixes, minor for features, major for breaking changes), and
+write the note: what changed and what users need to do. Do not run `sis roll` yourself; the
+release workflows do that ([release guide](.github/RELEASING.md)), and `bun run release:preview`
+shows what the pending stones would release.
 
 ## Code style
 
@@ -154,7 +167,8 @@ release workflow does that ([release guide](.github/RELEASING.md)).
 ## Pull request checklist
 
 - [ ] The pull request links the issue it resolves.
-- [ ] A changeset, if a published package changes for users.
+- [ ] A conventional-commit title (`feat:`, `fix:`, ...) that reads as a release note, and a stone
+      when the change needs more than a title.
 - [ ] Tests that fail without the change.
 - [ ] Documentation updated for changed behaviour or API.
 - [ ] `bun run verify` passes locally.

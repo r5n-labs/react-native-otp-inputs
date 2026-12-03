@@ -28,7 +28,7 @@ Also: [which package to use](otp-inputs/getting-started.md),
 | Page                                        | Covers                                                                                                                           |
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | [Monorepo guide](monorepo.md)               | layout, the toolchain, naming, package kinds, package metadata, adding a package, release flow, conventions                      |
-| [Contributing](../CONTRIBUTING.md)          | set-up, scripts, tests, changesets, code style, reporting platform bugs                                                          |
+| [Contributing](../CONTRIBUTING.md)          | set-up, scripts, tests, release notes, code style, reporting platform bugs                                                       |
 | [Releasing](../.github/RELEASING.md)        | how a release happens, package metadata, tarball rules, compatibility jobs, owner set-up for npm and GitHub, the v8 release plan |
 | [Package templates](../templates/README.md) | the generator's templates and their placeholders                                                                                 |
 | [Code of conduct](../CODE_OF_CONDUCT.md)    | expected behaviour and reporting                                                                                                 |

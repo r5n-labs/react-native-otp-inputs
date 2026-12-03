@@ -52,7 +52,6 @@ const render = (input: NewPackageInput, facts: RepoFacts = FACTS): RenderedPacka
     facts,
     readTemplate(TEMPLATES, input.kind),
     readTemplate(TEMPLATES, 'product-docs'),
-    readTemplate(TEMPLATES, 'changeset'),
   );
 
 const manifestOf = (rendered: RenderedPackage): Record<string, unknown> => {
@@ -376,17 +375,27 @@ describe('renderPackage', () => {
     assert.equal(manifestOf(rendered).description, 'The "best" \\ small \'core\'');
   });
 
-  it('writes the changeset of the first release: minor, one honest line', () => {
-    const { changeset } = render({ ...inputFor('react'), description: 'Gadget bits for React.' });
-    assert.equal(changeset.path, '.changeset/gadgets-react-initial-release.md');
+  it('writes the stone of the first release: minor, one honest line', () => {
+    const { stone } = render({ ...inputFor('react'), description: 'Gadget bits for React.' });
+    assert.equal(stone.path, '.sisyphus/stones/gadgets-react-initial-release.json');
+    assert.deepEqual(JSON.parse(stone.content), {
+      id: 'gadgets-react-initial-release',
+      message: 'First release: Gadget bits for React.',
+      minor: ['@acme/gadgets-react'],
+    });
+    assert.ok(stone.content.endsWith('}\n'), 'one trailing newline');
+  });
+
+  it('quotes a description that holds quotes and backslashes, so the stone stays valid JSON', () => {
+    const { stone } = render({ ...inputFor('headless'), description: 'The "best" \\ small core' });
     assert.equal(
-      changeset.content,
-      '---\n"@acme/gadgets-react": minor\n---\n\nFirst release: Gadget bits for React.\n',
+      (JSON.parse(stone.content) as { message: string }).message,
+      'First release: The "best" \\ small core',
     );
   });
 
-  it('names the changeset after the folder, so two packages of a product never share one', () => {
-    const paths = KINDS.map((kind) => render(inputFor(kind)).changeset.path);
+  it('names the stone after the folder, so two packages of a product never share one', () => {
+    const paths = KINDS.map((kind) => render(inputFor(kind)).stone.path);
     assert.equal(new Set(paths).size, KINDS.length);
   });
 
@@ -436,7 +445,6 @@ describe('renderPackage', () => {
           FACTS,
           [{ path: 'README.md', content: '# {{nme}}' }],
           readTemplate(TEMPLATES, 'product-docs'),
-          readTemplate(TEMPLATES, 'changeset'),
         ),
       (error: unknown) =>
         isScriptError(error) && error._tag === 'TemplateInvalid' && error.message.includes('nme'),
@@ -452,27 +460,12 @@ describe('renderPackage', () => {
             FACTS,
             [{ path: 'README.md', content: `# {{name}}\n\n${text}: write this` }],
             readTemplate(TEMPLATES, 'product-docs'),
-            readTemplate(TEMPLATES, 'changeset'),
           ),
         (error: unknown) =>
           isScriptError(error) && error._tag === 'TemplateInvalid' && error.message.includes(text),
       );
     });
   }
-
-  it('rejects a changeset template that is missing', () => {
-    assert.throws(
-      () =>
-        renderPackage(
-          inputFor('headless'),
-          FACTS,
-          readTemplate(TEMPLATES, 'headless'),
-          readTemplate(TEMPLATES, 'product-docs'),
-          [],
-        ),
-      (error: unknown) => isScriptError(error) && error._tag === 'TemplateInvalid',
-    );
-  });
 });
 
 describe('planGeneration and applyPlan (in a scratch repository)', () => {
@@ -481,7 +474,7 @@ describe('planGeneration and applyPlan (in a scratch repository)', () => {
     cpSync(TEMPLATES, join(root, 'templates'), { recursive: true });
     mkdirSync(join(root, 'packages'));
     mkdirSync(join(root, 'docs'));
-    mkdirSync(join(root, '.changeset'));
+    mkdirSync(join(root, '.sisyphus/stones'), { recursive: true });
     return root;
   };
   const withScratch = (test: (root: string) => void): void => {
@@ -493,24 +486,26 @@ describe('planGeneration and applyPlan (in a scratch repository)', () => {
     }
   };
 
-  it('writes the package, the docs stub and the changeset', () => {
+  it('writes the package, the docs stub and the stone', () => {
     withScratch((root) => {
       const plan = planGeneration(inputFor('react'), root, FACTS);
       applyPlan(plan, root);
       assert.ok(existsSync(join(root, 'packages/gadgets-react/package.json')));
       assert.ok(existsSync(join(root, 'packages/gadgets-react/src/index.ts')));
       assert.ok(existsSync(join(root, 'docs/gadgets/README.md')));
-      assert.match(
-        readFileSync(join(root, '.changeset/gadgets-react-initial-release.md'), 'utf8'),
-        /^---\n"@acme\/gadgets-react": minor\n---\n/,
-      );
+      const stone = JSON.parse(
+        readFileSync(join(root, '.sisyphus/stones/gadgets-react-initial-release.json'), 'utf8'),
+      ) as { id: string; message: string; minor: string[] };
+      assert.equal(stone.id, 'gadgets-react-initial-release');
+      assert.match(stone.message, /^First release: \S/);
+      assert.deepEqual(stone.minor, ['@acme/gadgets-react']);
     });
   });
 
-  it('refuses a changeset that exists already, before writing anything', () => {
+  it('refuses a stone that exists already, before writing anything', () => {
     withScratch((root) => {
-      writeFileSync(join(root, '.changeset/gadgets-react-initial-release.md'), 'mine\n');
-      rejectsWith(() => planGeneration(inputFor('react'), root, FACTS), /changeset exists already/);
+      writeFileSync(join(root, '.sisyphus/stones/gadgets-react-initial-release.json'), 'mine\n');
+      rejectsWith(() => planGeneration(inputFor('react'), root, FACTS), /stone exists already/);
       assert.equal(existsSync(join(root, 'packages/gadgets-react')), false);
     });
   });
@@ -559,17 +554,20 @@ describe('planGeneration and applyPlan (in a scratch repository)', () => {
       );
       assert.equal(existsSync(join(root, 'packages/gadgets-react/package.json')), false);
       assert.equal(existsSync(join(root, 'docs/gadgets')), false);
-      assert.equal(existsSync(join(root, '.changeset/gadgets-react-initial-release.md')), false);
+      assert.equal(
+        existsSync(join(root, '.sisyphus/stones/gadgets-react-initial-release.json')),
+        false,
+      );
     });
   });
 
-  it('removes the changeset and everything else when the changeset is the file that clashes', () => {
+  it('removes the stone and everything else when the stone is the file that clashes', () => {
     withScratch((root) => {
       const plan = planGeneration(inputFor('react'), root, FACTS);
-      writeFileSync(join(root, '.changeset/gadgets-react-initial-release.md'), 'mine\n');
+      writeFileSync(join(root, '.sisyphus/stones/gadgets-react-initial-release.json'), 'mine\n');
       assert.throws(() => applyPlan(plan, root));
       assert.equal(
-        readFileSync(join(root, '.changeset/gadgets-react-initial-release.md'), 'utf8'),
+        readFileSync(join(root, '.sisyphus/stones/gadgets-react-initial-release.json'), 'utf8'),
         'mine\n',
       );
       assert.equal(existsSync(join(root, 'packages/gadgets-react')), false);
@@ -597,7 +595,7 @@ describe('planGeneration and applyPlan (in a scratch repository)', () => {
       for (const topic of ['bun install', 'CODEOWNERS', 'npm', 'trusted publishing', 'r5n.size']) {
         assert.ok(text.includes(topic), `mentions ${topic}`);
       }
-      assert.doesNotMatch(text, /bun run changeset/, 'the generator writes the changeset itself');
+      assert.doesNotMatch(text, /bun run stone/, 'the generator writes the stone itself');
       assert.doesNotMatch(text, /\{\{|TODO|<name>|CHANGEME/);
     });
   });
@@ -693,7 +691,7 @@ describe('templates/README.md', () => {
   const readme = readFileSync(join(TEMPLATES, 'README.md'), 'utf8');
   const tokensUsed = (): readonly string[] => {
     const names = new Set<string>();
-    for (const folder of ['headless', 'react', 'react-native', 'product-docs', 'changeset']) {
+    for (const folder of ['headless', 'react', 'react-native', 'product-docs']) {
       for (const file of readTemplate(TEMPLATES, folder)) {
         for (const match of file.content.matchAll(/\{\{(\w+)\}\}/g)) {
           names.add(match[1] ?? '');

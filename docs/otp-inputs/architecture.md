@@ -196,13 +196,13 @@ no test here covers: real browsers, iOS and Android devices, keyboards and scree
 ## Versioning and releases
 
 The three packages are versioned independently with
-[Changesets](https://github.com/changesets/changesets), like every package in the repository:
+[Sisyphus](https://www.npmjs.com/package/@r5n/sisyphus), like every package in the repository:
 
-1. A pull request that changes a published package adds a changeset (`bun run changeset`): which
-   packages, which bump (patch, minor, major), and a summary for the changelog.
-2. On `master`, the release workflow keeps a "version packages" pull request up to date: it applies
-   the pending changesets, bumps versions, writes the changelogs and updates internal dependency
-   ranges.
+1. A change that reaches users becomes a stone: a release note with a bump per package. Most are
+   read from the conventional-commit title of the merged pull request; a stone written by hand
+   (`bun run stone`) carries a longer note.
+2. On `master`, the release workflow keeps a release pull request up to date: it applies the
+   pending stones, bumps versions, writes the changelogs and updates internal dependency ranges.
 3. Merging that pull request publishes the changed packages to npm with provenance, tags them and
    creates GitHub releases.
 

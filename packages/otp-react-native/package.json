@@ -31,7 +31,6 @@
   "r5n": {
     "product": "otp-inputs",
     "kind": "react-native",
-    "flagship": true,
     "size": [
       {
         "name": "with @r5n/otp-core (production)",

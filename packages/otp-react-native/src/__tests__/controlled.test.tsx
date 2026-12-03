@@ -73,6 +73,36 @@ const Filtering = ({ onComplete }: { onComplete: (value: string) => void }) => {
   );
 };
 
+/** A parent that upper-cases what the user enters, and keeps its state while it rejects. */
+const Shouting = ({ onComplete }: { onComplete: (value: string) => void }) => {
+  const [code, setCode] = useState('');
+  const [accepting, setAccepting] = useState(true);
+  return (
+    <>
+      <OtpInput
+        length={6}
+        charset="alphanumeric"
+        testID="otp"
+        value={code}
+        onChange={(next) => {
+          if (accepting) setCode(next.toUpperCase());
+        }}
+        onComplete={onComplete}
+      />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Reject"
+        onPress={() => setAccepting(false)}
+      />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Accept"
+        onPress={() => setAccepting(true)}
+      />
+    </>
+  );
+};
+
 describe('controlled value', () => {
   test('parent updates are silent; the parent may echo onChange (#297 #320, scenario 4 and 16)', async () => {
     const onChange = mock();
@@ -129,6 +159,34 @@ describe('controlled value', () => {
 
     await fireEvent.changeText(getInput(), '1234');
     expect(onComplete.mock.calls).toEqual([['1234']]);
+  });
+
+  test('an upper-casing parent gets onComplete once after it rejected an edit', async () => {
+    const onComplete = mock();
+    await render(<Shouting onComplete={onComplete} />);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Reject' }));
+    await fireEvent.changeText(getInput(), 'a');
+    expect(cellTexts(6)).toEqual(['', '', '', '', '', '']);
+    await fireEvent.press(screen.getByRole('button', { name: 'Accept' }));
+    await fireEvent.changeText(getInput(), 'abc123');
+
+    expect(cellTexts(6)).toEqual(['A', 'B', 'C', '1', '2', '3']);
+    expect(onComplete.mock.calls).toEqual([['ABC123']]);
+  });
+
+  test('an upper-casing parent gets onComplete once for a burst of keys rendered together', async () => {
+    const onComplete = mock();
+    await render(<Shouting onComplete={onComplete} />);
+
+    await act(() => {
+      for (const text of ['x', 'xy', 'XYz', 'XYz7', 'XYz78', 'XYz789']) {
+        getInput().props.onChangeText(text);
+      }
+    });
+
+    expect(cellTexts(6)).toEqual(['X', 'Y', 'Z', '7', '8', '9']);
+    expect(onComplete.mock.calls).toEqual([['XYZ789']]);
   });
 
   test('defaultValue fills the cells without callbacks', async () => {

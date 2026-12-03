@@ -111,7 +111,9 @@ spaces removed; `onComplete` then receives your value), and not if your state ke
 value or holds an incomplete one. Set the state synchronously inside `onChange`, transforming there
 if you need to; for case alone, the `casing` option needs no controlled parent. If the state updates later (a transition, a timer, an asynchronous
 store), the edit is reverted on screen first and `onComplete` can be lost: leave such inputs
-uncontrolled and call `ref.setValue()` when your data is ready. See
+uncontrolled and call `ref.setValue()` when your data is ready. If the user completes the code
+twice before a render answers the first (a complete code your state rejected, then another), a
+normalised value fires nothing and only the exact code does; use `casing` there. See
 [RN forms](react-native/forms-and-validation.md#controlled-or-imperative).
 
 ## Can I have several code inputs on one screen?

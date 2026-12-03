@@ -325,7 +325,11 @@ that produces a different complete value calls `onChange` at once. `onComplete` 
 - **Rejected.** The parent reports the value before the edit (it kept its state), an incomplete
   value, or `value: undefined`. The cells revert, and no `onComplete` is called.
 - **Overtaken.** The value changed again before the parent answered (the user kept typing). The
-  completion is dropped. After two unanswered edits, only an exact report confirms.
+  completion is dropped. Edits that leave the code incomplete do not matter: a burst of keys that
+  reaches the parent in one render confirms a normalised code as usual. After two unanswered edits
+  that each produced a complete code (a rejected code and then another, or a code deleted and
+  typed again within one render), only an exact report confirms, because the parent's value could
+  be the answer to the earlier one.
 - **Stale.** A report that repeats the previous report is not an answer: React can re-render the
   input with the old prop before the parent's own update renders, for example when the parent
   updates inside a transition. The cells revert as usual, and

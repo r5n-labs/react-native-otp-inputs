@@ -63,6 +63,28 @@ function Truncating() {
   return <OtpInput length={4} value={value} onChange={(next) => setValue(next.slice(0, 2))} />;
 }
 
+/** Parent that upper-cases every change, and keeps its state while it does not accept. */
+function Shouting({
+  accepting,
+  onComplete,
+}: {
+  accepting: boolean;
+  onComplete: (value: string) => void;
+}) {
+  const [value, setValue] = useState('');
+  return (
+    <OtpInput
+      length={6}
+      charset="alphanumeric"
+      value={value}
+      onChange={(next) => {
+        if (accepting) setValue(next.toUpperCase());
+      }}
+      onComplete={onComplete}
+    />
+  );
+}
+
 /** Verification screen that rejects every complete code: clears it and shows an error. */
 function RejectingVerifier({
   onChange,
@@ -463,6 +485,35 @@ describe('controlled value (#297 #248)', () => {
     await user.click(input);
     await user.keyboard('123');
     expect(input.value).toBe('12');
+  });
+});
+
+describe('controlled parent that upper-cases the value', () => {
+  it('fires onComplete once with the parent value for a burst of keys rendered together', () => {
+    const onComplete = mock<(value: string) => void>();
+    const { container } = render(<Shouting accepting onComplete={onComplete} />);
+    const { input, chars } = query(container);
+    act(() => {
+      for (const text of ['x', 'xy', 'XYz', 'XYz7', 'XYz78', 'XYz789']) {
+        input.value = text;
+        input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+      }
+    });
+    expect(chars()).toEqual(['X', 'Y', 'Z', '7', '8', '9']);
+    expect(onComplete.mock.calls).toEqual([['XYZ789']]);
+  });
+
+  it('fires onComplete once for a paste after the parent rejected an edit', () => {
+    const onComplete = mock<(value: string) => void>();
+    const { container, rerender } = render(<Shouting accepting={false} onComplete={onComplete} />);
+    const { input, chars } = query(container);
+    autofill(input, 'a');
+    expect(chars()).toEqual(['', '', '', '', '', '']);
+    rerender(<Shouting accepting onComplete={onComplete} />);
+    autofill(input, 'abc123');
+    expect(chars()).toEqual(['A', 'B', 'C', '1', '2', '3']);
+    expect(input.value).toBe('ABC123');
+    expect(onComplete.mock.calls).toEqual([['ABC123']]);
   });
 });
 

@@ -20,9 +20,10 @@ export interface OtpControllerOptions extends OtpOptions {
    *
    * `onComplete` waits for the parent's answer to an edit that produced a complete value:
    * - the parent reports that value: `onComplete(value)`, after the state is committed;
-   * - the parent reports another complete value, neither the value before the edit nor an answer
-   *   to an older edit (it normalised the input, such as `value.toUpperCase()`):
-   *   `onComplete(reported)`, once;
+   * - the parent reports another complete value that is not the value before the edit (it
+   *   normalised the input, such as `value.toUpperCase()`): `onComplete(reported)`, once; unless
+   *   an earlier edit since the parent last answered also produced a complete value, which the
+   *   report could answer instead, when only an exact report confirms;
    * - the parent reports the value before the edit, an incomplete value or `undefined`, or the
    *   value changes again first: dropped;
    * - a report that repeats the previous report (a stale re-render) is no answer: the cells
@@ -193,12 +194,18 @@ export function createOtpController(options: OtpControllerOptions): OtpControlle
   /** Controlled mode: the complete value whose `onComplete` waits for the parent's `update`. */
   let unconfirmed: string | undefined;
   /**
-   * The value before the edit that produced `unconfirmed`, when that edit is the only one since
-   * the parent last answered; otherwise `undefined`, and only an exact report confirms.
+   * The value before the edit that produced `unconfirmed`, when no earlier edit since the parent
+   * last answered produced a complete value; otherwise `undefined`, and only an exact report
+   * confirms.
    */
   let base: string | undefined;
-  /** No edit since the parent last answered (a report that was not stale). */
-  let answered = true;
+  /**
+   * An edit since the parent last answered (a report that was not stale) produced a complete
+   * value. The parent may hold that value, so a complete report is no longer proof that it
+   * answered the latest edit. Incomplete edits do not count: a parent that kept or normalised one
+   * cannot hold a complete value for it.
+   */
+  let completed = false;
   /** The last value the parent reported (`update({ value })`, or the initial controlled value). */
   let reported = props.value === undefined ? undefined : initial;
 
@@ -251,9 +258,9 @@ export function createOtpController(options: OtpControllerOptions): OtpControlle
       if (onChange) queue.push(() => onChange(value));
       if (snapshot.isComplete && props.value !== undefined) {
         unconfirmed = value;
-        base = answered ? previous.value : undefined;
+        base = completed ? undefined : previous.value;
+        completed = true;
       } else if (onComplete && snapshot.isComplete) queue.push(() => onComplete(value));
-      answered = false;
     }
     flush();
   };
@@ -325,7 +332,7 @@ export function createOtpController(options: OtpControllerOptions): OtpControlle
             : undefined;
       const settles = answers || confirmed !== undefined;
       const pending = settles ? undefined : unconfirmed;
-      if (settles) answered = true;
+      if (settles) completed = false;
       if (reportsValue) reported = external;
       unconfirmed = pending;
       props = merged;

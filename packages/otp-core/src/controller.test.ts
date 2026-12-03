@@ -638,6 +638,287 @@ describe('createOtpController', () => {
     });
   });
 
+  describe('controlled parents that normalise the value, with several edits before a render', () => {
+    /**
+     * A controlled field whose parent stores `transform(value)` from `onChange` while it accepts
+     * (otherwise it keeps its state), and the two renders an adapter can run after an edit:
+     * `renderInput` re-renders the input alone, which reports the last rendered value again, and
+     * `renderParent` commits the parent's state, which reports it.
+     */
+    const hosted = (initial = '', transform = (value: string) => value.toUpperCase()) => {
+      const onComplete = mock<(value: string) => void>();
+      let state = initial;
+      let rendered = initial;
+      let accepting = true;
+      const controller = createOtpController({
+        length: 6,
+        charset: 'alphanumeric',
+        value: initial,
+        onChange: (value) => {
+          if (accepting) state = transform(value);
+        },
+        onComplete,
+      });
+      return {
+        controller,
+        onComplete,
+        accept: (next: boolean) => {
+          accepting = next;
+        },
+        type: (raw: string) => controller.input(raw),
+        renderInput: () => controller.update({ value: rendered }),
+        renderParent: () => {
+          rendered = state;
+          controller.update({ value: rendered });
+        },
+      };
+    };
+    type Host = ReturnType<typeof hosted>;
+
+    const lower = ['x', 'xy', 'xyz', 'xyz7', 'xyz78', 'xyz789'];
+    /** The raw edits of a burst whose first renders already upper-cased the start of the text. */
+    const mixed = ['x', 'xy', 'XYz', 'XYz7', 'XYz78', 'XYz789'];
+    const orders: [string, (host: Host, raws: string[]) => void][] = [
+      [
+        'the parent renders after every key',
+        (host, raws) => {
+          for (const raw of raws) {
+            host.type(raw);
+            host.renderParent();
+          }
+        },
+      ],
+      [
+        'the parent renders once, after the last key',
+        (host, raws) => {
+          for (const raw of raws) host.type(raw);
+          host.renderParent();
+        },
+      ],
+      [
+        'the input re-renders after every key and the parent only after the last',
+        (host, raws) => {
+          for (const raw of raws) {
+            host.type(raw);
+            host.renderInput();
+          }
+          host.renderParent();
+        },
+      ],
+      [
+        'the parent renders mid-burst, after the third key',
+        (host, raws) => {
+          for (const raw of raws.slice(0, 3)) host.type(raw);
+          host.renderParent();
+          for (const raw of raws.slice(3)) host.type(raw);
+          host.renderParent();
+        },
+      ],
+      [
+        'the parent renders after the fifth key and the input after the sixth',
+        (host, raws) => {
+          for (const raw of raws.slice(0, 5)) host.type(raw);
+          host.renderParent();
+          host.type(raws[5] ?? '');
+          host.renderInput();
+          host.renderParent();
+        },
+      ],
+    ];
+
+    for (const [raws, label] of [
+      [lower, 'lower-case'],
+      [mixed, 'partly upper-cased'],
+    ] as const) {
+      for (const [order, run] of orders) {
+        it(`an upper-casing parent gets onComplete once for a ${label} burst when ${order}`, () => {
+          const host = hosted();
+          run(host, [...raws]);
+          host.renderInput();
+          host.renderParent();
+          expect(host.controller.getSnapshot().value).toBe('XYZ789');
+          expect(host.onComplete.mock.calls).toEqual([['XYZ789']]);
+        });
+      }
+    }
+
+    it('an upper-casing parent gets onComplete after the user edited a complete code again', () => {
+      const host = hosted();
+      host.type('abc123');
+      host.renderParent();
+      host.type('abc12');
+      host.type('abc12d');
+      host.renderParent();
+      expect(host.onComplete.mock.calls).toEqual([['ABC123'], ['ABC12D']]);
+    });
+
+    it('a rejected edit does not keep the next accepted code from firing', () => {
+      for (const rerender of ['renderInput', 'renderParent'] as const) {
+        const host = hosted();
+        host.accept(false);
+        host.type('a');
+        host[rerender]();
+        expect(host.controller.getSnapshot().value).toBe('');
+        host.accept(true);
+        host.type('abc123');
+        host.renderParent();
+        expect(host.controller.getSnapshot().value).toBe('ABC123');
+        expect(host.onComplete.mock.calls).toEqual([['ABC123']]);
+        host.renderInput();
+        expect(host.onComplete).toHaveBeenCalledOnce();
+      }
+    });
+
+    it('several rejected edits do not keep the next accepted code from firing', () => {
+      const host = hosted();
+      host.accept(false);
+      for (const raw of ['a', 'ab', 'abc']) {
+        host.type(raw);
+        host.renderInput();
+      }
+      host.type('x');
+      host.type('');
+      host.renderInput();
+      host.accept(true);
+      host.type('abc123');
+      host.renderParent();
+      expect(host.onComplete.mock.calls).toEqual([['ABC123']]);
+    });
+
+    it('keys typed after a rejected edit still fire when the parent renders after every key', () => {
+      const host = hosted();
+      host.accept(false);
+      host.type('a');
+      host.renderInput();
+      host.accept(true);
+      for (const raw of ['a', 'ab', 'abc', 'abc1', 'abc12', 'abc123']) {
+        host.type(raw);
+        host.renderParent();
+      }
+      expect(host.onComplete.mock.calls).toEqual([['ABC123']]);
+    });
+
+    it('a parent that never accepts gets no onComplete, whatever the order of the renders', () => {
+      const start = hosted('ABC123');
+      start.accept(false);
+      start.type('ABC12');
+      start.type('ABC12X');
+      start.renderParent();
+      start.renderInput();
+      expect(start.controller.getSnapshot().value).toBe('ABC123');
+      const reverted = hosted('ABC123');
+      reverted.accept(false);
+      reverted.type('ABC12');
+      reverted.renderInput();
+      reverted.type('ABC12X');
+      reverted.renderInput();
+      reverted.renderParent();
+      expect(reverted.controller.getSnapshot().value).toBe('ABC123');
+      const empty = hosted();
+      empty.accept(false);
+      empty.type('abc123');
+      empty.renderInput();
+      empty.renderParent();
+      expect(empty.controller.getSnapshot().value).toBe('');
+      expect(start.onComplete).not.toHaveBeenCalled();
+      expect(reverted.onComplete).not.toHaveBeenCalled();
+      expect(empty.onComplete).not.toHaveBeenCalled();
+    });
+
+    it('a parent that filters the code below its length gets no onComplete from a burst', () => {
+      const host = hosted('', (value) => value.toUpperCase().slice(0, 5));
+      for (const raw of lower) host.type(raw);
+      host.renderParent();
+      host.renderInput();
+      expect(host.controller.getSnapshot().value).toBe('XYZ78');
+      expect(host.onComplete).not.toHaveBeenCalled();
+    });
+
+    it('a parent that accepted the first edit and rejects the completing one gets no onComplete', () => {
+      const host = hosted('ABC123');
+      host.type('ABC12');
+      host.accept(false);
+      host.type('ABC12X');
+      host.renderParent();
+      expect(host.controller.getSnapshot().value).toBe('ABC12');
+      expect(host.onComplete).not.toHaveBeenCalled();
+    });
+
+    it('the answer to an earlier complete edit is not taken for the answer to the latest', () => {
+      const adjacent = hosted();
+      adjacent.type('abc123');
+      adjacent.accept(false);
+      adjacent.type('abc124');
+      adjacent.renderParent();
+      expect(adjacent.controller.getSnapshot().value).toBe('ABC123');
+      expect(adjacent.onComplete).not.toHaveBeenCalled();
+      const separated = hosted();
+      separated.type('abc123');
+      separated.accept(false);
+      separated.type('abc12');
+      separated.type('abc12x');
+      separated.renderParent();
+      expect(separated.controller.getSnapshot().value).toBe('ABC123');
+      expect(separated.onComplete).not.toHaveBeenCalled();
+    });
+
+    it('after two complete edits before a render, only an exact report confirms', () => {
+      const unrendered = hosted();
+      unrendered.type('abc123');
+      unrendered.type('abc124');
+      unrendered.renderParent();
+      expect(unrendered.onComplete).not.toHaveBeenCalled();
+      const reverted = hosted();
+      reverted.accept(false);
+      reverted.type('abc123');
+      reverted.renderInput();
+      reverted.accept(true);
+      reverted.type('abc124');
+      reverted.renderParent();
+      expect(reverted.controller.getSnapshot().value).toBe('ABC124');
+      expect(reverted.onComplete).not.toHaveBeenCalled();
+      const plain = hosted('', (value) => value);
+      plain.type('123456');
+      plain.type('123457');
+      plain.renderParent();
+      expect(plain.onComplete.mock.calls).toEqual([['123457']]);
+    });
+
+    it('after three complete edits before a render, only an exact report confirms', () => {
+      const host = hosted();
+      host.type('abc123');
+      host.type('abc124');
+      host.accept(false);
+      host.type('abc125');
+      host.renderParent();
+      expect(host.controller.getSnapshot().value).toBe('ABC124');
+      expect(host.onComplete).not.toHaveBeenCalled();
+    });
+
+    it('an exact confirmation that repeats the previous report ends the unanswered edits', () => {
+      const host = hosted('ABC123');
+      host.type('ABC124');
+      host.type('ABC123');
+      host.renderParent();
+      expect(host.onComplete.mock.calls).toEqual([['ABC123']]);
+      host.type('abc12');
+      host.type('abc12x');
+      host.renderParent();
+      expect(host.onComplete.mock.calls).toEqual([['ABC123'], ['ABC12X']]);
+    });
+
+    it('a complete edit that follows an answered one is confirmed again', () => {
+      const host = hosted();
+      host.type('abc123');
+      host.type('abc124');
+      host.renderParent();
+      host.type('abc12');
+      host.type('abc12x');
+      host.renderParent();
+      expect(host.onComplete.mock.calls).toEqual([['ABC12X']]);
+    });
+  });
+
   describe('setValue text (C:S3-3)', () => {
     it('C:S3-3 setValue: ignores text without valid characters, such as SMS listener errors', () => {
       const { controller, onChange, onComplete, listener } = setup({ defaultValue: '123' });

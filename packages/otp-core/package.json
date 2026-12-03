@@ -1,6 +1,6 @@
 {
   "name": "@r5n/otp-core",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Framework-agnostic, zero-dependency one-time-code input logic: filtering, paste and SMS code extraction, caret mapping and a tiny store, plus a DOM binder.",
   "keywords": [
     "otp",

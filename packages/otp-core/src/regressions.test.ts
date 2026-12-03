@@ -1,4 +1,5 @@
-// Core-level guards for the issues in .claude/revamp/notes/issues-matrix.md (sections 2, 4 and 5).
+// Core-level guards for reported problems that are fixed in the controller: each test names the
+// behaviour it protects, so a later change cannot bring the problem back unnoticed.
 import { describe, expect, it, mock } from 'bun:test';
 import { createOtpController, type OtpControllerOptions } from './index';
 

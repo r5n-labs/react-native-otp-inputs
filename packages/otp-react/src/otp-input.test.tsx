@@ -651,7 +651,8 @@ describe('forms (scenario 33)', () => {
     const { requestSubmit } = form;
     const click = spyOn(HTMLElement.prototype, 'click');
     // Safari before 16 has no `requestSubmit`. happy-dom's own submit buttons call it, so only the
-    // first read (the feature check) misses it. Real Chrome without it: see fix-log-react.md.
+    // first read (the feature check) misses it. The same path was exercised in a real Chrome with
+    // `requestSubmit` deleted, which happy-dom cannot do.
     let checked = false;
     Object.defineProperty(form, 'requestSubmit', {
       configurable: true,
@@ -1105,7 +1106,8 @@ describe('focus (#306 #304)', () => {
     await user.keyboard('123');
     act(() => input.blur());
     // Tab into a text field selects its whole value before `focus` fires in Chrome and Firefox
-    // (user-event selects it afterwards). The Chrome run is in fix-log-react.md.
+    // (user-event selects it afterwards). The behaviour was confirmed in a real Chrome, which
+    // happy-dom does not reproduce.
     input.setSelectionRange(0, 3);
     act(() => input.focus());
     expect([input.selectionStart, input.selectionEnd]).toEqual([3, 3]);

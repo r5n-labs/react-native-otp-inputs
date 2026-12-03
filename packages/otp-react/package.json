@@ -1,6 +1,6 @@
 {
   "name": "@r5n/otp-react",
-  "version": "0.1.0",
+  "version": "0.0.0",
   "description": "Headless one-time code input for React DOM: one real input, any number of visual slots, with autofill and paste.",
   "keywords": [
     "otp",

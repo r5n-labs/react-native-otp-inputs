@@ -11,7 +11,7 @@ The repository holds R5N's open-source frontend packages for React Native and th
 grouped by **product** (today: OTP inputs). A product usually has a headless core with no framework
 dependency and one adapter per framework, and each package is versioned and published to npm on its
 own. Everything that is not product code is shared: Biome, the TypeScript base configuration, the
-Git hooks, CI, size budgets, the tarball checks and the release pipeline. No script or workflow
+Git hooks, CI, size budgets, the tarball checks and the release pipeline, and all of it runs on Bun. No script or workflow
 names a package: they discover the packages from the workspace and read each manifest, so adding a
 package of a known kind means adding the package and its documentation, not changing the tooling.
 
@@ -22,12 +22,13 @@ packages/
   otp-core/              @r5n/otp-core             headless
   otp-react/             @r5n/otp-react            react
   otp-react-native/      react-native-otp-inputs   react-native
+  test-react-native/     @r5n/test-react-native    private: the `react-native` test double
 docs/
   README.md              index of products and repository pages
   monorepo.md            this guide
   otp-inputs/            OTP inputs documentation (one folder per product)
   API.md                 v7 pointer, linked from the npm pages of react-native-otp-inputs 7.x
-tools/                 release, compatibility and check scripts, the generator, their tests
+tools/                   build, size, check, compatibility and release scripts, the generator, their tests
 templates/               the generator's templates, one per kind, and the product docs stub
 .changeset/              pending changesets
 .github/                 CI and release workflows, the setup action, issue forms, RELEASING.md
@@ -37,19 +38,74 @@ The root `package.json` is private (`r5n-frontend`) and holds the workspace (`pa
 shared development tools and the scripts that run across packages
 ([CONTRIBUTING.md](../CONTRIBUTING.md#scripts) lists them). Its `repository` field is the one place
 the scripts read the GitHub repository from. `tsconfig.base.json` holds the shared compiler options,
-`biome.json` the formatting and lint rules, `.size-limit.mjs` the size budgets and `lefthook.yml`
-the pre-commit hook. The [templates](../templates/README.md) are not packages: nothing in
+`biome.json` the formatting and lint rules and `lefthook.yml` the pre-commit hook. The size budgets
+are in each package's own manifest (`r5n.size`), and each package's `bunfig.toml` holds its test
+set-up and coverage thresholds. The [templates](../templates/README.md) are not packages: nothing in
 `templates/` is built, tested or published, but Biome lints and formats it.
+
+## Toolchain
+
+The repository runs on [Bun](https://bun.sh) 1.4.5 (the `packageManager` field): install, build,
+tests, the scripts in `tools/`, and every tool below. A contributor needs no Node.js. Bun has
+neither a linter nor a type checker, so Biome and TypeScript stay, run through Bun. Many tools start
+with a `#!/usr/bin/env node` line, which Bun obeys unless told otherwise, so the scripts start them
+with Bun's `--bun` flag; that runs them on Bun and fails when the tool is not installed, where
+`bunx` would fetch a package of that name from the registry. The repository never uses `bunx`.
+
+| Task            | Command                                          | Tool                                                                                      | Runtime                                                  | Exception and reason                                                                                                                                                                                   |
+| --------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Install         | `bun install --frozen-lockfile`                  | Bun, hoisted linker                                                                       | Bun                                                      | None. The hoisted layout keeps one copy of React across the packages and lets the test preloads resolve the shared test double.                                                                        |
+| Lint and format | `bun run check:lint`, `bun run fmt`              | Biome 2.6.9                                                                               | Bun (`--bun`)                                            | Bun has no linter or formatter.                                                                                                                                                                        |
+| Type check      | `bun run check:types`                            | TypeScript 7.0.2 (the native compiler)                                                    | Bun (`--bun`)                                            | Bun does not check types.                                                                                                                                                                              |
+| Build           | `bun run build`                                  | [`tools/build.ts`](../tools/build.ts): `Bun.build` for JavaScript, `tsc` for declarations | Bun                                                      | Bun does not emit declarations, so `tsc` writes them.                                                                                                                                                  |
+| Test            | `bun run test`                                   | `bun test`                                                                                | Bun                                                      | The React Native suites run against `@r5n/test-react-native`, a `react-native` test double, because React Native's Flow-typed sources do not load under Bun.                                           |
+| Coverage        | `bun run test:coverage`                          | `bun test --coverage`                                                                     | Bun                                                      | Bun reports lines and functions only; see [Conventions](#conventions).                                                                                                                                 |
+| Size budgets    | `bun run size`                                   | [`tools/size.ts`](../tools/size.ts), budgets in `r5n.size`                                | Bun                                                      | None.                                                                                                                                                                                                  |
+| Package lint    | `bun run check:packages`                         | publint `--strict` and Are the Types Wrong? on the tarball from `bun pm pack`             | Bun                                                      | `attw --pack` would run `npm pack`, so the Bun tarball is passed instead.                                                                                                                              |
+| Tarball rules   | `bun run check:tarballs`                         | [`tools/check-tarballs.ts`](../tools/check-tarballs.ts)                                   | Bun                                                      | None.                                                                                                                                                                                                  |
+| Entry points    | `bun run check:entries`; CI also runs it on Node | [`tools/check-entries.ts`](../tools/check-entries.ts)                                     | Bun; Bun and Node in CI                                  | The published entries must load for Node users, so the `Package checks` job sets Node up as a consumer runtime and loads each built entry in ESM and CommonJS. It checks the product, not the tooling. |
+| Changesets      | `bun run changeset`, `tools/version.ts`          | Changesets 3.1                                                                            | Bun                                                      | `changeset publish` is never used: it would publish `workspace:` ranges.                                                                                                                               |
+| Git hooks       | installed by `bun install`                       | Lefthook 2.2, running Biome on staged files                                               | Bun (the hook is a shell script calling a native binary) | None.                                                                                                                                                                                                  |
+| Compatibility   | `tools/compat-react.ts`, `tools/compat-rn.ts`    | Bun install, `bun test` and `tsc` in an isolated project                                  | Bun                                                      | For React Native the real runtime is not loaded, only the real types (see below).                                                                                                                      |
+| Workflow lint   | the `Workflow lint` CI job                       | actionlint, as a pinned Docker image                                                      | Docker                                                   | Not a JavaScript tool.                                                                                                                                                                                 |
+| Publish         | the `publish` job of `release.yml`               | `npm publish <tarball> --provenance`, through [`tools/publish.ts`](../tools/publish.ts)   | **Node 24**                                              | Provenance and trusted publishing exist only in npm. This is the one job that has Node and no Bun.                                                                                                     |
+
+So Node.js appears in exactly two places, both in CI: the publish job, and the package-check job as
+the runtime that loads the built entries. `.nvmrc` (24) feeds only those two.
+
+**What the build produces.** `tools/build.ts` reads the entries from each manifest's `exports` and
+dispatches on `r5n.kind`; nothing in it names a package. For `headless` and `react` packages it
+writes one ESM and one CommonJS bundle per entry, plus per-file declarations (`.d.ts` and `.d.cts`)
+from `tsc`, using the package's `tsconfig.build.json` (declarations only, tests excluded). The
+ESM build of `@r5n/otp-core` shares code between its entries in a `chunk-<hash>.js` file, so a
+recipe that copies files by hand must copy the chunk too. Bun cannot split CommonJS, so each CommonJS
+entry carries its own copy of the shared pure code; the one piece of module state, the WeakMap of
+the `./dom` entry, exists only in that entry. A `react-native` package gets one file per source
+module in `lib/module` and `lib/commonjs`, declarations in `lib/typescript`, and linked source maps.
+Bun does not lower syntax, so the published JavaScript is as new as the sources: ES2021 (it uses
+logical assignment operators; Bun's own CommonJS helper does too).
+
+**React Native tests and the double.** `@r5n/test-react-native`
+([`packages/test-react-native`](../packages/test-react-native)) provides the `react-native` module
+that the suites of the React Native packages import, plus a Testing Library wrapper and the matchers.
+It implements what the library uses and nothing more. A conformance file, compiled with each
+package's type check, fails when the double provides a member that the real `react-native` types
+lack or declare differently; the compatibility jobs compile it against the real types at the
+floor and at the latest release. What the double does not cover is native `TextInput` behaviour
+and event order, the real `AppState` and `useColorScheme` as the native layer emits them, platform
+defaults of the real components, and Metro and Babel compiling a consumer's app. Device smoke tests
+cover those, not CI (see the
+[platform notes](otp-inputs/platform-notes/react-native.md) for what has been verified).
 
 ## Naming
 
 - **Folders** are flat and named `packages/<product>-<role>`. The role follows the kind: `core`
   for `headless`, `react` for `react`, `react-native` for `react-native`. A calendar would add
   `packages/calendar-core`, `packages/calendar-react` and `packages/calendar-react-native`.
-- **Kinds** are what the tooling understands. `headless` has no framework and builds with tsdown;
-  `react` targets React DOM, builds with tsdown and tests with Vitest in happy-dom; `react-native`
-  builds with react-native-builder-bob and tests with Jest. The kind selects the CI compatibility
-  jobs, the tarball rules and the generator template.
+- **Kinds** are what the tooling understands. `headless` has no framework; `react` targets React
+  DOM and tests in happy-dom; `react-native` tests against the shared `react-native` test double.
+  All three build with `tools/build.ts` and test with `bun test`. The kind selects the build
+  layout, the CI compatibility jobs, the tarball rules and the generator template.
 - **npm names** are chosen when a package is created and do not follow the folder. The OTP
   packages are `@r5n/otp-core`, `@r5n/otp-react` and `react-native-otp-inputs` (the name v7
   already had). Renaming a folder never renames a package; renaming a package is a breaking change
@@ -95,22 +151,24 @@ too.
 
 Peer dependencies must match the kind: `headless` has no `react` or `react-native` peer, `react`
 has `react` and no `react-native`, `react-native` has both. The compatibility floor is read from
-the peer ranges, so write them as `>=X.Y` or `>=X.Y.Z` (for example `react >=18.2`,
-`react-native >=0.76`).
+the peer ranges, so write them as `>=X.Y` or `>=X.Y.Z` (for example `react >=19`,
+`react-native >=0.86`). The floors themselves are stated once, in
+[`tools/lib/floors.ts`](../tools/lib/floors.ts), and the generator writes them into new packages;
+see [Support floors](#conventions) below.
 
 ## Continuous integration
 
 [`ci.yml`](../.github/workflows/ci.yml) runs these jobs:
 
-| Job                                   | What it does                                                                                           |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `Lint, build, typecheck, test`        | Biome, build, type checks (packages and scripts), script tests, every package's tests with coverage.   |
-| `Package checks`                      | publint and Are the Types Wrong, tarball contents, size budgets.                                       |
-| `Plan compatibility jobs`             | `bun tools/ci-matrix.ts --github-output`: turns the manifests into a `floor` and a `latest` matrix.    |
-| `React floor`, `React Native floor`   | The `compatibility-floor` job: each package's tests against the oldest versions its peer ranges allow. |
-| `React latest`, `React Native latest` | The `compatibility-latest` job: the same against the `latest` dist-tags. Not a gate on pull requests.  |
-| `Workflow lint`                       | actionlint.                                                                                            |
-| `CI passed`                           | Fails when any job above, other than the `latest` ones, failed or was cancelled.                       |
+| Job                                   | What it does                                                                                                     |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `Check, build, test`                  | `check:lint`, `build`, `check:types` (packages and `tools/`), then `test:coverage` (every package and `tools/`). |
+| `Package checks`                      | `check:packages` (publint, Are the Types Wrong), `check:tarballs`, the entry points under Bun and Node, `size`.  |
+| `Plan compatibility jobs`             | `bun tools/ci-matrix.ts --github-output`: turns the manifests into a `floor` and a `latest` matrix.              |
+| `React floor`, `React Native floor`   | The `compatibility-floor` job: each package's tests against the oldest versions its peer ranges allow.           |
+| `React latest`, `React Native latest` | The `compatibility-latest` job: the same against the `latest` dist-tags. Not a gate on pull requests.            |
+| `Workflow lint`                       | actionlint.                                                                                                      |
+| `CI passed`                           | Fails when any job above, other than the `latest` ones, failed or was cancelled.                                 |
 
 Every public package of kind `react` gets a React floor and a React latest job, every `react-native`
 package the React Native ones, and a `headless` package none. Each job runs
@@ -182,7 +240,7 @@ bun run new-package -- --product <id> --kind headless|react|react-native --name 
 | `--name`        | yes      | The npm name without the scope (`calendar-core`), or a full `@scope/name`.                                    |
 | `--scope`       | no       | An npm scope such as `@r5n`; the name becomes `<scope>/<name>`. Must not contradict a scope in `--name`.      |
 | `--description` | no       | One line (at most 200 characters) for `package.json`, the README and the source. Default: from the kind.      |
-| `--dry-run`     | no       | Prints the files it would create, the size-limit change and the manual steps; writes nothing.                 |
+| `--dry-run`     | no       | Prints the files it would create and the manual steps; writes nothing.                                        |
 
 **Worked example: a calendar product.** Try each command with `--dry-run` first:
 
@@ -198,13 +256,18 @@ bun run verify
 This creates `packages/calendar-core`, `packages/calendar-react` and
 `packages/calendar-react-native` (`@r5n/calendar-core`, `@r5n/calendar-react` and
 `@r5n/calendar-react-native`). Each gets `package.json` with its `r5n` block, `README.md`,
-`LICENSE` (a copy of the root `LICENCE`), `tsconfig.json`, its build configuration (tsdown, or
-react-native-builder-bob with `babel.config.cjs` and `tsconfig.build.json`), its test
-configuration with a coverage threshold (Vitest 95%, Jest 90%), `src/index.ts` with one
-placeholder export, and one smoke test that covers it. The first command also creates
-`docs/calendar/README.md` from `templates/product-docs/`; later ones leave an existing
-`docs/<product>/` alone. Each appends a size budget of 1 kB to `.size-limit.mjs`, or prints the
-entry if it cannot. After `bun install`, CI runs `React floor: @r5n/calendar-react`,
+`LICENSE` (a copy of the root `LICENCE`), `tsconfig.json` and `tsconfig.build.json` (declarations
+only, tests excluded: the contract of `tools/build.ts`), `bunfig.toml` (the test set-up and a
+coverage threshold of 95% for lines and functions), `src/index.ts` with one placeholder export, one
+smoke test that covers it, and the four scripts `build`, `check`, `test` and `test:coverage`. The
+manifest carries a size budget of 1 kB in `r5n.size`, and the peer ranges come from
+[`tools/lib/floors.ts`](../tools/lib/floors.ts). A React Native package also depends on
+`@r5n/test-react-native` (`workspace:*`): its `bunfig.toml` preloads the shared `react-native`
+double, its tests import `@r5n/test-react-native/testing-library`, and `test/conformance.ts`
+re-exports the double's conformance file, so its type check compares the double with the real
+React Native types. The first command also creates `docs/calendar/README.md` from
+`templates/product-docs/`; later ones leave an existing `docs/<product>/` alone. The packages pass
+`bun run verify` as generated, with no edit. After `bun install`, CI runs `React floor: @r5n/calendar-react`,
 `React Native floor: @r5n/calendar-react-native` and the matching `latest` jobs with no workflow
 edit. To make a package depend on the core, add `"@r5n/calendar-core": "workspace:^"` to its
 `dependencies` and run `bun install` again.
@@ -238,7 +301,8 @@ details added, they are:
    [adding a product's documentation](README.md#adding-a-products-documentation)), link it from the
    [documentation index](README.md) and the root [README](../README.md), and add the package to the
    layout in [CONTRIBUTING.md](../CONTRIBUTING.md#repository-layout).
-9. Tighten the 1 kB size limit once the package has real code.
+9. Tighten the 1 kB size limit in `r5n.size` once the package has real code (`bun run size` prints
+   the headroom).
 10. Run `bun run verify`.
 
 ## Release flow
@@ -264,16 +328,33 @@ would publish `workspace:` ranges.
   licence).
 - **Support floors.** Each adapter declares the oldest versions it supports in its peer ranges, and
   the [floor jobs](#continuous-integration) test it against them: the newest patch of the minor
-  each peer range starts at (for `react-native-otp-inputs`, React Native 0.76.x with React 18.3.x;
-  for `@r5n/otp-react`, React 18.2.x). Headless packages have no peers;
-  they state their language target (ES2020 for `@r5n/otp-core`). Raising a floor changes the
-  manifest, so it needs a changeset that says so.
-- **Size budgets.** Every package has entries in `.size-limit.mjs`, set about 10% above the size
-  measured when the limit was set. Raise a limit only on purpose, in the change that grows the
-  code.
+  each peer range starts at (for `react-native-otp-inputs`, React Native 0.86.x with React 19.2.x;
+  for `@r5n/otp-react`, React 19.0.x). One constant, [`tools/lib/floors.ts`](../tools/lib/floors.ts),
+  states them for the generator and its templates, and a test fails when a template or a package
+  claims less. The policy: the React Native floor of an adapter is the lowest version that
+  [reactnative.dev/releases](https://reactnative.dev/releases/overview) lists as Active or End of
+  Cycle when the major version is released (on 2026-12-02: 0.86 End of Cycle, 0.87 and 0.88 Active),
+  with the React version that
+  release itself accepts; the React floor of a web package follows React, not React Native. A floor
+  is raised only in a major release, with the reason in the changeset. Headless packages have no
+  peers; they state their language target (ES2021 for `@r5n/otp-core`, because Bun does not lower
+  syntax). Raising a floor changes the manifest, so it needs a changeset that says so.
+- **Size budgets.** Every package lists its budgets in `r5n.size` in its manifest (gzipped size of
+  the minified entry, peers external), set about 10% above the size measured when the limit was
+  set, and `bun run size` enforces them. Raise a limit only on purpose, in the change that grows
+  the code.
+- **Coverage.** Bun reports line and function coverage only, so each package enforces 100 per cent
+  of lines and functions (`bun run test:coverage`) and has no statement or branch figure. Before the
+  suites moved from Vitest and Jest, core and react measured 100 per cent of branches. Branch logic
+  is guarded by mutation runs instead: one mutation at a time applied to the sources, the suite run,
+  the file restored (84 mutants in core, 43 in react, 102 in react-native). Each survivor was
+  either killed by a new test or shown to be equivalent. That record is not a gate: the mutant
+  lists and the harness are not in the repository, and CI cannot see an unguarded branch. The
+  defence is the rule that every change comes with a test that fails without it.
 - **Script tests** live next to the scripts (`tools/**/*.test.ts`), use `node:test` and
-  `node:assert/strict`, and run with `bun run test:scripts` (`bun test ./tools`; a bare
-  `bun test` would also pick up the packages' Vitest and Jest suites).
+  `node:assert/strict`, and run with `bun test ./tools`, which `bun run test` and
+  `bun run test:coverage` include. A bare `bun test` at the root would start the package suites
+  without their `bunfig.toml` preloads.
 - **Documentation is verified.** Code blocks must compile against the packed package, test
   examples must pass, and links and anchors must resolve; a block that is only illustrative says
   so. Pages that report platform behaviour say at the top what was verified, how and when, and

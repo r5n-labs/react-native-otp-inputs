@@ -1,9 +1,11 @@
 # React Native platform notes
 
-> **Verification status.** The facts below come from the React Native 0.88.1 and 0.76.9 sources,
-> the Android Open Source Project, and Apple's and Google's documentation, read on 2026-12-02. The
-> component's behaviour is covered by Jest tests on React Native 0.76.9 (React 18.3.1) and 0.88.1
-> (React 19.3). It was smoke-tested on the iOS Simulator (iOS 27.1) and on an Android emulator
+> **Verification status.** The facts below come from the React Native 0.88.1 and 0.76.9 sources
+> (0.76 is below the support floor, 0.86; the 0.86 sources were not read separately), the Android
+> Open Source Project, and Apple's and Google's documentation, read on 2026-12-02. The component's
+> behaviour is covered by `bun test` on a `react-native` test double, run with React Native 0.86.3
+> (React 19.2.9) and 0.88.1 (React 19.3.0) types; the double has no native layer, so none of the
+> native behaviour below is exercised by it. It was smoke-tested on the iOS Simulator (iOS 27.1) and on an Android emulator
 > (API 35, Pixel 7), both in Expo Go (debug builds), and in unit tests. Not verified: release
 > builds, physical devices, Samsung Keyboard/SwiftKey, hardware keyboards, TalkBack gestures and
 > focus order, TalkBack speech inside a secure field (inconclusive; the field text shows only
@@ -44,7 +46,7 @@ Why each choice:
 | Rendered last, covering the row               | Every tap and long press on the row lands on the native field, which focuses itself and opens the system Paste and AutoFill menu. No `Pressable` is needed (#306).                                                                                                    |
 | `opacity: 0.02`                               | iOS ignores views with an alpha below 0.01 for touches (UIKit hit testing; React Native's Fabric view does the same). Android considers a view with alpha 0 "not visible to the user": no autofill session starts and TalkBack skips it. 0.02 clears both thresholds. |
 | Transparent `color`, `fontSize: 1`            | The text stays invisible at that opacity, and taps land after the tiny text, which keeps the caret at the end.                                                                                                                                                        |
-| Literal absolute insets                       | `StyleSheet.absoluteFillObject` no longer exists in React Native 0.88; literal values work from 0.76 to 0.88.                                                                                                                                                         |
+| Literal absolute insets                       | `StyleSheet.absoluteFillObject` no longer exists in React Native 0.88; literal values work on every supported version.                                                                                                                                                |
 | No font family, line height or letter spacing | Fewer attribute differences between JavaScript and the native field, which are one trigger of React Native bug [#58904](#lost-keystrokes-on-ios).                                                                                                                     |
 
 Props the component never sets, and why:
@@ -155,17 +157,17 @@ effect on autofill is unverified.
 
 ## Architectures and versions
 
-- React Native 0.76 made the New Architecture the default; 0.82 and later run only the New
+- React Native made the New Architecture the default in 0.76, and 0.82 and later run only the New
   Architecture. The component uses only React Native's own components and APIs (`View`, `Text`,
   `TextInput`, `StyleSheet`, `AccessibilityInfo`, `AppState`, `I18nManager`, `Keyboard`,
-  `Platform`), so it works on both architectures.
-- Everything the component needs exists in React Native 0.76.
-- `TextInput.setSelection` (used to keep the caret at the end) is called only when present; React
-  Native's Jest mock does not have it.
+  `Platform`), so it does not depend on the architecture.
+- Everything the component needs exists in React Native 0.86, the support floor: the package's own
+  type check compiles against the real React Native types of 0.86 and of the latest release.
+- `TextInput.setSelection` (used to keep the caret at the end) is called only when present; the
+  `TextInput` mock of React Native's Jest preset does not have it.
 - React Native's Jest setup also mocks `focus()`, so `autoFocus` cannot be observed in Jest.
 - `AccessibilityInfo.announceForAccessibilityWithOptions` (used with `queue: true`) exists on every
-  supported version; where a Jest mock lacks it (older versions, 0.76 among them), the component
-  falls back to `announceForAccessibility`.
+  supported version, and the component always calls it.
 - The package ships ES modules for Metro and a CommonJS build that Jest loads through the `require`
   export condition, so no `transformIgnorePatterns` entry is needed.
 
@@ -322,4 +324,4 @@ and still need a physical device.
 **Both**
 
 - [ ] A seventh digit typed into a six-digit code is dropped without flicker.
-- [ ] The layout is the same on React Native 0.76 and 0.88.
+- [ ] The layout is the same on React Native 0.86 and 0.88.

@@ -7,8 +7,11 @@ and pull requests are all welcome. By taking part you agree to the
 
 ## Set-up
 
-You need [Bun](https://bun.sh) 1.4.5 (the version in `package.json`'s `packageManager` field) and
-Node.js 24 (from [`.nvmrc`](.nvmrc); `engines` allows `^22.22.2`, `^24.15.0` or 26 and later).
+You need [Bun](https://bun.sh) 1.4.5 (the version in `package.json`'s `packageManager` field).
+Nothing else: Biome, TypeScript, the tests, the build and the package checks all run on Bun, so you
+need no Node.js to work in the repository. Node.js 24 ([`.nvmrc`](.nvmrc)) appears only in CI, in
+the job that publishes to npm and in the job that loads the built entries as a consumer would; the
+[toolchain table](docs/monorepo.md#toolchain) lists every tool and the reason for each exception.
 
 ```sh
 git clone https://github.com/r5n-labs/react-native-otp-inputs.git
@@ -20,8 +23,9 @@ bun run test
 
 `bun install` also installs the Git hooks ([lefthook](https://lefthook.dev)): Biome checks the
 staged files before each commit. `bun run build` comes before the tests: the React adapter's tests
-and both adapters' type checks import `@r5n/otp-core` from its build output. The React Native Jest
-suite maps `@r5n/otp-core` to core's sources instead, so a stale core build cannot hide there.
+and both adapters' type checks import `@r5n/otp-core` from its build output. The React Native
+suite maps `@r5n/otp-core` to core's sources through its test preload instead, so a stale core
+build cannot hide there.
 
 ## Repository layout
 
@@ -33,22 +37,26 @@ tooling reads.
 **OTP inputs** ([documentation](docs/otp-inputs/README.md),
 [architecture](docs/otp-inputs/architecture.md)):
 
-| Path                        | npm name                  | Contents                                                                                                                                        |
-| --------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `packages/otp-core`         | `@r5n/otp-core`           | The headless logic and the DOM binder (`src/dom.ts`). Built with tsdown, tested with Vitest.                                                    |
-| `packages/otp-react`        | `@r5n/otp-react`          | The React DOM adapter. Built with tsdown, tested with Vitest and Testing Library in happy-dom.                                                  |
-| `packages/otp-react-native` | `react-native-otp-inputs` | The React Native adapter and the deprecated v7 wrapper. Built with react-native-builder-bob, tested with Jest and React Native Testing Library. |
-| `docs/otp-inputs/`          |                           | The product's user documentation.                                                                                                               |
+| Path                        | npm name                  | Contents                                                                                                                                       |
+| --------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/otp-core`         | `@r5n/otp-core`           | The headless logic and the DOM binder (`src/dom.ts`). Built by `tools/build.ts`, tested with `bun test`.                                       |
+| `packages/otp-react`        | `@r5n/otp-react`          | The React DOM adapter. Built by `tools/build.ts`, tested with `bun test` and Testing Library in happy-dom.                                     |
+| `packages/otp-react-native` | `react-native-otp-inputs` | The React Native adapter and the deprecated v7 wrapper. Built by `tools/build.ts`, tested with `bun test` and React Native Testing Library 14. |
+| `docs/otp-inputs/`          |                           | The product's user documentation.                                                                                                              |
 
 **Shared by every product:**
 
 | Path          | Contents                                                                                                      |
 | ------------- | ------------------------------------------------------------------------------------------------------------- |
 | `docs/`       | The [documentation index](docs/README.md), the [monorepo guide](docs/monorepo.md) and one folder per product. |
-| `tools/`      | Release and check scripts: compatibility runs, tarball checks, versioning, publishing, the package generator. |
+| `tools/`      | The build, size, check, compatibility, versioning and publishing scripts, and the package generator.          |
 | `templates/`  | The package generator's [templates](templates/README.md), one per kind. Never published.                      |
 | `.changeset/` | Pending changesets.                                                                                           |
 | `.github/`    | CI and release workflows, issue forms, the [release guide](.github/RELEASING.md).                             |
+
+`packages/test-react-native` is a private workspace package (`@r5n/test-react-native`, never
+published): the `react-native` test double that the React Native suites run against, with a
+type-level check that keeps it faithful to the real types.
 
 ## Adding a package
 
@@ -61,33 +69,38 @@ package internals.
 
 Run from the repository root:
 
-| Command                     | Does                                                                                                                          |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `bun run build`             | Builds every package.                                                                                                         |
-| `bun run test`              | Runs every package's tests.                                                                                                   |
-| `bun run test:coverage`     | Tests with coverage; each package enforces its thresholds.                                                                    |
-| `bun run typecheck`         | Type-checks every package.                                                                                                    |
-| `bun run typecheck:scripts` | Type-checks `tools/`.                                                                                                         |
-| `bun run test:scripts`      | Runs the tests of `tools/` (`bun test ./tools`).                                                                              |
-| `bun run lint`              | Biome lint and format check (`bun run lint:fix` applies fixes, `bun run format` formats).                                     |
-| `bun run check:packages`    | publint and Are the Types Wrong for each package (build first).                                                               |
-| `bun run check:tarballs`    | Packs each package and checks the files that would be published.                                                              |
-| `bun run size`              | Bundle size budgets (size-limit).                                                                                             |
-| `bun run changeset`         | Adds a changeset.                                                                                                             |
-| `bun run new-package`       | Creates a package from `templates/` ([monorepo guide](docs/monorepo.md#adding-a-package)).                                    |
-| `bun run ci:matrix`         | Prints the compatibility jobs CI derives from the manifests.                                                                  |
-| `bun run verify`            | Everything CI's main jobs run: lint, build, type checks, script tests, tests with coverage, package, tarball and size checks. |
+| Command                  | Does                                                                                                                                    |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `bun run build`          | Builds every package, dependencies first ([`tools/build.ts`](tools/build.ts)).                                                          |
+| `bun run check`          | The static checks, no build and no tests: `check:lint` then `check:types`.                                                              |
+| `bun run check:lint`     | Biome lint and format check, read-only.                                                                                                 |
+| `bun run check:types`    | Type-checks every package and `tools/` (build first: the adapters read core's declarations from its build).                             |
+| `bun run fmt`            | Biome formatting and safe fixes, written to the files.                                                                                  |
+| `bun run test`           | Runs every package's tests with `bun test`, then the tests of `tools/`.                                                                 |
+| `bun run test:coverage`  | The same with coverage; each package enforces 100% of lines and functions.                                                              |
+| `bun run check:packages` | publint and Are the Types Wrong on the packed tarball of each package (build first).                                                    |
+| `bun run check:tarballs` | Packs each package and checks the files that would be published.                                                                        |
+| `bun run check:entries`  | Loads every built entry point as a consumer would, under Bun, and compares the ESM and CommonJS exports (build first).                  |
+| `bun run size`           | Gzipped bundle size budgets, from `r5n.size` in each package manifest ([`tools/size.ts`](tools/size.ts); build first).                  |
+| `bun run changeset`      | Adds a changeset.                                                                                                                       |
+| `bun run new-package`    | Creates a package from `templates/` ([monorepo guide](docs/monorepo.md#adding-a-package)).                                              |
+| `bun run ci:matrix`      | Prints the compatibility jobs CI derives from the manifests.                                                                            |
+| `bun run verify`         | What CI's main jobs run: lint, build, type checks, tests with coverage, package lint, tarball and entry-point checks, and size budgets. |
+
+Run `bun run build` once on a clean checkout before `bun run check:types`, `bun run test` or
+`bun run size`. Do not run a bare `bun test` at the root: it would start the package suites without
+their `bunfig.toml` preloads. `bun run test` runs each package from its own folder.
 
 ## Running one package's tests
 
 ```sh
-bun run --filter @r5n/otp-core test
-bun run --filter @r5n/otp-react test
-bun run --filter react-native-otp-inputs test
+bun --filter @r5n/otp-core test
+bun --filter @r5n/otp-react test
+bun --filter react-native-otp-inputs test
 ```
 
 Inside a package folder, `bun run test` works too, and extra arguments go to the test runner, for
-example `bun run test -- --watch` (Vitest) or `bun run test -- -t "paste"` (Jest).
+example `bun run test -- --watch` or `bun run test -- -t "paste"` (both are `bun test` flags).
 
 Each adapter's suite also runs against the oldest supported versions and the latest ones, in
 isolated projects outside the workspace. The scripts build and pack the package's workspace
@@ -101,11 +114,12 @@ bun tools/compat-react.ts --target floor --package-dir packages/otp-react
 bun tools/compat-react.ts --target latest --package-dir packages/otp-react
 ```
 
-For React Native, the floor is the newest 0.76.x with React 18.3.x, the `react-native` Jest preset
-(the repository's Jest 30) and React Native Testing Library 13 with `react-test-renderer`; the
-latest is `react-native@latest` with the React version it expects. For React, the floor is the
-newest patch of the lowest minor in the peer range (today 18.2.0) with its `react-dom` and type
-packages, and the latest is `react@latest`. All four download packages from npm.
+For React Native, the floor is the newest 0.86.x with the newest React 19.2.x that React Native
+accepts; the suite runs on `bun test` against the shared `react-native` test double, and `tsc` also
+compiles the package and the double's conformance file against that version's real types. The latest
+is `react-native@latest` with the React version it expects. For React, the floor is the newest patch
+of the lowest minor in the peer range (today 19.0.x) with its `react-dom` and type packages, and the
+latest is `react@latest`. All four download packages from npm.
 
 ## Changesets
 
@@ -123,7 +137,8 @@ release workflow does that ([release guide](.github/RELEASING.md)).
 
 ## Code style
 
-- Biome formats and lints everything (`bun run lint`); the pre-commit hook runs it on staged files.
+- Biome formats and lints everything (`bun run check` reports, `bun run fmt` fixes); the pre-commit
+  hook runs it on staged files.
 - TypeScript in strict mode with `exactOptionalPropertyTypes`. No `any`: Biome rejects it.
 - Named exports only. The deprecated v7 default export of `react-native-otp-inputs` is the one
   exception, kept for compatibility.

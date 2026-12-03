@@ -20,9 +20,9 @@ One-time code inputs that behave like a single text field: **one real text field
 drawn over it**, so the platform keeps typing, deletion, paste, SMS autofill and accessibility.
 
 - **`react-native-otp-inputs`**: one invisible `TextInput` over the cells. No native code, so Expo
-  Go runs it; the v7 API still works, deprecated. Peers: `react-native` >= 0.76, `react` >= 18.3.
+  Go runs it; the v7 API still works, deprecated. Peers: `react-native` >= 0.86, `react` >= 19.2.3.
 - **`@r5n/otp-react`**: one invisible `<input>` over styled slots, with no CSS shipped. Server
-  rendering, hydration, native forms and `autoSubmit`. Peer: `react` >= 18.2.
+  rendering, hydration, native forms and `autoSubmit`. Peer: `react` >= 19.
 - **`@r5n/otp-core`**: all the behaviour (filtering, finding a code in a pasted SMS, the caret,
   completion, cell state) and a DOM binder for any `<input>`, with recipes for Vue, Svelte,
   Solid, Angular, Lit and plain JavaScript. No dependencies.
@@ -62,15 +62,16 @@ and the open React Native bugs that may affect you. Please report what you see w
 
 ## Working in the repository
 
-You need [Bun](https://bun.sh) 1.4.5 and Node.js 24 ([`.nvmrc`](.nvmrc)).
+You need [Bun](https://bun.sh) 1.4.5; the repository's tooling runs on Bun alone, so contributors
+need no Node.js ([`.nvmrc`](.nvmrc) only feeds the release job that publishes to npm).
 
 ```sh
 bun install
 bun run verify
 ```
 
-`bun run verify` runs what CI's main jobs run: lint, build, type checks, script tests, tests with
-coverage, package and tarball checks, and size budgets. Packages live in
+`bun run verify` runs what CI's main jobs run: lint, build, type checks, tests with coverage (the
+packages and `tools/`), package lint, tarball and entry-point checks, and size budgets. Packages live in
 `packages/<product>-<role>`, for example `packages/otp-react-native`; the folder name is not the
 npm name.
 

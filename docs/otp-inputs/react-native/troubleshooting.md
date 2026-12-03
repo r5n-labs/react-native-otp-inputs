@@ -261,7 +261,8 @@ ignored on purpose, so it cannot wipe what the user typed.
 
 ## Expo Go
 
-The package has no native code, so it runs in Expo Go on any SDK with React Native 0.76 or later.
+The package has no native code, so it runs in Expo Go on any SDK with React Native 0.86 or later
+(SDK 57 and later).
 The optional helpers have their own requirements:
 
 | Library                                         | Expo Go                             |
@@ -273,10 +274,11 @@ The optional helpers have their own requirements:
 
 ## New Architecture and the legacy architecture
 
-The component is plain JavaScript over `TextInput` and `View`, so it works on both. React Native
-0.76 to 0.81 can run either; 0.82 and later run only the New Architecture. The automated tests run
-on React Native 0.76.9 and 0.88.1 in Jest, which does not exercise either native renderer; the
-iOS bug above affects only the New Architecture.
+The component is plain JavaScript over `TextInput` and `View`, so it does not depend on the
+architecture. React Native 0.82 and later run only the New Architecture, which includes every
+version the package supports (0.86 and later). The automated tests run on a `react-native` test
+double, with types checked against React Native 0.86 and 0.88, and exercise no native renderer;
+the iOS bug above affects the New Architecture, so every supported version.
 
 ## The cells are mirrored in a right-to-left app, or are not
 

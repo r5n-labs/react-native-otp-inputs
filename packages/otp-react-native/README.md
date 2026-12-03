@@ -9,7 +9,7 @@ work as on a normal text field; the cells only draw its value. Behaviour comes f
 - "Your code is 123-456" pasted or autofilled becomes `123456`.
 - `onComplete` once per completed code; the keyboard stays open unless you ask.
 - Style props for every state, `renderCell` for your own cells, `useOtpInput` for your own layout.
-- No native code: Expo Go works, both architectures work.
+- No native code: Expo Go works, and the package does not depend on the architecture.
 
 **Verification.** v8 was smoke-tested on the iOS Simulator (iOS 27.1) and on an Android emulator
 (API 35, Pixel 7), both in Expo Go (debug builds), and in unit tests. Not verified: release builds,
@@ -27,7 +27,8 @@ npm install react-native-otp-inputs
 
 Peer dependencies: `react-native` 0.86 or later and `react` 19.2.3 or later. There is nothing else to
 install and nothing to rebuild: the package has no native code, so `npx expo install` is optional
-and Expo Go runs it.
+and Expo Go runs it. An app on an older React Native or React stays on 7.x; see the
+[migration guide](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/migration/v7-to-v8.md#peer-dependencies-versions-and-expo).
 
 ## Usage
 

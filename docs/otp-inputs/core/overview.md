@@ -45,9 +45,13 @@ pnpm add @r5n/otp-core
 yarn add @r5n/otp-core
 ```
 
-ESM and CommonJS builds with type declarations, `sideEffects: false`, no dependencies. Measured on
-this build with tsdown `--minify` and `gzip -9`: about 4.0 kB for the root entry; `/dom` adds about
-1.3 kB to it (2.2 kB bundled alone, because it shares the character rules with the root).
+ESM and CommonJS builds with type declarations (one `.d.ts` and `.d.cts` per source file),
+`sideEffects: false`, no dependencies. The JavaScript is ES2021. Size, as
+[`bun run size`](../../../tools/size.ts) measures it: each entry bundled with `Bun.build`
+(minified, no dependencies to leave out) and gzipped at level 9. The whole root entry is 4.08 kB,
+`extractCode` alone 1.58 kB, and `createOtpController` with `attachOtpInput` from `/dom` 5.36 kB.
+The ESM build shares code between `index.js` and `dom.js` in a `chunk-<hash>.js` file; the
+CommonJS entries each carry their own copy of that shared code.
 
 ## Quick start
 

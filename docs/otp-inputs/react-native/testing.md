@@ -1,9 +1,11 @@
 # Testing (React Native)
 
-> The tests on this page were run against the packed package on 2026-12-02, with no Jest
-> configuration besides the preset, in this project: React Native 0.88.1, React 19.3, Jest 30.5,
-> `@react-native/jest-preset` 0.88.1, React Native Testing Library 14.1.1 and `test-renderer`
-> 1.3.1, every example as written.
+> The tests on this page were run against the packed package on 2026-12-03, every example as
+> written and with no Jest configuration besides the preset, in two projects set up like the React
+> Native template's: React Native 0.86.3 with React 19.2.3 and `test-renderer` 1.2.0, and React
+> Native 0.88.1 with React 19.3.0 and `test-renderer` 1.3.1. Each ran on Jest 29.7 (what the
+> template installs) and on Jest 30.5, with `@react-native/jest-preset` at the version of
+> `react-native` and React Native Testing Library 14.1.1; all 12 tests passed in all four runs.
 
 The component is one `TextInput` with cells drawn over it, so tests talk to that one input. Find
 it by its accessibility label or by `testID`, then type, paste or change its text.
@@ -12,8 +14,8 @@ it by its accessibility label or by `testID`, then type, paste or change its tex
 
 No `transformIgnorePatterns` entry is needed. Next to the ES modules that Metro uses, the package
 ships a CommonJS build, which Jest loads through the `require` export condition; `@r5n/otp-core`
-does the same. Use the Jest preset of your React Native version, `@react-native/jest-preset`
-(React Native 0.86 and later), or `jest-expo` on Expo:
+does the same. Use `@react-native/jest-preset`, the Jest preset of every supported React Native
+version, or `jest-expo` on Expo:
 
 ```js
 // jest.config.js
@@ -28,13 +30,14 @@ module.exports = { preset: 'jest-expo' };
 Install `@react-native/jest-preset` at the same version as `react-native`. The `react-native`
 package still has a `jest-preset.js`, but it only forwards to `@react-native/jest-preset` and throws
 an error that names it when it is not installed. Keep the Jest version your project template
-installed. `jest-expo` was checked with SDK 58.
+installed (Jest 29 in the React Native 0.86 and 0.88 templates). The same examples also passed with
+`jest-expo` 58 (Expo SDK 58, React Native 0.88.1).
 
 ### Testing Library version
 
-Use React Native Testing Library 14 with `test-renderer`, matching your React minor (1.3 for React
-19.3). In it `render`, `fireEvent` and `act` return promises and must be awaited, as in the
-examples below.
+Use React Native Testing Library 14 with `test-renderer`, matching your React minor (1.2 for React
+19.2, 1.3 for React 19.3). In it `render`, `fireEvent` and `act` return promises and must be
+awaited, as in the examples below.
 
 ## Finding the input
 

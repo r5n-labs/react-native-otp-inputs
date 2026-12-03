@@ -2,8 +2,9 @@
 
 > The prop table below was written from the v8 compatibility wrapper's source
 > (`packages/otp-react-native/src/legacy.tsx`) and the v7 source at tag 7.4.0. Behaviour is
-> covered by the package's Jest tests, run on React Native 0.76.9 with React 18.3.1 and on React Native
-> 0.88.1 with React 19.3. v8 was smoke-tested on the iOS Simulator (iOS 27.1) and on an Android
+> covered by the package's `bun test` suite, run against a `react-native` test double with React
+> Native 0.86.3 (React 19.2.9) and with 0.88.1 (React 19.3), and by a type check against the real
+> React Native types of both. v8 was smoke-tested on the iOS Simulator (iOS 27.1) and on an Android
 > emulator (API 35, Pixel 7), both in Expo Go (debug builds), and in unit tests. Release builds,
 > physical devices, Samsung Keyboard/SwiftKey, hardware keyboards, TalkBack gestures and focus
 > order, TalkBack speech inside a secure field (inconclusive), VoiceOver, real SMS autofill, API
@@ -141,7 +142,7 @@ What is different even when you change nothing:
 
 15. **`autoComplete`**: `'off'` turns one-time-code autofill off; any other value turns it on.
 16. **Test IDs and accessibility labels** changed; see [below](#test-ids-and-accessibility-labels).
-17. **Peer dependencies**: React Native 0.76 or later and React 18.3 or later;
+17. **Peer dependencies**: React Native 0.86 or later and React 19.2.3 or later;
     `@react-native-clipboard/clipboard` is no longer required.
 18. **`numberOfInputs`** must be a whole number from 1 to 32. Anything else (`0`, `4.5`, `40`)
     throws a `RangeError` that names `numberOfInputs`, when the component renders.
@@ -392,13 +393,20 @@ read, and long-press Paste plus one-time-code suggestions cover most users. For 
 
 ## Peer dependencies, versions and Expo
 
-| Requirement                         | v7                           | v8                                                                       |
-| ----------------------------------- | ---------------------------- | ------------------------------------------------------------------------ |
-| `react-native`                      | any                          | 0.76 or later                                                            |
-| `react`                             | any                          | 18.3 or later                                                            |
-| `@react-native-clipboard/clipboard` | required peer                | not needed; optional as a clipboard provider                             |
-| Expo Go                             | no (native clipboard module) | yes                                                                      |
-| New Architecture                    | no statement                 | supported (no native code); the only architecture from React Native 0.82 |
+| Requirement                         | v7                           | v8                                                                                            |
+| ----------------------------------- | ---------------------------- | --------------------------------------------------------------------------------------------- |
+| `react-native`                      | any                          | 0.86 or later                                                                                 |
+| `react`                             | any                          | 19.2.3 or later                                                                               |
+| `@react-native-clipboard/clipboard` | required peer                | not needed; optional as a clipboard provider                                                  |
+| Expo Go                             | no (native clipboard module) | yes                                                                                           |
+| New Architecture                    | no statement                 | supported (no native code); the only architecture on every supported version (0.82 and later) |
+
+v8 needs React Native 0.86 or later (the lowest version the React Native team still supported on
+2026-12-02; see the [release schedule](https://reactnative.dev/releases/overview)) and the React
+version that React Native release itself requires, 19.2.3. An app on an older React Native or React
+cannot use v8 and stays on 7.x. On Expo, SDK 57 is the first to ship React Native 0.86 (SDK 56
+ships 0.85, SDK 52 ships 0.76), so an app on SDK 56 or earlier stays on 7.x until it upgrades
+(checked against [Expo's SDK versions](https://docs.expo.dev/versions/latest/)).
 
 After upgrading, remove `@react-native-clipboard/clipboard` if nothing else uses it, then rebuild
 the native app once (`pod install` on iOS) so the unused native module is dropped. In Expo, remove
@@ -419,7 +427,8 @@ Update end-to-end tests that tapped `otpInput-2` or typed into each box: type th
 
 ## Checklist
 
-- [ ] Upgrade `react-native-otp-inputs` to 8.x; React Native is 0.76 or later, React 18.3 or later.
+- [ ] Upgrade `react-native-otp-inputs` to 8.x; React Native is 0.86 or later, React 19.2.3 or later
+      (otherwise stay on 7.x).
 - [ ] Remove `@react-native-clipboard/clipboard` unless you pass it as a provider; rebuild the app.
 - [ ] Development console: no deprecation, clipboard or ignored-prop warnings left, or you know why.
 - [ ] Clipboard autofill: decide whether you still want it (`clipboard` prop or `clipboardAutofill`).

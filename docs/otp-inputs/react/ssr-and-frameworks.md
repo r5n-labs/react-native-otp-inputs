@@ -152,18 +152,18 @@ export function LabelledCode() {
 }
 ```
 
-## React 18 and 19
+## React versions
 
-| Version  | Status                                                                                                                                                                                                                                                                  |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| React 19 | The package's test suite runs on React 19.3 (happy-dom), including SSR, hydration and StrictMode, and CI's `React latest` job runs it on the latest React.                                                                                                              |
-| React 18 | Supported from 18.2 (the peer range is `react >=18.2`). CI's `React floor` job runs the test suite (client, server rendering, hydration) and a type check of the sources on the floor, React 18.2.0; tests of React 19 features such as `<Activity>` are skipped there. |
+| Version              | Status                                                                                                                                                                                                                                                        |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| React 19.3           | The package's test suite runs on React 19.3 (happy-dom), including SSR, hydration and StrictMode, and CI's `React latest` job runs it on the latest React.                                                                                                    |
+| React 19.0 and later | Supported (the peer range is `react >=19`). CI's `React floor` job runs the test suite (client, server rendering, hydration) and a type check of the sources on the newest React 19.0.x; tests of React 19.2 features such as `<Activity>` are skipped there. |
+| React 18             | Not supported: the peer range excludes it and nothing tests it.                                                                                                                                                                                               |
 
-`ref` works on both: the component uses `forwardRef`, which React 19 still supports. The component
-keeps its state with `useState` rather than `useSyncExternalStore`, because React 18 renders store
-updates on their own, one render before a parent's state update made outside a browser event (a
-timer or a promise). A controlled value would otherwise be reverted for a frame and lose its
-`onComplete`.
+`ref` works as on any React 19 component: the component uses `forwardRef`, which React 19 still
+supports, so callback refs and object refs both work. The component reads the controller's snapshot
+with `useSyncExternalStore`, so an edit and a controlled parent's state update made outside a
+browser event (a timer or a promise) render together.
 
 ## StrictMode and `<Activity>`
 

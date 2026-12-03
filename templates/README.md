@@ -77,5 +77,5 @@ generator fail before it writes anything. `LICENSE` is copied from the root lice
 
 `tools/lib/generator.test.ts` renders every kind and checks the scripts, the peer ranges, the size
 budget and the tooling files, and `tools/lib/floors.test.ts` fails when a template carries a peer
-range instead of its token. Run `bun test tools` after a change here; the acceptance check for a
+range instead of its token. Run `bun test ./tools` after a change here; the acceptance check for a
 template is a generated package that passes `bun run verify` with no edit.

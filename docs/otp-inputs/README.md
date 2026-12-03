@@ -32,8 +32,8 @@ framework-independent core, with adapters for React Native and React on the web.
 - **Accessibility**: one labelled field, with the cells hidden from screen readers. React Native
   announces completion and errors and reports progress on iOS; the web links an `errorMessage` to
   the input and announces it.
-- **React Native**: zero native dependencies, Expo Go, New Architecture and the legacy
-  architecture, opt-in clipboard autofill, Android SMS API recipes.
+- **React Native**: zero native dependencies, Expo Go, the New Architecture (the only one on the
+  supported React Native versions), opt-in clipboard autofill, Android SMS API recipes.
 - **Web**: server rendering and hydration, React Server Components (`'use client'`), native form
   validation and `autoSubmit`.
 - **Any other framework**: `@r5n/otp-core` holds all the behaviour (character filtering, finding a
@@ -42,15 +42,16 @@ framework-independent core, with adapters for React Native and React on the web.
 
 ## Supported versions
 
-| Package                   | Declared peer range                     | Tested                                                                                                                                                                                                                                                         |
-| ------------------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `react-native-otp-inputs` | `react-native` >= 0.76, `react` >= 18.3 | Jest suite against the newest React Native 0.76.x with React 18.3.x (the floor: 0.76.9 with React 18.3.1 on 2026-12-02) and against the latest React Native (0.88.1 with React 19.3.0 on 2026-12-02); smoke tests on the iOS Simulator and an Android emulator |
-| `@r5n/otp-react`          | `react` >= 18.2                         | Vitest suite (client, server rendering, hydration) in happy-dom on React 19.3.0, and in CI against the floor (React 18.2.0) and the latest React                                                                                                               |
-| `@r5n/otp-core`           | none                                    | Vitest suite on Node.js 24, in Node and happy-dom; the build targets ES2020                                                                                                                                                                                    |
+| Package                   | Declared peer range                       | Tested                                                                                                                                                                                                                                                                                                                                                |
+| ------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `react-native-otp-inputs` | `react-native` >= 0.86, `react` >= 19.2.3 | `bun test` suite on a `react-native` test double, plus a type check against the real React Native types, in CI against the newest React Native 0.86.x with React 19.2.x (the floor: 0.86.3 with React 19.2.9 on 2026-12-02) and against the latest (0.88.1 with React 19.3.0 on 2026-12-02); smoke tests on the iOS Simulator and an Android emulator |
+| `@r5n/otp-react`          | `react` >= 19                             | `bun test` suite (client, server rendering, hydration) in happy-dom on React 19.3.0, and in CI against the floor (React 19.0.9 on 2026-12-02) and the latest React (19.3.1)                                                                                                                                                                           |
+| `@r5n/otp-core`           | none                                      | `bun test` suite, with happy-dom for the DOM binder; CI also loads the built entries under Node and Bun. The published JavaScript is ES2021                                                                                                                                                                                                           |
 
-The floor and latest runs are separate CI jobs. The workspace suites of all three packages passed
-locally on 2026-12-02. All automated tests run in JavaScript test environments; the only
-device-like runs are the iOS Simulator and Android emulator smoke tests described in
+The floor and latest runs are separate CI jobs. All automated tests run in JavaScript test
+environments, and the React Native suites run on a thin test double of `react-native`, not on the
+real native layer; the only device-like runs are the iOS Simulator and Android emulator smoke tests
+described in
 [status and verification](../../README.md#status-and-verification) and the
 [React Native platform notes](platform-notes/react-native.md).
 
@@ -65,19 +66,19 @@ device-like runs are the iOS Simulator and Android emulator smoke tests describe
 | [Autofill, paste, SMS and clipboard](react-native/autofill-and-clipboard.md) | iOS and Android autofill, SMS APIs, clipboard providers, prompts                |
 | [Headless hook](react-native/headless-hook.md)                               | `useOtpInput` with your own layout                                              |
 | [Accessibility](react-native/accessibility.md)                               | screen readers, announcements, localisation, masked codes                       |
-| [Testing](react-native/testing.md)                                           | Jest set-up and React Native Testing Library examples                           |
+| [Testing](react-native/testing.md)                                           | Jest set-up and React Native Testing Library examples (for your own tests)      |
 | [Troubleshooting](react-native/troubleshooting.md)                           | symptoms, causes and fixes                                                      |
 | [Platform notes](platform-notes/react-native.md)                             | the hidden input, platform facts, open React Native bugs, device checklist      |
 
 ## React (web): `@r5n/otp-react`
 
-| Page                                                           | Covers                                                                  |
-| -------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| [Getting started](react/getting-started.md)                    | install, a first form, controlled values, the ref                       |
-| [API reference](react/api.md)                                  | every prop, the ref, `useOtp` and the types                             |
-| [Styling](react/styling.md)                                    | data attributes, plain CSS, Tailwind, a fake caret                      |
-| [Forms](react/forms.md)                                        | native forms, `autoSubmit`, server actions, react-hook-form, Formik     |
-| [Server rendering and frameworks](react/ssr-and-frameworks.md) | Next.js, Remix and React Router, hydration, React 18 and 19, StrictMode |
+| Page                                                           | Covers                                                              |
+| -------------------------------------------------------------- | ------------------------------------------------------------------- |
+| [Getting started](react/getting-started.md)                    | install, a first form, controlled values, the ref                   |
+| [API reference](react/api.md)                                  | every prop, the ref, `useOtp` and the types                         |
+| [Styling](react/styling.md)                                    | data attributes, plain CSS, Tailwind, a fake caret                  |
+| [Forms](react/forms.md)                                        | native forms, `autoSubmit`, server actions, react-hook-form, Formik |
+| [Server rendering and frameworks](react/ssr-and-frameworks.md) | Next.js, Remix and React Router, hydration, React 19, StrictMode    |
 
 ## Core: `@r5n/otp-core`
 

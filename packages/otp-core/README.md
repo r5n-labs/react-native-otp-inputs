@@ -16,9 +16,9 @@ pnpm add @r5n/otp-core
 yarn add @r5n/otp-core
 ```
 
-ESM and CommonJS with type declarations, `sideEffects: false`. Minified and gzipped (tsdown
-`--minify`, `gzip -9`, this build): 4.0 kB for the root entry; `/dom` adds 1.3 kB to it (2.2 kB
-bundled alone, because it shares the character rules with the root).
+ESM and CommonJS with type declarations, `sideEffects: false`, JavaScript at ES2021. Minified and
+gzipped at level 9 (`bun run size` in the repository): 4.08 kB for the whole root entry, 1.58 kB for
+`extractCode` alone, and 5.36 kB for `createOtpController` with `attachOtpInput` from `/dom`.
 
 ## Quick start
 

@@ -44,7 +44,7 @@ export function VerifyScreen() {
 
 `OtpInput` renders a row (`View`) of cells and one hidden `TextInput` on top of them. The hidden
 input is the only element that receives touches, text and screen-reader focus; the cells only show
-its value. It is a `forwardRef` component, so `ref` works on React 18.3 and 19.
+its value. It is a `forwardRef` component, so `ref` works with object and callback refs.
 
 ## Props
 

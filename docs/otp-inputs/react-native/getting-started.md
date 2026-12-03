@@ -9,10 +9,12 @@ belong to that one native field; the component only renders its value. Behaviour
 
 | Requirement    | Version                                                                         |
 | -------------- | ------------------------------------------------------------------------------- |
-| `react-native` | 0.76 or later (peer dependency), New Architecture or legacy architecture        |
-| `react`        | 18.3 or later (peer dependency)                                                 |
-| Expo           | any SDK that ships React Native 0.76 or later (SDK 52 and later); Expo Go works |
+| `react-native` | 0.86 or later (peer dependency); these versions run the New Architecture        |
+| `react`        | 19.2.3 or later (peer dependency)                                               |
+| Expo           | any SDK that ships React Native 0.86 or later (SDK 57 and later); Expo Go works |
 | Native code    | none: no pods, no Gradle changes, no rebuild after installing                   |
+
+Older apps stay on v7: see [Upgrading from v7](../migration/v7-to-v8.md#peer-dependencies-versions-and-expo).
 
 What the test suite actually runs is listed under
 [supported versions](../README.md#supported-versions).
@@ -142,8 +144,8 @@ The package is written in TypeScript and checked with `strict`, `exactOptionalPr
 ## Jest
 
 Jest loads the package's CommonJS build, so no `transformIgnorePatterns` entry is needed. Keep the
-preset your project has: `@react-native/jest-preset` from React Native 0.85, `react-native` on 0.76
-to 0.84, or `jest-expo`. See [testing](testing.md).
+preset your project has: `@react-native/jest-preset` (which every supported React Native version
+uses) or `jest-expo`. See [testing](testing.md).
 
 ## Upgrading from v7
 

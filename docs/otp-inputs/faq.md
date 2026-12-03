@@ -147,7 +147,7 @@ on React Native Web. Other frameworks use [`@r5n/otp-core`](core/overview.md) an
 
 Import, do not `require`, in a bundler app that mixes both. Each package ships an ES module build
 and a CommonJS build (for Jest and Node). Metro with package exports enabled (the default since
-React Native 0.79) bundles both builds of `react-native-otp-inputs` and `@r5n/otp-core` when the
+React Native 0.79, so on every supported version) bundles both builds of `react-native-otp-inputs` and `@r5n/otp-core` when the
 app imports the package in one file and requires it in another: a larger bundle and two copies of
 the module state. Jest, which uses `require`, is fine.
 

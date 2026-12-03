@@ -264,7 +264,7 @@ read and write]. Every workflow declares its own permissions.
    ```text
    # Changes here can publish to npm or change what is published.
    /.github/                <owners>
-   /tools/                <owners>
+   /tools/                  <owners>
    /templates/              <owners>
    /.changeset/config.json  <owners>
    /package.json            <owners>
@@ -305,9 +305,10 @@ declare differently. The script refuses a type check that does not compile the c
 
 A green floor job means the JavaScript works with those versions of React Native and React. It does
 not build the iOS or Android app, run the real `TextInput` bridge, exercise a real keyboard, SMS
-autofill, the clipboard or a screen reader on a device, or compare the old architecture with the New
+autofill, the clipboard or a screen reader on a device, or the native renderer of the New
 Architecture. The built `lib` (ES modules and CommonJS) is checked by the `Package checks` job
-instead (publint, Are the Types Wrong, tarball contents). Check device behaviour by hand before a
+instead (publint, Are the Types Wrong, tarball contents, and the built entries loaded under Bun and
+Node). Check device behaviour by hand before a
 major release, and raise the floor (with a changeset) rather than let it fail.
 
 **`react` kind** ([`tools/compat-react.ts`](../tools/compat-react.ts), `bun test` with happy-dom):

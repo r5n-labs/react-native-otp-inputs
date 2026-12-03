@@ -70,8 +70,8 @@ knows about rendering.
    temporary submit button where that is missing).
 4. The binder writes the sanitised value and caret back to the input only where they differ, so
    the caret never jumps. During IME composition it writes nothing until the composition ends.
-5. `@r5n/otp-react` re-renders the slots with new data attributes. It mirrors the controller's
-   snapshot in React state, so on React 18 the edit and a controlled parent's state update render
+5. `@r5n/otp-react` re-renders the slots with new data attributes. It reads the controller's
+   snapshot with `useSyncExternalStore`, so the edit and a controlled parent's state update render
    together.
 
 ## One paste or autofill
@@ -176,17 +176,21 @@ from your text field's change event, as `useOtpInput` does.
 
 ## Testing strategy
 
-| Layer            | Tools                                                                                                     | What is covered                                                                                                                             |
-| ---------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Core             | Vitest in Node; happy-dom for the DOM binder; type tests                                                  | every pure function, the controller's callback rules, randomised input sequences, regression tests named after old issues, server rendering |
-| `@r5n/otp-react` | Vitest, Testing Library and user-event in happy-dom; Node for SSR                                         | typing, deletion, paste, autofill, IME composition, controlled values, forms, StrictMode, hydration, `<Activity>`, the ref                  |
-| React Native     | Jest with `@react-native/jest-preset` (`react-native` on the 0.76 floor) and React Native Testing Library | hidden input props per platform, typing, paste, autofill, clipboard provider, accessibility value and announcements, the v7 wrapper         |
-| Compatibility    | `tools/compat-rn.ts` and `tools/compat-react.ts` in CI                                                    | each adapter's suite against the oldest supported versions (React Native 0.76.x with React 18.3.x; React 18.2.0 for the web) and the latest |
-| Packages         | publint, Are the Types Wrong, tarball checks, size-limit                                                  | package exports, type resolution, packed files, bundle size budgets                                                                         |
+| Layer            | Tools                                                                                                            | What is covered                                                                                                                             |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Core             | `bun test`; happy-dom for the DOM binder; type tests checked by `tsc`                                            | every pure function, the controller's callback rules, randomised input sequences, regression tests named after old issues, server rendering |
+| `@r5n/otp-react` | `bun test`, Testing Library and user-event in happy-dom; a child process for server rendering                    | typing, deletion, paste, autofill, IME composition, controlled values, forms, StrictMode, hydration, `<Activity>`, the ref                  |
+| React Native     | `bun test` and React Native Testing Library 14 on a `react-native` test double, with a type-level fidelity check | hidden input props per platform, typing, paste, autofill, clipboard provider, accessibility value and announcements, the v7 wrapper         |
+| Compatibility    | `tools/compat-rn.ts` and `tools/compat-react.ts` in CI                                                           | each adapter's suite against the oldest supported versions (React Native 0.86.x with React 19.2.x; React 19.0.x for the web) and the latest |
+| Packages         | publint, Are the Types Wrong, tarball checks, entry points loaded under Bun and Node, `tools/size.ts`            | package exports, type resolution, packed files, loading as a consumer does, bundle size budgets                                             |
 
-Coverage thresholds are enforced per package. Tests are integration-style: real controllers, real
-DOM events and real component trees, no mocked core. What no test here covers: real browsers, iOS
-and Android devices, keyboards and screen readers. See
+Each package enforces 100 per cent of lines and functions (Bun reports no branch coverage; the
+branch logic was checked with mutation runs instead, see the
+[monorepo guide](../monorepo.md#conventions)). The React Native suites run against a thin double of
+`react-native`, so real `TextInput` behaviour and event order, the native `AppState` and
+`useColorScheme`, platform defaults and Metro are not exercised by them. Tests are
+integration-style: real controllers, real DOM events and real component trees, no mocked core. What
+no test here covers: real browsers, iOS and Android devices, keyboards and screen readers. See
 [platform notes](platform-notes/react-native.md#device-checklist).
 
 ## Versioning and releases

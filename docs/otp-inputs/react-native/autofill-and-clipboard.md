@@ -1,7 +1,8 @@
 # Autofill, paste, SMS and clipboard (React Native)
 
 > Every snippet on this page is type-checked against the packed package and the library versions
-> named in it (2026-12-02). The behaviour of the component is covered by its Jest tests. Typing,
+> named in it (2026-12-02). The behaviour of the component is covered by its tests, which run on a
+> `react-native` test double. Typing,
 > paste and clipboard autofill were smoke-tested on the iOS Simulator (iOS 27.1) and on an Android
 > emulator (API 35, Pixel 7, Gboard), both in Expo Go (debug builds). Real SMS autofill, physical
 > devices, Samsung Keyboard, SwiftKey and autofill services were **not** verified; what this page

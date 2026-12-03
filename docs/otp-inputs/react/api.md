@@ -45,8 +45,7 @@ Renders:
 ```
 
 The input is rendered last and covers the root, so every press reaches it. The root has no role:
-screen readers see one text field. It is a `forwardRef` component: `ref` works on React 18 and 19,
-including callback refs.
+screen readers see one text field. It is a `forwardRef` component: `ref` works with object and callback refs.
 
 ## Props
 

@@ -1,6 +1,7 @@
 # Accessibility (React Native)
 
-> The behaviour below is what the component sets, checked in its Jest tests. On the iOS Simulator
+> The behaviour below is what the component sets, checked in its tests (`bun test` on a `react-native`
+> test double, which has no screen reader). On the iOS Simulator
 > (iOS 27.1) and an Android emulator (API 35, Pixel 7), both in Expo Go, the accessibility tree
 > showed one field with the label and value described here and no cells. On the emulator, TalkBack
 > spoke the label on focus ("Editing, One-time code, 6 digits, Edit box"), each typed digit,

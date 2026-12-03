@@ -6,7 +6,7 @@ Rewrite on a single native `TextInput` and the headless `@r5n/otp-core`. The v7 
 
 **Breaking changes**
 
-- Requires `react-native` 0.76 or newer and `react` 18.3 or newer.
+- Requires `react-native` 0.86 or newer and `react` 19.2.3 or newer (the lowest React Native version the React Native team still supported on 2026-12-02, with the React version it requires). Apps on older versions stay on 7.x.
 - The `@react-native-clipboard/clipboard` peer dependency is gone. Clipboard autofill is opt-in through `clipboardAutofill={{ getString }}`, so you can pass `@react-native-clipboard/clipboard`, `expo-clipboard` or any other source. When enabled, it ignores the code already in the clipboard at mount, applies a changed clipboard only if it contains a code, and never writes to the clipboard. It reads on focus and on return to the app. On Android, clipboard autofill also reads when the window regains focus (React Native's `AppState` `focus` event), for example after the notification shade closes; unit-tested, not yet verified on a device (Expo Go does not deliver the event); `intervalMs` is the fallback.
 - New named export `OtpInput`, plus `useOtpInput` for custom UIs and `OtpInputRef` (`focus`, `blur`, `clear`, `setValue`, `getValue`, `isFocused`). Every public type is exported.
 - The default export is the v7-compatible wrapper (props type `OtpInputsProps`). It is deprecated, warns once in development, and will be removed in the next major version.

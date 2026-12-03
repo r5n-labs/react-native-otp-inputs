@@ -9,12 +9,12 @@ style data attributes. Behaviour comes from [`@r5n/otp-core`](../core/overview.m
 
 | Requirement | Version                                                                                          |
 | ----------- | ------------------------------------------------------------------------------------------------ |
-| `react`     | 18.2 or later, the only peer dependency (render with `react-dom`, as any web React app does)     |
+| `react`     | 19 or later, the only peer dependency (render with `react-dom`, as any web React app does)       |
 | Browsers    | current Chrome, Edge, Firefox and Safari, including iOS Safari and Android Chrome                |
 | Frameworks  | any React DOM setup: Vite, Next.js (App and Pages Router), Remix and React Router, Astro islands |
 
 The package's tests run on React 19.3 in a simulated DOM (happy-dom); see
-[SSR and frameworks](ssr-and-frameworks.md#react-18-and-19) for what is checked on React 18.
+[SSR and frameworks](ssr-and-frameworks.md#react-versions) for what is checked on the React 19.0 floor.
 
 ## Install
 

@@ -326,8 +326,9 @@ that produces a different complete value calls `onChange` at once. `onComplete` 
   value, or `value: undefined`. The cells revert, and no `onComplete` is called.
 - **Overtaken.** The value changed again before the parent answered (the user kept typing). The
   completion is dropped. After two unanswered edits, only an exact report confirms.
-- **Stale.** A report that repeats the previous report is not an answer: React 18 re-renders the
-  input with the old prop before the parent's own update renders. The cells revert as usual, and
+- **Stale.** A report that repeats the previous report is not an answer: React can re-render the
+  input with the old prop before the parent's own update renders, for example when the parent
+  updates inside a transition. The cells revert as usual, and
   the completion stays pending for the real answer. An `update` without a `value` key also leaves
   it pending.
 

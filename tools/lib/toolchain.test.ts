@@ -205,13 +205,21 @@ describe('the workflows', () => {
 });
 
 /**
- * Files whose `bun run <script>` mentions must name a root script. The README, CONTRIBUTING.md,
- * docs/monorepo.md and the package READMEs join this list when the documentation is rewritten for
- * the new task surface (they still name the old scripts until then).
+ * Documents whose `bun run <script>` mentions must name a root script, so a renamed script cannot
+ * survive in the prose. A document that mentions one joins this list. Write other invocations
+ * (`bun --filter <package> test`, `bun tools/x.ts`) without `bun run`, which this check reads.
  */
 const CHECKED_DOCUMENTS: readonly string[] = [
+  '.changeset/README.md',
   '.github/RELEASING.md',
   '.github/pull_request_template.md',
+  'CONTRIBUTING.md',
+  'README.md',
+  'docs/README.md',
+  'docs/monorepo.md',
+  'docs/otp-inputs/architecture.md',
+  'docs/otp-inputs/core/overview.md',
+  'packages/otp-core/README.md',
   'templates/README.md',
 ];
 

@@ -198,5 +198,4 @@ Both entry points are plain ES modules without dependencies, so an import map wo
 ```
 
 Copy every `.js` file in the package's `dist/` folder to `/vendor/otp-core/`, not only `index.js`
-and `dom.js`: both import a shared chunk whose file name carries a hash that changes between
-releases. Then compile `otp-field.ts` and `main.ts` to JavaScript (or remove the type annotations).
+and `dom.js`: both import a shared `chunk-<hash>.js` file whose name changes between releases. Then compile `otp-field.ts` and `main.ts` to JavaScript (or remove the type annotations).

@@ -106,10 +106,16 @@ jobs:
           fi
 
       # What the release PR's CI proved, once more on the exact commit that is published. The
-      # release itself builds and packs the packages (see `release.build` in .sisyphus/config.json).
-      # Neither step may leave ignored files behind: `sis roll` refuses a checkout that has any.
+      # release itself rebuilds and packs the packages (see `release.build` in
+      # .sisyphus/config.json). The tests read the built `@r5n/otp-core`, so they follow a build.
+      # No step here may leave ignored files other than build output (`packages/*/dist` and
+      # `packages/*/lib`): `sis roll` refuses a checkout that has any, which is why the tests run
+      # without coverage.
       - name: Lint before release
         run: bun run check:lint
+
+      - name: Build before release
+        run: bun run build
 
       - name: Test before release
         run: bun run test

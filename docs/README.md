@@ -18,6 +18,7 @@ adapters for React Native and React. Index: [OTP inputs documentation](otp-input
 | `@r5n/otp-core`           | Any framework, or none | [Overview](otp-inputs/core/overview.md)                       | [API reference](otp-inputs/core/api.md)         |
 
 Also: [which package to use](otp-inputs/getting-started.md),
+[examples with recordings](otp-inputs/examples.md),
 [migrating from v7 to v8](otp-inputs/migration/v7-to-v8.md),
 [recipes for other frameworks](otp-inputs/recipes/README.md),
 [React Native platform notes](otp-inputs/platform-notes/react-native.md),

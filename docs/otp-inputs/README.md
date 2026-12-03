@@ -4,7 +4,8 @@ One-time code inputs that behave like a single text field. Each input is **one r
 with N cells drawn over it**: the platform keeps typing, deletion, paste, SMS autofill and
 accessibility, and the cells only show the value. The behaviour lives in a headless,
 framework-independent core, with adapters for React Native and React on the web. Start with
-[getting started](getting-started.md) to pick a package.
+[getting started](getting-started.md) to pick a package, or see it work in the
+[examples](examples.md).
 
 | Package                                                                | Folder                      | For                                                |
 | ---------------------------------------------------------------------- | --------------------------- | -------------------------------------------------- |

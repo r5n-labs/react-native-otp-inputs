@@ -404,7 +404,7 @@ describe('accessibility (P4)', () => {
   });
 
   eachRow([
-    [false, undefined],
+    [false, { text: '' }],
     [true, { text: 'Incorrect code' }],
   ] as const)(
     'android: no per-keystroke value in the content description, only the error (error=%s, W:#8)',
@@ -417,6 +417,17 @@ describe('accessibility (P4)', () => {
       expect(getInput().props.accessibilityValue).toEqual(expected);
     },
   );
+
+  test('android: the value stays an object when an error clears, so TalkBack keeps the name', async () => {
+    setPlatform('android');
+    const { rerender } = await render(<OtpInput length={4} testID="otp" error />);
+    expect(getInput().props.accessibilityValue).toEqual({ text: 'Incorrect code' });
+
+    await rerender(<OtpInput length={4} testID="otp" error={false} />);
+
+    // `undefined` here made React Native empty the content description on Android.
+    expect(getInput().props.accessibilityValue).toEqual({ text: '' });
+  });
 
   test('cells, separators and custom cells are hidden from touches and both screen readers (P4, C:S4-7)', async () => {
     const { rerender } = await render(<OtpInput length={4} testID="otp" groups={[2, 2]} />);

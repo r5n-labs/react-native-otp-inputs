@@ -50,7 +50,10 @@ export const valueText = (
  * - iOS: VoiceOver reads it in place of the field's text, so a masked code reports only progress.
  * - Android: React Native appends the value text to the field's `contentDescription`, which
  *   TalkBack reads together with the field's own text. Progress there would be read twice and
- *   rewritten on every keystroke (W:#8), so only the error is reported.
+ *   rewritten on every keystroke (W:#8), so only the error is reported. The value is always an
+ *   object: when it went from `{ text: error }` back to `undefined` as the error cleared, React
+ *   Native left the content description empty and TalkBack lost the field's name (a plain
+ *   `TextInput` does the same, on React Native 0.86 and 0.88). `{ text: '' }` keeps the name.
  */
 export const accessibilityValue = (
   value: string,
@@ -58,9 +61,9 @@ export const accessibilityValue = (
   masked: boolean,
   error: string,
   texts: OtpInputAccessibilityTexts | undefined,
-): { text: string } | undefined => {
+): { text: string } => {
   if (Platform.OS !== 'android') return { text: valueText(value, length, masked, error, texts) };
-  return error === '' ? undefined : { text: error };
+  return { text: error };
 };
 
 /**

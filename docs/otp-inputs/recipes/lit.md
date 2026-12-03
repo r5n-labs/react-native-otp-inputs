@@ -1,15 +1,14 @@
 # Lit
 
 > Verified with Lit 3.3.3 (`lit-html` 3.3.3, `@lit/reactive-element` 2.1.2), TypeScript 7.0.2,
-> Vitest 5.1.2, happy-dom 21.0.4 and `@r5n/otp-core` 0.0.0 (packed from this branch) on
-> 2026-12-02. Level: **executed in happy-dom** (10 tests: typing with focus inside the shadow
-> root, backspace, rejected characters, paste, autofill, external resets, disconnect and
-> reconnect, and the page script below), and type-checked with `tsc` in strict mode. Form
-> association is **only partly verified**: happy-dom 21 has no `attachInternals()` (and jsdom
-> 31's `ElementInternals` has no `setFormValue` or `setValidity`), so the tests replace it with a
-> stub that records `setFormValue` and `setValidity` and mirrors the value into a hidden input.
-> Native `FormData`, constraint validation, `form.reset()`, `delegatesFocus` and real browsers
-> were not tested.
+> Vitest 5.1.2, happy-dom 21.0.4 and `@r5n/otp-core` 0.0.0 (packed from this branch at 92e7860)
+> on 2026-12-03. Level: **executed in happy-dom** (10 tests: typing with focus inside the shadow
+> root, backspace, rejected characters, paste, autofill, external resets, disconnect and reconnect,
+> and the page script below), and type-checked with `tsc` in strict mode. Form association is **only
+> partly verified**: happy-dom 21 has no `attachInternals()` (and jsdom 31's `ElementInternals` has
+> no `setFormValue` or `setValidity`), so the tests replace it with a stub that records
+> `setFormValue` and `setValidity` and mirrors the value into a hidden input. Native `FormData`,
+> constraint validation, `form.reset()`, `delegatesFocus` and real browsers were not tested.
 
 A form-associated custom element, `<otp-field>`, renders the real `<input>` and the cells in its
 shadow root. A reactive controller connects it to the core controller and the DOM binder. See

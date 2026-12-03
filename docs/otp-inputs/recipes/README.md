@@ -15,10 +15,10 @@ install or keep up to date. Each page starts with the exact versions it was veri
 | [Native forms](web-forms.md)                   | `name`, `FormData`, validation, `requestSubmit`, wrong-code reset, resend countdown, password managers | any                     | executed in happy-dom (8 tests)                                       |
 | [SMS, autofill and paste](sms-and-autofill.md) | message format, WebOTP, Safari and Android behaviour, a paste button                                   | any                     | executed against stubbed browser APIs (5 tests); devices not verified |
 
-All recipes were verified on 2026-12-02 with Vitest 5.1.2, happy-dom 21.0.4 and `@r5n/otp-core`
-0.0.0 packed from this branch, each in a throwaway project outside the repository. The code on the
-pages is copied byte for byte from the tested files, and a script checks that it still is; code
-that was not executed starts with an `illustrative` comment. Nothing here was run in a real
+All recipes were verified on 2026-12-03 with Vitest 5.1.2, happy-dom 21.0.4 and `@r5n/otp-core`
+0.0.0 packed from this branch at 92e7860, each in a throwaway project outside the repository. The
+code on the pages is copied byte for byte from the tested files, and a script checks that it still
+is; code that was not executed starts with an `illustrative` comment. Nothing here was run in a real
 browser or on a device, and server-side rendering was not executed.
 
 ## What every recipe shares

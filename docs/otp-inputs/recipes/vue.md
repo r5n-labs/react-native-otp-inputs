@@ -1,11 +1,11 @@
 # Vue
 
 > Verified with Vue 3.5.46, `@vue/test-utils` 2.6.0, `@vitejs/plugin-vue` 6.1.1, Vite 8.4.1,
-> Vitest 5.1.2, happy-dom 21.0.4 and `@r5n/otp-core` 0.0.0 (packed from this branch) on
-> 2026-12-02. Level: executed (12 tests mount the components and simulate typing, backspace, a
+> Vitest 5.1.2, happy-dom 21.0.4 and `@r5n/otp-core` 0.0.0 (packed from this branch at 92e7860)
+> on 2026-12-03. Level: executed (12 tests mount the components and simulate typing, backspace, a
 > rejected character, paste, autofill, a parent reset, a refused edit, option changes, attribute
-> forwarding, unmounting and the verify form); type-checked with `vue-tsc` 3.3.14 on TypeScript
-> 6.0.3. Server-side rendering was not executed.
+> forwarding, unmounting and the verify form); type-checked with `vue-tsc` 3.3.14 on
+> TypeScript 6.0.3. Server-side rendering was not executed.
 
 A composable that owns one [controller](../core/api.md#createotpcontroller) per component and
 binds it to the template's `<input>` with [`attachOtpInput`](../core/dom-binder.md), and an

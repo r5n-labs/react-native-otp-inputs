@@ -1,10 +1,11 @@
 # Native forms
 
-> Verified with TypeScript 7.0.2, Vitest 5.1.2, happy-dom 21.0.4 and `@r5n/otp-core` 0.0.0 (packed
-> from this branch) on 2026-12-02. Level: executed. Submission on completion, `FormData`,
-> constraint validation, a failed and a rejected request, a completion while a request is pending,
-> the resend countdown (fake timers) and `form.reset()` were asserted (8 tests). Password-manager
-> behaviour is not testable in happy-dom and is described from vendor documentation.
+> Verified with TypeScript 7.0.2, Vitest 5.1.2, happy-dom 21.0.4 and `@r5n/otp-core` 0.0.0
+> (packed from this branch at 92e7860) on 2026-12-03. Level: executed. Submission on completion,
+> `FormData`, constraint validation, a failed and a rejected request, a completion while a request
+> is pending, the resend countdown (fake timers) and `form.reset()` were asserted (8 tests).
+> Password-manager behaviour is not testable in happy-dom and is described from vendor
+> documentation.
 
 How a code field built on `@r5n/otp-core/dom` takes part in a plain `<form>`, with the patterns
 most verification screens need. The same rules apply inside any framework: the recipes for

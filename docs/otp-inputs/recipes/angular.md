@@ -1,12 +1,12 @@
 # Angular
 
 > Verified with Angular 22.3.2 (`@angular/core`, `@angular/forms`, `@angular/compiler-cli`),
-> `@angular/build` 22.3.0, TypeScript 6.0.3, Vitest 5.1.2, happy-dom 21.0.4 and `@r5n/otp-core`
-> 0.0.0 (packed from this branch) on 2026-12-02. Level: **executed in happy-dom**. Every file
-> below was compiled with strict templates (`ng build`) and exercised by 12 tests run through the
-> Angular CLI's Vitest builder (`ng test`) in a zoneless application: typing, backspace, rejected
-> characters, paste, autofill, parent resets, option changes, Signal Forms and teardown. Real
-> browsers and zone.js applications were not tested.
+> `@angular/build` 22.3.0, TypeScript 6.0.3, Vitest 5.1.2, happy-dom 21.0.4 and
+> `@r5n/otp-core` 0.0.0 (packed from this branch at 92e7860) on 2026-12-03. Level: **executed in
+> happy-dom**. Every file below was compiled with strict templates (`ng build`) and exercised by 12
+> tests run through the Angular CLI's Vitest builder (`ng test`) in a zoneless application: typing,
+> backspace, rejected characters, paste, autofill, parent resets, option changes, Signal Forms and
+> teardown. Real browsers and zone.js applications were not tested.
 
 A standalone attribute directive owns the controller and binds the real `<input>`; a standalone
 component renders the cells from the directive's snapshot signal. Everything is signals, so it

@@ -1,12 +1,11 @@
 # Svelte
 
 > Verified with Svelte 5.59.2, `@sveltejs/vite-plugin-svelte` 7.3.2, Vite 8.4.1, Vitest 5.1.2,
-> happy-dom 21.0.4 and `@r5n/otp-core` 0.0.0 (packed from this branch) on 2026-12-02. Level:
-> executed (12 tests mount the components with `mount`/`flushSync` and simulate typing,
+> happy-dom 21.0.4 and `@r5n/otp-core` 0.0.0 (packed from this branch at 92e7860) on 2026-12-03.
+> Level: executed (12 tests mount the components with `mount`/`flushSync` and simulate typing,
 > backspace, a rejected character, paste, autofill, a parent reset, a refused edit through a
-> function binding, option changes, unmounting, the `use:` action and the verify form);
-> type-checked with `svelte-check` 4.7.9 on TypeScript 6.0.3. Server-side rendering was not
-> executed.
+> function binding, option changes, unmounting, the `use:` action and the verify form); type-checked
+> with `svelte-check` 4.7.9 on TypeScript 6.0.3. Server-side rendering was not executed.
 
 A small module that wraps a [controller](../core/api.md#createotpcontroller) in a reactive getter
 and binds the `<input>` with [`attachOtpInput`](../core/dom-binder.md), as an attachment

@@ -1,11 +1,11 @@
 # SMS codes, autofill and paste
 
-> Verified with TypeScript 7.0.2, Vitest 5.1.2, happy-dom 21.0.4 and `@r5n/otp-core` 0.0.0 (packed
-> from this branch) on 2026-12-02. Level: executed for the code on this page: the WebOTP wiring
-> against a stubbed `navigator.credentials` (3 tests), the paste button against a stubbed clipboard
-> (2 tests) and every `extractCode` example. Autofill on real devices (Safari on iOS and macOS,
-> Chrome on Android) was **not** verified here; platform behaviour is taken from the sources linked
-> below, checked on 2026-12-02.
+> Verified with TypeScript 7.0.2, Vitest 5.1.2, happy-dom 21.0.4 and `@r5n/otp-core` 0.0.0
+> (packed from this branch at 92e7860) on 2026-12-03. Level: executed for the code on this page: the
+> WebOTP wiring against a stubbed `navigator.credentials` (3 tests), the paste button against a
+> stubbed clipboard (2 tests) and every `extractCode` example. Autofill on real devices (Safari on
+> iOS and macOS, Chrome on Android) was **not** verified here; platform behaviour is taken from the
+> sources linked below, checked on 2026-12-02.
 
 A code can reach the field in four ways. Three of them need nothing beyond `attachOtpInput`.
 

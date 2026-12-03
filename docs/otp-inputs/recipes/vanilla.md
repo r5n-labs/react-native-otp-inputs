@@ -1,10 +1,12 @@
 # Vanilla JavaScript
 
-> Verified with TypeScript 7.0.2, Vitest 5.1.2, happy-dom 21.0.4 and `@r5n/otp-core` 0.0.0 (packed
-> from this branch) on 2026-12-02. Level: executed. The field was mounted in happy-dom; typing,
-> backspace, paste and autofill were simulated; the controller value, the rendered cells,
-> `onChange`/`onComplete` and the disposer were asserted (10 tests), and the files type-check with
-> `strict`, `exactOptionalPropertyTypes` and `noUncheckedIndexedAccess`.
+> Verified with TypeScript 7.0.2, Vitest 5.1.2, happy-dom 21.0.4 and `@r5n/otp-core` 0.0.0
+> (packed from this branch at 92e7860) on 2026-12-03. Level: executed. The field was mounted in
+> happy-dom; typing, backspace, paste and autofill were simulated; the controller value, the
+> rendered cells, `onChange`/`onComplete` and the disposer were asserted (10 tests), and the files
+> type-check with `strict`, `exactOptionalPropertyTypes` and `noUncheckedIndexedAccess`. The
+> "Without a build step" instructions were followed literally in Node ESM with an import-map
+> resolver (no browser).
 
 No framework, no build-time magic: a function that enhances an existing `<input>` with cells. The
 plain input still works when the script has not loaded.
@@ -198,4 +200,8 @@ Both entry points are plain ES modules without dependencies, so an import map wo
 ```
 
 Copy every `.js` file in the package's `dist/` folder to `/vendor/otp-core/`, not only `index.js`
-and `dom.js`: both import a shared `chunk-<hash>.js` file whose name changes between releases. Then compile `otp-field.ts` and `main.ts` to JavaScript (or remove the type annotations).
+and `dom.js`: both import a shared `chunk-<hash>.js` file whose name carries a content hash and can
+change between releases. Then compile `otp-field.ts` and `main.ts` to JavaScript (or remove the
+type annotations) and load the compiled `main.js` from the page instead of `main.ts`. A browser
+adds no file extension to a relative import, so write the import in `main.ts` as `./otp-field.js`
+(TypeScript maps it back to `otp-field.ts`).

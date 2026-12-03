@@ -1,12 +1,12 @@
 # Solid
 
-> Verified with Solid 2.0.4 (`solid-js`, `@solidjs/web`), `@solidjs/vite-plugin` 3.0.1, Vite
-> 8.4.1, Vitest 5.1.2, happy-dom 21.0.4 and `@r5n/otp-core` 0.0.0 (packed from this branch) on
-> 2026-12-02. Level: executed (12 tests render the components with `render` and `flush` and
-> simulate typing, backspace, a rejected character, paste, autofill, a parent reset, a refused
-> edit, option changes, disposal and the verify form, and assert that Solid's dev build reports
-> no diagnostics); type-checked with `tsc` 7.0.2 (`jsx: preserve`). The Solid 1.9 variant below
-> was executed too (Solid 1.9.20, `vite-plugin-solid` 2.11.17, 11 tests) and type-checked with
+> Verified with Solid 2.0.4 (`solid-js`, `@solidjs/web`), `@solidjs/vite-plugin` 3.0.1, Vite 8.4.1,
+> Vitest 5.1.2, happy-dom 21.0.4 and `@r5n/otp-core` 0.0.0 (packed from this branch at 92e7860)
+> on 2026-12-03. Level: executed (12 tests render the components with `render` and `flush` and
+> simulate typing, backspace, a rejected character, paste, autofill, a parent reset, a refused edit,
+> option changes, disposal and the verify form, and assert that Solid's dev build reports no
+> diagnostics); type-checked with `tsc` 7.0.2 (`jsx: preserve`). The Solid 1.9 variant below was
+> executed too (Solid 1.9.20, `vite-plugin-solid` 2.11.17, 11 tests) and type-checked with
 > `tsc` 7.0.2. Server-side rendering was not executed.
 
 An `OtpInput` component that owns one [controller](../core/api.md#createotpcontroller), renders

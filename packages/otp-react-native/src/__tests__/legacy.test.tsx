@@ -270,6 +270,23 @@ describe('v7 defaultValue (C:S2-1)', () => {
     expect(handleChange.mock.calls).toEqual([['1'], ['12'], ['1']]);
     expect(cellTexts(4)).toEqual(['1', '', '', '']);
   });
+
+  test('a parent that sets state in handleChange never triggers a render-phase update warning, in StrictMode (#320)', async () => {
+    const error = spyOn(console, 'error').mockImplementation(() => {});
+    const handleChange = mock();
+    await render(
+      <StrictMode>
+        <Echo handleChange={handleChange} />
+      </StrictMode>,
+    );
+
+    await fireEvent.changeText(getInput(), '12');
+    await fireEvent.changeText(getInput(), '1234');
+
+    expect(handleChange.mock.calls).toEqual([['12'], ['1234']]);
+    expect(cellTexts(4)).toEqual(['1', '2', '3', '4']);
+    expect(error).not.toHaveBeenCalled();
+  });
 });
 
 describe('v7 cell styling (C:S3-7)', () => {
@@ -372,6 +389,17 @@ describe('v7 clipboard autofill', () => {
     await flush();
 
     expect(handleChange.mock.calls).toEqual([['4567']]);
+  });
+
+  test('a clipboard without getString is no clipboard: it renders and reads nothing (#269)', async () => {
+    const handleChange = mock();
+    // Untyped callers can pass `{}`, or a module that failed to load.
+    await render(<OtpInputs testID="otp" handleChange={handleChange} clipboard={{} as never} />);
+    await fireEvent(getInput(), 'focus');
+    await flush();
+
+    expect(handleChange).not.toHaveBeenCalled();
+    expect(cellTexts(4)).toEqual(['', '', '', '']);
   });
 
   test('autofillListenerIntervalMS polls while focused', async () => {

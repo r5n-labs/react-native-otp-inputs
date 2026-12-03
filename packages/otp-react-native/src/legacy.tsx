@@ -246,8 +246,11 @@ export const OtpInputs = forwardRef<OtpInputsRef, OtpInputsProps>(function OtpIn
   // `TextView.isPasswordInputType` accepts only the text and number classes, and a phone-class
   // field with the password variation stays readable (device-android finding 3).
   const secureAndroid = secureTextEntry === true && Platform.OS === 'android';
+  // A module that failed to load, or `{}` from untyped code, is no clipboard (#269): the types stop
+  // TypeScript callers, but binding `getString` of such a value would throw while rendering.
+  const usableClipboard = typeof clipboard?.getString === 'function' ? clipboard : undefined;
   const wantsClipboard = autofillFromClipboard === true || autofillListenerIntervalMS !== undefined;
-  const missingClipboard = wantsClipboard && clipboard === undefined;
+  const missingClipboard = wantsClipboard && usableClipboard === undefined;
 
   useEffect(() => {
     if (!__DEV__) return;
@@ -289,9 +292,9 @@ export const OtpInputs = forwardRef<OtpInputsRef, OtpInputsProps>(function OtpIn
         autoComplete={autoComplete === 'off' ? 'off' : 'auto'}
         direction={(isRTL === true) !== I18nManager.isRTL ? 'rtl' : 'ltr'}
         clipboardAutofill={
-          autofillFromClipboard === false || clipboard === undefined
+          autofillFromClipboard === false || usableClipboard === undefined
             ? false
-            : toProvider(clipboard, autofillListenerIntervalMS)
+            : toProvider(usableClipboard, autofillListenerIntervalMS)
         }
         onFocus={onFocus}
         onBlur={onBlur}

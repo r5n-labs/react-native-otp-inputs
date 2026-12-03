@@ -51,7 +51,7 @@ Expo Go.
 | #310  | Cannot restrict input to digits                   | `charset` (default `'numeric'`) on every input path                                                                          |
 | #306  | Touch area smaller than the boxes                 | the input covers the whole row                                                                                               |
 | #305  | Cannot style boxes that hold a value              | `filledCellStyle`, or `renderCell` with `isFilled`                                                                           |
-| #304  | Input loses focus right after focusing            | no focus moves; the library never dismisses the keyboard itself                                                              |
+| #304  | Input loses focus right after focusing            | no focus moves while typing; only the deprecated default export dismisses the keyboard, on completion                        |
 | #302  | iOS paste breaks the layout                       | one controlled input, no `setNativeProps`                                                                                    |
 | #300  | No callback when the code is complete             | `onComplete`                                                                                                                 |
 | #297  | Deleting a middle digit shifts the others         | partly: one contiguous value edited at the end, as in a text field; codes with holes are not supported (below)               |
@@ -61,7 +61,13 @@ Expo Go.
 | #268  | iOS autofill fills only the first box             | one input with the one-time-code hint                                                                                        |
 | #265  | Keyboard closes when typing in the second box     | no per-box `maxLength`, no focus moves                                                                                       |
 | #260  | Cannot paste on Android                           | one input without native `maxLength`                                                                                         |
-| #259  | The previous code is picked up from the clipboard | clipboard reading is opt-in and ignores what was there at the start                                                          |
+| #259  | The previous code is picked up from the clipboard | clipboard reading is opt-in and ignores what was there at the start, with one limit (below)                                  |
+
+#259 is addressed with one limit. Clipboard autofill takes its baseline from the first read, and an
+empty answer counts as a baseline. Where the system withholds the clipboard at that moment (Android
+10 and later give it only to the app that has focus), a code copied long before can still be filled
+in once. This has not been run on an Android 10 device; the workaround is in
+[an old code still fills in](../react-native/autofill-and-clipboard.md#an-old-code-still-fills-in).
 
 #297 is addressed in part. It also asked to clear only the focused box and leave a gap (clearing
 digit 3 of 6 and keeping digits 4 to 6 in place). v8 keeps one contiguous value, like a text

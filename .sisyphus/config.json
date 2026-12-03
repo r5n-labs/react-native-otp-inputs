@@ -50,8 +50,8 @@
   },
   "ignore": [],
   "lastStone": {
-    "commit": "dbe4420fa79390489d46ad05f12f05fe8fe426de",
-    "date": "2026-12-03T09:16:43.186Z"
+    "commit": "a43cfe668857f3ec61042286bff9e8f3d698fbe1",
+    "date": "2026-12-03T13:27:19.619Z"
   },
   "plugins": [],
   "pr": {
@@ -106,5 +106,29 @@
   "single": false,
   "sisyphusDir": ".sisyphus",
   "stones": [],
-  "tag": "latest"
+  "tag": "latest",
+  "currentRelease": {
+    "packages": {
+      "@r5n/otp-core": {
+        "newVersion": "0.1.0",
+        "oldVersion": "0.0.0"
+      },
+      "@r5n/otp-react": {
+        "newVersion": "0.1.0",
+        "oldVersion": "0.0.0"
+      },
+      "@r5n/otp-react-native": {
+        "newVersion": "8.0.0",
+        "oldVersion": "7.4.0"
+      }
+    },
+    "sourceHash": "6d4d1667b85c0adbf811c83383cbedca4a0d1c50be2dc5c61e5f9f16fbc79dff",
+    "stoneIds": [
+      "0001-35d2368d",
+      "0002-fa30b61a",
+      "0003-e55e5681"
+    ],
+    "timestamp": "2026-12-03T13-27-19-530Z",
+    "planHash": "3f25a6c382bf257a3e31d8e01ee7c1a0c6688a7532d308b8b0b1ac63d239f139"
+  }
 }

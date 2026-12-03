@@ -179,7 +179,7 @@ once several packages share a kind they are called `React floor: <npm name>`. Be
 change when a package is added, **branch protection should require the single `CI passed` check**
 and none of the compatibility jobs by name ([release guide](../.github/RELEASING.md#github),
 step 3). The `latest` jobs are never required: they test whatever the registry serves that day,
-run with `continue-on-error` on pull requests, and fail a run only on `master` and on the weekly
+run with `continue-on-error` on pull requests, and fail a run only on `develop` and on the weekly
 schedule.
 
 Adding a package of a known kind needs no edit of `ci.yml`. A new kind needs an entry in
@@ -312,7 +312,7 @@ Releases are automated with [Sisyphus](https://www.npmjs.com/package/@r5n/sisyph
 1. A change that reaches users becomes a stone: a release note with a bump per package, read from
    the conventional-commit title of the merged pull request or written by hand
    ([CONTRIBUTING.md](../CONTRIBUTING.md#release-notes)).
-2. On `master`, the release workflow opens or updates a release pull request that applies the
+2. On `develop`, the release workflow opens or updates a release pull request that applies the
    pending stones to each package's version and changelog.
 3. Merging it publishes the packages it versions, dependencies first. Each package is built and
    packed by `sis roll` (which turns `workspace:` ranges into real ones) and published with

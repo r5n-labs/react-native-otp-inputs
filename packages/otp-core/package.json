@@ -14,7 +14,7 @@
     "framework-agnostic",
     "input"
   ],
-  "homepage": "https://github.com/r5n-labs/react-native-otp-inputs/tree/master/packages/otp-core#readme",
+  "homepage": "https://github.com/r5n-labs/react-native-otp-inputs/tree/develop/packages/otp-core#readme",
   "bugs": {
     "url": "https://github.com/r5n-labs/react-native-otp-inputs/issues"
   },

@@ -14,7 +14,7 @@ repository is laid out and how to add a package: [`docs/monorepo.md`](../docs/mo
 1. **A change is recorded as a stone**: a small JSON file in
    [`.sisyphus/stones/`](../.sisyphus/stones) with a message and a bump (`major`, `minor`, `patch`)
    per package. There are two ways to get one.
-   - **From the commit.** Every commit on `master` since the last release is read. `feat` is a
+   - **From the commit.** Every commit on `develop` since the last release is read. `feat` is a
      minor bump, `fix` and `perf` a patch, and `!` after the type (or a `BREAKING CHANGE` footer) a
      major. The packages are the ones whose files the commit touches; the scope in the subject
      plays no part. A squash merge takes the pull request title as the commit subject, so the title
@@ -26,7 +26,7 @@ repository is laid out and how to add a package: [`docs/monorepo.md`](../docs/mo
    - **By hand**, with `bun run stone` (`sis version`), when the note needs more than a title: a
      breaking change with its migration paragraph, a raised support floor, or a release of a
      package that no commit touched.
-2. **Release pull request.** On each push to `master`, `release-pr.yml` runs
+2. **Release pull request.** On each push to `develop`, `release-pr.yml` runs
    `sis actions release-pr`. It turns the pending stones and the new commits into one pull request,
    **"chore(release): ..."**, from the branch `sisyphus/release` with the label
    `sisyphus-release`. The branch holds one commit with every version bump, the changelogs, the
@@ -36,7 +36,7 @@ repository is laid out and how to add a package: [`docs/monorepo.md`](../docs/mo
    never the branch. The workflow then dispatches CI on the branch, because commits pushed with
    `GITHUB_TOKEN` start no workflows.
 3. **Merging that pull request publishes.** The squash merge is a commit
-   `chore(release): ...` on `master`, which starts `release.yml` (and not `release-pr.yml`). One
+   `chore(release): ...` on `develop`, which starts `release.yml` (and not `release-pr.yml`). One
    job checks out that commit, installs, sets up Node.js, lints and tests it, and runs
    `sis roll --publish-only`. That command refuses to run unless the checkout, every package
    version and the archived stones are what the pull request recorded. It then builds
@@ -58,7 +58,7 @@ prepares a local release commit; `release.yml` passes `--npm --tags --create-rel
 **What this setup trades.** `sis roll` builds and publishes in one job, because it refuses a
 checkout that holds build output it did not make itself. The earlier pipeline built and packed in a
 job without publish rights and published in a job with no dependencies installed; this one cannot.
-What limits the exposure instead: the job runs only for a commit on `master` that carries the
+What limits the exposure instead: the job runs only for a commit on `develop` that carries the
 prepared release; the install is frozen to `bun.lock`; Bun does not run the install scripts of
 dependencies (only `lefthook` is trusted, and `LEFTHOOK=0` turns it off); third-party actions are
 pinned to a commit; and the `npm` environment can require a reviewer for every publish (see
@@ -79,7 +79,7 @@ and the GitHub releases in a ledger. The workflow saves that ledger as the artif
 `sisyphus-release-state` (30 days). Use **Re-run failed jobs** on the run, within that time:
 `sis roll --resume` restores the ledger, verifies what is on npm by SHA-512 and what is on GitHub
 by tag and notes, and carries on, so nothing is published twice. A new run of the workflow
-(`workflow_dispatch` on `master`) has no ledger and starts a fresh `--publish-only`: use it only
+(`workflow_dispatch` on `develop`) has no ledger and starts a fresh `--publish-only`: use it only
 for a failure that stopped the release before anything was published, such as a missing trusted
 publisher.
 
@@ -203,7 +203,7 @@ These cannot be done from a pull request. Status as read through the GitHub API 
    rename the packages before the first release.
 2. **Trusted publishing, per package.** Every published package needs its own trusted publisher.
    Today `react-native-otp-inputs` is the one that already exists on npm. After this release
-   pipeline is on `master` (npm expects the workflow file in the repository) and no more than two
+   pipeline is on `develop` (npm expects the workflow file in the repository) and no more than two
    days before merging the version pull request (a new configuration expires unless it publishes
    within two days), open the package's
    [settings](https://www.npmjs.com/package/react-native-otp-inputs/access) and add a trusted
@@ -233,7 +233,7 @@ These cannot be done from a pull request. Status as read through the GitHub API 
       password, which fails in CI (`EOTP`). Choose the shortest expiry that covers the release.
    2. Store it as the **environment secret** `NPM_TOKEN` of the `npm` environment (see GitHub
       step 2 below), not as a repository secret. Only the publish job runs in that environment,
-      and only from `master`; a repository secret would be readable by every workflow. npm tries
+      and only from `develop`; a repository secret would be readable by every workflow. npm tries
       OIDC first and uses the token only as a fallback.
    3. Right after the first release, add a trusted publisher for each new package as in step 2
       (`npm trust github <package> ... --allow-publish`).
@@ -251,17 +251,17 @@ publishing from a public repository.
 
 1. [Actions settings](https://github.com/r5n-labs/react-native-otp-inputs/settings/actions):
    turn **on** "Allow GitHub Actions to create and approve pull requests": the release pull
-   request needs it [disabled: the first run of the release workflow on `master`, on
+   request needs it [disabled: the first run of the release workflow on `develop`, on
 3 December 2026, stopped at "GitHub Actions is not permitted to create or approve pull
 requests"]. Set the default workflow permissions to read-only [currently read-only]. Every
    workflow declares its own permissions.
 2. [Environments](https://github.com/r5n-labs/react-native-otp-inputs/settings/environments):
    create the `npm` environment before the first release, so that it can hold the `NPM_TOKEN`
-   secret [none yet]. Restrict its deployment branches to `master` (the publish job runs only for
-   a push to `master`), and optionally add required reviewers so that each publish waits for
+   secret [none yet]. Restrict its deployment branches to `develop` (the publish job runs only for
+   a push to `develop`), and optionally add required reviewers so that each publish waits for
    approval: with Sisyphus the job that publishes also builds, so this is the gate that stands
    between a merged release pull request and npm.
-3. [Rules](https://github.com/r5n-labs/react-native-otp-inputs/settings/rules): protect `master`
+3. [Rules](https://github.com/r5n-labs/react-native-otp-inputs/settings/rules): protect `develop`
    [not protected]. Require pull requests, block force pushes and deletion, and require one status
    check: **`CI passed`**. It is the last job of [`ci.yml`](./workflows/ci.yml) and fails when
    `Check, build, test`, `Package checks`, `Workflow lint`, the planning job or any
@@ -306,7 +306,7 @@ built and packed from the workspace. They are generated from the manifests (see
 `react` or `react-native` gets a `floor` and a `latest` job, named `React floor`,
 `React Native latest` and so on (`React floor: <package>` when several packages share the kind).
 The floor jobs gate pull requests through `CI passed`; the `latest` jobs are not required, and
-fail a run only on `master` and on the weekly schedule (see the comment in
+fail a run only on `develop` and on the weekly schedule (see the comment in
 [`ci.yml`](./workflows/ci.yml)).
 
 **`react-native` kind** ([`tools/compat-rn.ts`](../tools/compat-rn.ts), `bun test`):
@@ -418,7 +418,7 @@ the branch. It needs `npm` on the path, which resolves the registry. The release
   the channel a title the commit filter skips (`chore:`) and add its tagged stone by hand, and
   read the release pull request before merging it.
 - **Older stable lines:** a stable version below the registry's `latest` must not be published
-  under `latest`. The release workflow only publishes from `master`, so do this by hand.
+  under `latest`. The release workflow only publishes from `develop`, so do this by hand.
 - **Security fixes for an older line** (for example `react-native-otp-inputs` 7.x, supported until
   30 June 2027, see [`SECURITY.md`](../SECURITY.md)): branch from the release tag
   (`react-native-otp-inputs@7.4.0`), fix and bump there, and publish manually with two-factor
@@ -429,11 +429,12 @@ the branch. It needs `npm` on the path, which resolves the registry. The release
 
 This section is the plan for one release and is not part of the generic release flow above.
 
-**Where it stands (3 December 2026).** The v8 code is on `master` (pull request 323). The three
-stones in [`.sisyphus/stones/`](../.sisyphus/stones) (`react-native-otp-inputs` major,
-`@r5n/otp-core` and `@r5n/otp-react` minor) hold the release notes. Nothing is published: the first
-run of the release workflow on `master` stopped when it tried to open the release pull request
-(the Actions setting in [GitHub](#github), step 1).
+**Where it stands (3 December 2026).** The v8 code is on `develop`, the default branch (it was
+`master` until this date). The three stones in [`.sisyphus/stones/`](../.sisyphus/stones)
+(`react-native-otp-inputs` major, `@r5n/otp-core` and `@r5n/otp-react` minor) hold the release
+notes. Nothing is published. The first run of `release-pr.yml` planned the release and pushed
+`sisyphus/release`, then stopped when it tried to open the pull request (the Actions setting in
+[GitHub](#github), step 1), so the first release pull request was opened by hand.
 
 `react-native-otp-inputs` 8 is smoke-tested on the iOS Simulator (iOS 27.1) and on an Android
 emulator (API 35, Pixel 7), both in Expo Go debug builds, and in unit tests; release builds,

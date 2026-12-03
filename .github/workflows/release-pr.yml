@@ -1,6 +1,6 @@
 name: Release PR
 
-# Every push to master opens or updates the "chore(release): ..." pull request from the pending
+# Every push to develop opens or updates the "chore(release): ..." pull request from the pending
 # stones (.sisyphus/stones/) and from the conventional commits since the last release. That pull
 # request already holds every version bump and changelog, so its diff is the release plan.
 # Merging it starts release.yml, which publishes. Nothing is published from this workflow.
@@ -8,7 +8,7 @@ name: Release PR
 
 on:
   push:
-    branches: [master]
+    branches: [develop]
   workflow_dispatch:
 
 concurrency:
@@ -24,7 +24,7 @@ jobs:
     # release pull request), and only for the release branch. The repository name is not part of
     # the condition, so renaming the repository does not need a change here.
     if: >-
-      github.repository_owner == 'r5n-labs' && github.ref == 'refs/heads/master' &&
+      github.repository_owner == 'r5n-labs' && github.ref == 'refs/heads/develop' &&
       !startsWith(github.event.head_commit.message, 'chore(release):')
     runs-on: ubuntu-latest
     timeout-minutes: 15

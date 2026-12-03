@@ -201,7 +201,7 @@ The three packages are versioned independently with
 1. A change that reaches users becomes a stone: a release note with a bump per package. Most are
    read from the conventional-commit title of the merged pull request; a stone written by hand
    (`bun run stone`) carries a longer note.
-2. On `master`, the release workflow keeps a release pull request up to date: it applies the
+2. On `develop`, the release workflow keeps a release pull request up to date: it applies the
    pending stones, bumps versions, writes the changelogs and updates internal dependency ranges.
 3. Merging that pull request publishes the changed packages to npm with provenance, tags them and
    creates GitHub releases.

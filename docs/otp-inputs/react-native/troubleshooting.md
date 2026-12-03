@@ -245,11 +245,11 @@ value, filters the code below its length, or sets its state later (in a transiti
 an `await` or in an asynchronous store), the completion is dropped and the edit is reverted on
 screen first.
 
-One narrow case remains for a parent that normalises (upper-cases, strips spaces). If the user
-completes the code twice before a render has answered the first one, for example a complete code
-your state rejected and then another one you accept, only a report equal to the typed code fires
-`onComplete`: your normalised value could be the answer to the first code, so it is not taken for
-the answer to the second. The field still shows your value. Edits that leave the code incomplete
+One narrow case remains for a parent that normalises (upper-cases, strips spaces). If a complete
+code that your state rejected is followed by another complete code, only a report equal to the
+typed code fires `onComplete`, until your state reports a value other than the one it held before:
+your normalised value could be the answer to the first code, so it is not taken for the answer to
+the second. The field still shows your value. Edits that leave the code incomplete
 never cause this, so keys typed in a burst, or a paste after a rejected key, do fire. Use the
 `casing` option instead of transforming in `onChange`, or read the code from your state when it
 becomes complete.

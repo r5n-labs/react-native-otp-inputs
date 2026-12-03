@@ -109,11 +109,12 @@ With a controlled `value`, `onChange` fires at once and `onComplete` waits for t
 `value`. It fires once if your state holds the complete code, as is or normalised (upper-cased,
 spaces removed; `onComplete` then receives your value), and not if your state kept its previous
 value or holds an incomplete one. Set the state synchronously inside `onChange`, transforming there
-if you need to; for case alone, the `casing` option needs no controlled parent. If the state updates later (a transition, a timer, an asynchronous
-store), the edit is reverted on screen first and `onComplete` can be lost: leave such inputs
-uncontrolled and call `ref.setValue()` when your data is ready. If the user completes the code
-twice before a render answers the first (a complete code your state rejected, then another), a
-normalised value fires nothing and only the exact code does; use `casing` there. See
+if you need to; for case alone, the `casing` option needs no controlled parent. If the state
+updates later (a transition, a timer, an asynchronous store), the edit is reverted on screen first
+and `onComplete` can be lost: leave such inputs uncontrolled and call `ref.setValue()` when your
+data is ready. If a complete code that your state rejected is followed by another complete code, a
+normalised value fires nothing and only the exact code does, until your state reports a value
+other than the one it held before; use `casing` there. See
 [RN forms](react-native/forms-and-validation.md#controlled-or-imperative).
 
 ## Can I have several code inputs on one screen?

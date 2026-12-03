@@ -1,0 +1,60 @@
+# Dependabot version updates: https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference
+# Dependabot supports Bun (bun.lock) for version updates only, not security updates.
+version: 2
+
+updates:
+  - package-ecosystem: github-actions
+    # Workflows, plus the composite action that the workflows share.
+    directories: ["/", "/.github/actions/*"]
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore(deps)
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+  - package-ecosystem: bun
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore(deps)
+    # A dependency joins the first group that matches it.
+    groups:
+      react-native-toolchain:
+        patterns:
+          - react-native
+          - "@react-native/*"
+          - "@types/react"
+          - "@types/react-dom"
+      testing:
+        patterns:
+          - "@types/bun"
+          - happy-dom
+          - "@happy-dom/*"
+          - "@testing-library/*"
+          - test-renderer
+      dev-tooling:
+        patterns: ["*"]
+    ignore:
+      # React is pinned to the exact version the React Native renderer was built for, and
+      # react-dom must equal react. Both move only together with a deliberate React Native upgrade.
+      - dependency-name: react
+      - dependency-name: react-dom
+      # React Native minors are breaking upgrades of the test double's types (the conformance check
+      # compares the double with them); patches are fine.
+      - dependency-name: react-native
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "@react-native/*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # Major upgrades of the language are planned changes.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]

@@ -1,9 +1,0 @@
-Example/
-jest/
-coverage/
-node_modules/
-*.log
-README.md
-CHANGELOG.md
-LICENCE
-__tests__

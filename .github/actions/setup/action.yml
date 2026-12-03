@@ -1,0 +1,45 @@
+name: Set up toolchain
+description: >-
+  Bun from the packageManager field, the Bun package cache keyed on bun.lock, and a frozen install.
+  Every tool of the repository runs on Bun, so Node.js is not set up here: the one job that needs
+  it (publishing to npm) sets it up itself. Check out the repository first.
+
+inputs:
+  install:
+    description: Run `bun install --frozen-lockfile`.
+    default: "true"
+  cache:
+    description: >-
+      Restore and save the Bun package cache and the Bun binary cache. Turn it off in release
+      workflows so that nothing restored from a cache reaches a published package.
+    default: "true"
+
+outputs:
+  bun-version:
+    description: The installed Bun version.
+    value: ${{ steps.bun.outputs.bun-version }}
+
+runs:
+  using: composite
+  steps:
+    # GitHub-owned actions use major tags; third-party actions are pinned to a commit.
+    - name: Set up Bun
+      id: bun
+      uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      with:
+        bun-version-file: package.json
+        no-cache: ${{ inputs.cache != 'true' }}
+
+    - name: Cache Bun packages
+      if: inputs.cache == 'true' && inputs.install == 'true'
+      uses: actions/cache@v6
+      with:
+        path: ~/.bun/install/cache
+        key: bun-${{ runner.os }}-${{ steps.bun.outputs.bun-version }}-${{ hashFiles('bun.lock') }}
+        restore-keys: |
+          bun-${{ runner.os }}-${{ steps.bun.outputs.bun-version }}-
+
+    - name: Install dependencies
+      if: inputs.install == 'true'
+      shell: bash
+      run: bun install --frozen-lockfile

@@ -1,0 +1,118 @@
+{
+  "name": "@r5n/otp-core",
+  "version": "0.0.0",
+  "description": "Framework-agnostic, zero-dependency one-time-code input logic: filtering, paste and SMS code extraction, caret mapping and a tiny store, plus a DOM binder.",
+  "keywords": [
+    "otp",
+    "one-time-code",
+    "one-time-password",
+    "verification-code",
+    "pin",
+    "sms",
+    "autofill",
+    "headless",
+    "framework-agnostic",
+    "input"
+  ],
+  "homepage": "https://github.com/r5n-labs/react-native-otp-inputs/tree/master/packages/otp-core#readme",
+  "bugs": {
+    "url": "https://github.com/r5n-labs/react-native-otp-inputs/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/r5n-labs/react-native-otp-inputs.git",
+    "directory": "packages/otp-core"
+  },
+  "license": "MIT",
+  "author": "Damian Sznajder <damsznajder@gmail.com>",
+  "contributors": [
+    "Michal Kantor <kantorm96@gmail.com>"
+  ],
+  "r5n": {
+    "product": "otp-inputs",
+    "kind": "headless",
+    "size": [
+      {
+        "name": "whole package",
+        "entry": "dist/index.js",
+        "limit": "4.5 kB"
+      },
+      {
+        "name": "extractCode only (tree shaking)",
+        "entry": [
+          {
+            "file": "dist/index.js",
+            "exports": [
+              "extractCode"
+            ]
+          }
+        ],
+        "limit": "1.75 kB"
+      },
+      {
+        "name": "controller and DOM binder (createOtpController and attachOtpInput)",
+        "entry": [
+          {
+            "file": "dist/index.js",
+            "exports": [
+              "createOtpController"
+            ]
+          },
+          {
+            "file": "dist/dom.js",
+            "exports": [
+              "attachOtpInput"
+            ]
+          }
+        ],
+        "limit": "5.9 kB"
+      }
+    ]
+  },
+  "sideEffects": false,
+  "type": "module",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./dom": {
+      "import": {
+        "types": "./dist/dom.d.ts",
+        "default": "./dist/dom.js"
+      },
+      "require": {
+        "types": "./dist/dom.d.cts",
+        "default": "./dist/dom.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.cts",
+  "files": [
+    "dist",
+    "dom",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "bun ../../tools/build.ts",
+    "check": "bun run --bun tsc -p tsconfig.json && bun run --bun tsc -p tsconfig.core.json",
+    "test": "bun test",
+    "test:coverage": "bun test --coverage"
+  },
+  "devDependencies": {
+    "@happy-dom/global-registrator": "^21.0.4",
+    "@types/bun": "^1.4.5"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

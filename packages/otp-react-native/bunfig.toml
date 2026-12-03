@@ -1,0 +1,14 @@
+# Tests run on `bun test --isolate` (see `package.json`): every file gets its own module registry, as
+# in Jest, because development warnings are remembered per module (`src/__tests__/warnings.test.tsx`).
+# Bun reports line and function coverage only (no branch or statement coverage), so the branch
+# logic is guarded by mutation runs made when the suite was migrated (see "Conventions" in
+# docs/monorepo.md).
+[test]
+# The shared preload registers the `react-native` test double; the package's own aliases core.
+preload = ["@r5n/test-react-native/preload", "./test/preload.ts"]
+coverageThreshold = { lines = 1.0, functions = 1.0 }
+coverageReporter = ["text", "lcov"]
+coverageDir = "coverage"
+# Coverage measures `src`; core's sources (loaded through the alias in the preload) and the shared
+# test double have their own package and checks.
+coveragePathIgnorePatterns = ["test/**", "**/__tests__/**", "../otp-core/**", "../test-react-native/**"]

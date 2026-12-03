@@ -1,0 +1,9 @@
+# Tests run on `bun test`. Bun reports line and function coverage only (no branch or statement
+# coverage), so the branch logic is guarded by mutation runs made when the suite was migrated (see
+# "Conventions" in docs/monorepo.md).
+[test]
+preload = ["./test/happy-dom.ts"]
+coverageThreshold = { lines = 1.0, functions = 1.0 }
+coverageReporter = ["text", "lcov"]
+coverageDir = "coverage"
+coveragePathIgnorePatterns = ["test/**"]

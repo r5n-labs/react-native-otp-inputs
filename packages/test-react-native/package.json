@@ -1,0 +1,28 @@
+{
+  "name": "@r5n/test-react-native",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Test support for the React Native packages of this repository: a `react-native` test double for `bun test`, Testing Library helpers and a type-level conformance guard. Never published.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "check": "bun run --bun tsc -p tsconfig.json"
+  },
+  "peerDependencies": {
+    "@testing-library/react-native": ">=14",
+    "react": ">=19.2.3",
+    "react-native": ">=0.86",
+    "test-renderer": ">=1"
+  },
+  "devDependencies": {
+    "@testing-library/react-native": "^14.1.1",
+    "@types/bun": "^1.4.5",
+    "@types/react": "^19.3.3",
+    "react": "19.3.0",
+    "react-native": "0.88.1",
+    "test-renderer": "^1.3.1"
+  }
+}

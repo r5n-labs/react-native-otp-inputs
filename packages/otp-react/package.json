@@ -1,0 +1,97 @@
+{
+  "name": "@r5n/otp-react",
+  "version": "0.0.0",
+  "description": "Headless one-time code input for React DOM: one real input, any number of visual slots, with autofill and paste.",
+  "keywords": [
+    "otp",
+    "otp-input",
+    "one-time-password",
+    "one-time-code",
+    "verification-code",
+    "pin",
+    "autofill",
+    "react",
+    "headless"
+  ],
+  "homepage": "https://github.com/r5n-labs/react-native-otp-inputs/tree/master/packages/otp-react#readme",
+  "bugs": {
+    "url": "https://github.com/r5n-labs/react-native-otp-inputs/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/r5n-labs/react-native-otp-inputs.git",
+    "directory": "packages/otp-react"
+  },
+  "license": "MIT",
+  "author": "Damian Sznajder <damsznajder@gmail.com>",
+  "contributors": [
+    "Michal Kantor <kantorm96@gmail.com>"
+  ],
+  "r5n": {
+    "product": "otp-inputs",
+    "kind": "react",
+    "size": [
+      {
+        "name": "with @r5n/otp-core",
+        "entry": "dist/index.js",
+        "include": [
+          "@r5n/otp-core"
+        ],
+        "limit": "8.4 kB"
+      },
+      {
+        "name": "alone",
+        "entry": "dist/index.js",
+        "limit": "2.9 kB"
+      }
+    ]
+  },
+  "sideEffects": false,
+  "type": "module",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.cts",
+  "files": [
+    "dist",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "bun ../../tools/build.ts",
+    "check": "bun run --bun tsc -p tsconfig.json",
+    "test": "bun test",
+    "test:coverage": "bun test --coverage"
+  },
+  "dependencies": {
+    "@r5n/otp-core": "workspace:^"
+  },
+  "peerDependencies": {
+    "react": ">=19"
+  },
+  "devDependencies": {
+    "@happy-dom/global-registrator": "^21.0.4",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.14",
+    "@types/bun": "^1.4.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

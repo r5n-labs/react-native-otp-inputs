@@ -1,0 +1,102 @@
+{
+  "name": "react-native-otp-inputs",
+  "version": "7.4.0",
+  "description": "One-time code input for React Native: one native TextInput, any number of visual cells, with OS autofill and paste.",
+  "keywords": [
+    "otp",
+    "otp-input",
+    "one-time-password",
+    "one-time-code",
+    "verification-code",
+    "sms",
+    "autofill",
+    "react-native",
+    "expo",
+    "inputs"
+  ],
+  "homepage": "https://github.com/r5n-labs/react-native-otp-inputs/tree/master/packages/otp-react-native#readme",
+  "bugs": {
+    "url": "https://github.com/r5n-labs/react-native-otp-inputs/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/r5n-labs/react-native-otp-inputs.git",
+    "directory": "packages/otp-react-native"
+  },
+  "license": "MIT",
+  "author": "Damian Sznajder <damsznajder@gmail.com>",
+  "contributors": [
+    "Michal Kantor <kantorm96@gmail.com>"
+  ],
+  "r5n": {
+    "product": "otp-inputs",
+    "kind": "react-native",
+    "flagship": true,
+    "size": [
+      {
+        "name": "with @r5n/otp-core (production)",
+        "entry": "lib/module/index.js",
+        "include": [
+          "@r5n/otp-core"
+        ],
+        "limit": "9.95 kB"
+      },
+      {
+        "name": "alone (production)",
+        "entry": "lib/module/index.js",
+        "limit": "5.85 kB"
+      }
+    ]
+  },
+  "type": "module",
+  "sideEffects": false,
+  "main": "./lib/commonjs/index.js",
+  "module": "./lib/module/index.js",
+  "types": "./lib/typescript/commonjs/src/index.d.ts",
+  "react-native": "./lib/module/index.js",
+  "source": "./src/index.ts",
+  "exports": {
+    ".": {
+      "react-native-otp-inputs-source": "./src/index.ts",
+      "import": {
+        "types": "./lib/typescript/module/src/index.d.ts",
+        "default": "./lib/module/index.js"
+      },
+      "require": {
+        "types": "./lib/typescript/commonjs/src/index.d.ts",
+        "default": "./lib/commonjs/index.js"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "lib",
+    "CHANGELOG.md",
+    "!**/__tests__",
+    "!**/__fixtures__",
+    "!**/__mocks__"
+  ],
+  "scripts": {
+    "build": "bun ../../tools/build.ts",
+    "check": "bun run --bun tsc -p tsconfig.json",
+    "test": "bun test --isolate",
+    "test:coverage": "bun test --isolate --coverage"
+  },
+  "dependencies": {
+    "@r5n/otp-core": "workspace:^"
+  },
+  "peerDependencies": {
+    "react": ">=19.2.3",
+    "react-native": ">=0.86"
+  },
+  "devDependencies": {
+    "@r5n/test-react-native": "workspace:*",
+    "@testing-library/react-native": "^14.1.1",
+    "@types/bun": "^1.4.5",
+    "@types/react": "^19.3.3",
+    "react": "19.3.0",
+    "react-native": "0.88.1",
+    "test-renderer": "^1.3.1"
+  }
+}

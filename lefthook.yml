@@ -1,0 +1,7 @@
+# Git hooks (https://lefthook.dev). `bun install` installs them through the lefthook package; the
+# hook script calls lefthook's native binary, and Biome runs on Bun. Reinstall manually with
+# `bun run --bun lefthook install`.
+pre-commit:
+  jobs:
+    - name: biome
+      run: bun run --bun biome check --staged --no-errors-on-unmatched --files-ignore-unknown=true

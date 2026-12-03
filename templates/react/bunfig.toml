@@ -1,0 +1,8 @@
+# Tests run on `bun test`. Bun reports line and function coverage only (no branch or statement
+# coverage), so keep the logic in small functions that the tests exercise through their results.
+[test]
+preload = ["./test/happy-dom.ts"]
+coverageThreshold = { lines = 0.95, functions = 0.95 }
+coverageReporter = ["text", "lcov"]
+coverageDir = "coverage"
+coveragePathIgnorePatterns = ["test/**", "**/dist/**"]

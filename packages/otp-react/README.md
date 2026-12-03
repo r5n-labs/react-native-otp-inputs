@@ -14,6 +14,12 @@ data attributes. Behaviour comes from
 - React 19 and later, StrictMode, server rendering and hydration (also under a strict Content
   Security Policy), Next.js App Router (`'use client'` is kept in the build).
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/r5n-labs/react-native-otp-inputs/develop/docs/assets/react-web.gif" alt="Six slots in two groups of three fill one by one in a browser, then Verified appears" width="60%" />
+</p>
+
+<p align="center"><sub>Chromium. The component and the stylesheet are in the <a href="https://github.com/r5n-labs/react-native-otp-inputs/blob/develop/docs/otp-inputs/examples.md#verify-an-email">examples</a>.</sub></p>
+
 ## Install
 
 ```sh

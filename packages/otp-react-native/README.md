@@ -11,6 +11,14 @@ work as on a normal text field; the cells only draw its value. Behaviour comes f
 - Style props for every state, `renderCell` for your own cells, `useOtpInput` for your own layout.
 - No native code: Expo Go works, and the package does not depend on the architecture.
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/r5n-labs/react-native-otp-inputs/develop/docs/assets/rn-basic.gif" alt="Six cells fill one by one as digits are typed, then Verified appears" width="32%" />
+  <img src="https://raw.githubusercontent.com/r5n-labs/react-native-otp-inputs/develop/docs/assets/rn-error.gif" alt="A wrong code turns the cells red, the field clears itself and the right code is accepted" width="32%" />
+  <img src="https://raw.githubusercontent.com/r5n-labs/react-native-otp-inputs/develop/docs/assets/rn-grouped.gif" alt="A masked six digit PIN in two groups of three" width="32%" />
+</p>
+
+<p align="center"><sub>Expo Go on the iOS Simulator. The code for each recording is in the <a href="https://github.com/r5n-labs/react-native-otp-inputs/blob/develop/docs/otp-inputs/examples.md">examples</a>.</sub></p>
+
 **Verification.** v8 was smoke-tested on the iOS Simulator (iOS 27.1) and on an Android emulator
 (API 35, Pixel 7), both in Expo Go (debug builds), and in unit tests. Not verified: release builds,
 physical devices, Samsung Keyboard/SwiftKey, hardware keyboards, TalkBack gestures and focus order,

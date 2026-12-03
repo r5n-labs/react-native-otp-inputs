@@ -1,6 +1,6 @@
 # Getting started with React Native
 
-`react-native-otp-inputs` draws a row of cells over one invisible `TextInput`. Typing, deletion,
+`@r5n/otp-react-native` draws a row of cells over one invisible `TextInput`. Typing, deletion,
 the long-press Paste menu, iOS and Android one-time-code autofill and screen-reader focus all
 belong to that one native field; the component only renders its value. Behaviour comes from
 [`@r5n/otp-core`](../core/overview.md), which the package depends on.
@@ -22,11 +22,11 @@ What the test suite actually runs is listed under
 ## Install
 
 ```sh
-npm install react-native-otp-inputs
+npm install @r5n/otp-react-native
 ```
 
 With another package manager, use `yarn add`, `pnpm add` or `bun add` instead. In an Expo project
-you can also run `npx expo install react-native-otp-inputs`; it hands the
+you can also run `npx expo install @r5n/otp-react-native`; it hands the
 package to your package manager. The package contains no native code, so Expo Go runs it without
 a development build. There is no peer dependency to add: v7's `@react-native-clipboard/clipboard`
 is no longer needed.
@@ -36,7 +36,7 @@ is no longer needed.
 ```tsx
 import { useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
-import { OtpInput } from 'react-native-otp-inputs';
+import { OtpInput } from '@r5n/otp-react-native';
 import { verifyCode } from './api';
 
 export function VerifyScreen() {
@@ -86,7 +86,7 @@ component keep it. When controlled:
 
 ```tsx
 import { useState } from 'react';
-import { OtpInput } from 'react-native-otp-inputs';
+import { OtpInput } from '@r5n/otp-react-native';
 import { verifyCode } from './api';
 
 export function ControlledCode() {
@@ -128,7 +128,7 @@ import type {
   OtpInputRef,
   UseOtpInputOptions,
   UseOtpInputResult,
-} from 'react-native-otp-inputs';
+} from '@r5n/otp-react-native';
 
 export type Props = Pick<OtpInputProps, 'length' | 'onComplete'>;
 export type Ref = OtpInputRef;
@@ -149,7 +149,8 @@ uses) or `jest-expo`. See [testing](testing.md).
 
 ## Upgrading from v7
 
-`import OtpInputs from 'react-native-otp-inputs'` still works and accepts the v7 props, with a
+The package has a new name: install `@r5n/otp-react-native` in place of `react-native-otp-inputs`.
+`import OtpInputs from '@r5n/otp-react-native'` still works and accepts the v7 props, with a
 deprecation warning in development. Some screens render differently without a warning; read the
 [migration guide](../migration/v7-to-v8.md), starting with
 [things that look different](../migration/v7-to-v8.md#things-that-look-different-after-upgrading).

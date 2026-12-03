@@ -1,6 +1,6 @@
 # React Native API reference
 
-Everything `react-native-otp-inputs` exports, with defaults and platform notes. Every name below was
+Everything `@r5n/otp-react-native` exports, with defaults and platform notes. Every name below was
 cross-checked against the package's built declarations (`lib/typescript/module/src/index.d.ts`), and
 every example on this page is type-checked against the packed package.
 
@@ -24,7 +24,7 @@ every example on this page is type-checked against the packed package.
 
 ```tsx
 import { useRef } from 'react';
-import { OtpInput, type OtpInputRef } from 'react-native-otp-inputs';
+import { OtpInput, type OtpInputRef } from '@r5n/otp-react-native';
 import { verifyCode } from './api';
 
 export function VerifyScreen() {
@@ -276,7 +276,7 @@ keyboard-avoiding layout where the code field is on screen when it gains focus:
 
 ```tsx
 import { useRef } from 'react';
-import { OtpInput, type OtpInputRef } from 'react-native-otp-inputs';
+import { OtpInput, type OtpInputRef } from '@r5n/otp-react-native';
 
 type Frame = { y: number; height: number };
 

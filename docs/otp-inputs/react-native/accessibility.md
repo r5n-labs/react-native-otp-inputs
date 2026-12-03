@@ -60,7 +60,7 @@ the announcement. If you show an error message, render it as text near the field
 ## Localising
 
 ```tsx
-import { OtpInput } from 'react-native-otp-inputs';
+import { OtpInput } from '@r5n/otp-react-native';
 
 export function PolishCode({ error }: { error: boolean }) {
   return (

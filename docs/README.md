@@ -11,11 +11,11 @@ about the repository itself sit at the top level.
 One-time code inputs built from one real text field with cells drawn over it: a headless core and
 adapters for React Native and React. Index: [OTP inputs documentation](otp-inputs/README.md).
 
-| Package                   | For                    | Start here                                                    | Reference                                       |
-| ------------------------- | ---------------------- | ------------------------------------------------------------- | ----------------------------------------------- |
-| `react-native-otp-inputs` | React Native and Expo  | [Getting started](otp-inputs/react-native/getting-started.md) | [API reference](otp-inputs/react-native/api.md) |
-| `@r5n/otp-react`          | React DOM              | [Getting started](otp-inputs/react/getting-started.md)        | [API reference](otp-inputs/react/api.md)        |
-| `@r5n/otp-core`           | Any framework, or none | [Overview](otp-inputs/core/overview.md)                       | [API reference](otp-inputs/core/api.md)         |
+| Package                 | For                    | Start here                                                    | Reference                                       |
+| ----------------------- | ---------------------- | ------------------------------------------------------------- | ----------------------------------------------- |
+| `@r5n/otp-react-native` | React Native and Expo  | [Getting started](otp-inputs/react-native/getting-started.md) | [API reference](otp-inputs/react-native/api.md) |
+| `@r5n/otp-react`        | React DOM              | [Getting started](otp-inputs/react/getting-started.md)        | [API reference](otp-inputs/react/api.md)        |
+| `@r5n/otp-core`         | Any framework, or none | [Overview](otp-inputs/core/overview.md)                       | [API reference](otp-inputs/core/api.md)         |
 
 Also: [which package to use](otp-inputs/getting-started.md),
 [examples with recordings](otp-inputs/examples.md),

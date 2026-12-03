@@ -26,7 +26,7 @@ any `<input>`.
 
 | You are building with                                     | Use                                                                        |
 | --------------------------------------------------------- | -------------------------------------------------------------------------- |
-| React Native (including Expo)                             | `react-native-otp-inputs` (built on this package)                          |
+| React Native (including Expo)                             | `@r5n/otp-react-native` (built on this package)                            |
 | React DOM                                                 | `@r5n/otp-react` (built on this package)                                   |
 | Vue, Svelte, Solid, Angular, Lit, web components, vanilla | `@r5n/otp-core` + `@r5n/otp-core/dom` and a [recipe](../recipes/README.md) |
 | A non-DOM renderer (canvas, terminal, a native bridge)    | `@r5n/otp-core` alone: call `controller.input()` from your events          |

@@ -32,7 +32,7 @@ import {
   type OtpInputRef,
   type UseOtpInputOptions,
   useOtpInput,
-} from 'react-native-otp-inputs';
+} from '@r5n/otp-react-native';
 
 function PillCell({ cell, last }: { cell: OtpInputCellState; last: boolean }) {
   return (
@@ -95,7 +95,7 @@ Use it like `OtpInput`:
 
 ```tsx
 import { useRef } from 'react';
-import type { OtpInputRef } from 'react-native-otp-inputs';
+import type { OtpInputRef } from '@r5n/otp-react-native';
 import { verifyCode } from './api';
 import { PillOtpInput } from './pill-otp-input';
 
@@ -132,7 +132,7 @@ input; it is a no-op while `disabled`, and the `Pressable` stays out of the acce
 
 ```tsx
 import { Pressable, Text, TextInput, View } from 'react-native';
-import { useOtpInput } from 'react-native-otp-inputs';
+import { useOtpInput } from '@r5n/otp-react-native';
 
 export function DetachedInput() {
   const otp = useOtpInput({ length: 4 });

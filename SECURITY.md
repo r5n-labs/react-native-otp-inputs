@@ -2,13 +2,12 @@
 
 ## Supported versions
 
-| Package                   | Version          | Supported                               |
-| ------------------------- | ---------------- | --------------------------------------- |
-| `react-native-otp-inputs` | 8.x              | Yes                                     |
-| `react-native-otp-inputs` | 7.x              | Security fixes only, until 30 June 2027 |
-| `react-native-otp-inputs` | < 7              | No                                      |
-| `@r5n/otp-core`           | latest 0.x minor | Yes                                     |
-| `@r5n/otp-react`          | latest 0.x minor | Yes                                     |
+| Package                   | Version          | Supported                              |
+| ------------------------- | ---------------- | -------------------------------------- |
+| `@r5n/otp-react-native`   | 8.x              | Yes                                    |
+| `react-native-otp-inputs` | 7.x and older    | No: renamed to `@r5n/otp-react-native` |
+| `@r5n/otp-core`           | latest 0.x minor | Yes                                    |
+| `@r5n/otp-react`          | latest 0.x minor | Yes                                    |
 
 ## Reporting a vulnerability
 

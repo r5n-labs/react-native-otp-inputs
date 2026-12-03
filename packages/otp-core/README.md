@@ -107,7 +107,7 @@ otp.getSnapshot().value; // => '654321'
 
 | Environment             | Use                              | Verified                                                        |
 | ----------------------- | -------------------------------- | --------------------------------------------------------------- |
-| React Native            | [`react-native-otp-inputs`][rn]  | that package's tests                                            |
+| React Native            | [`@r5n/otp-react-native`][rn]    | that package's tests                                            |
 | React DOM               | [`@r5n/otp-react`][react]        | that package's tests                                            |
 | Vanilla, web components | this package + [recipe][vanilla] | executed in happy-dom, type-checked                             |
 | Vue 3.5                 | this package + [recipe][vue]     | executed in happy-dom (Vue 3.5.46), `vue-tsc`                   |

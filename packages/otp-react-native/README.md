@@ -1,4 +1,4 @@
-# react-native-otp-inputs
+# @r5n/otp-react-native
 
 One-time code input for React Native. One invisible `TextInput` lies over the cells, so typing,
 deletion, the long-press Paste menu, iOS and Android one-time-code autofill and screen readers all
@@ -30,7 +30,7 @@ real SMS autofill, API levels other than 35, and the Android clipboard read on w
 ## Install
 
 ```sh
-npm install react-native-otp-inputs
+npm install @r5n/otp-react-native
 ```
 
 Peer dependencies: `react-native` 0.86 or later and `react` 19.2.3 or later. There is nothing else to
@@ -43,7 +43,7 @@ and Expo Go runs it. An app on an older React Native or React stays on 7.x; see 
 **Basic.**
 
 ```tsx
-import { OtpInput } from 'react-native-otp-inputs';
+import { OtpInput } from '@r5n/otp-react-native';
 
 export function VerifyScreen({ verify }: { verify: (code: string) => void }) {
   return <OtpInput length={6} autoFocus onComplete={verify} />;
@@ -58,7 +58,7 @@ asynchronous state, leave the input uncontrolled and call `ref.setValue()` or `r
 
 ```tsx
 import { useState } from 'react';
-import { OtpInput } from 'react-native-otp-inputs';
+import { OtpInput } from '@r5n/otp-react-native';
 
 export function ControlledCode({ verify }: { verify: (code: string) => Promise<boolean> }) {
   const [code, setCode] = useState('');
@@ -87,7 +87,7 @@ and `placeholder` working.
 
 ```tsx
 import { StyleSheet, Text, View } from 'react-native';
-import { OtpInput, type OtpInputCellState } from 'react-native-otp-inputs';
+import { OtpInput, type OtpInputCellState } from '@r5n/otp-react-native';
 
 function renderCell(cell: OtpInputCellState) {
   return (
@@ -120,7 +120,7 @@ const styles = StyleSheet.create({
 
 ```tsx
 import { Text } from 'react-native';
-import { OtpInput } from 'react-native-otp-inputs';
+import { OtpInput } from '@r5n/otp-react-native';
 
 export function GroupedCode() {
   return <OtpInput length={6} groups={[3, 3]} renderSeparator={() => <Text>-</Text>} />;
@@ -135,7 +135,7 @@ text without a code, such as the listener's `'Timeout Error.'`.
 import Clipboard from '@react-native-clipboard/clipboard';
 import { useEffect, useRef } from 'react';
 import { Platform } from 'react-native';
-import { OtpInput, type OtpInputRef } from 'react-native-otp-inputs';
+import { OtpInput, type OtpInputRef } from '@r5n/otp-react-native';
 import { removeListener, startOtpListener } from 'react-native-otp-verify';
 
 export function AutofilledCode({ verify }: { verify: (code: string) => void }) {
@@ -180,12 +180,13 @@ Headless: `useOtpInput(options)` returns the cell states, the hidden input's pro
 
 ## Upgrading from v7
 
-The v7 default export still works and accepts the v7 props, with a deprecation warning in
-development; it will be removed in the next major version:
+The package has a new name: uninstall `react-native-otp-inputs` and install
+`@r5n/otp-react-native`. The v7 default export still works and accepts the v7 props, with a
+deprecation warning in development; it will be removed in the next major version:
 
 ```tsx
 // illustrative: deprecated
-import OtpInputs from 'react-native-otp-inputs';
+import OtpInputs from '@r5n/otp-react-native';
 ```
 
 Clipboard autofill is now off unless you pass a `clipboard` provider, and a few behaviours changed.

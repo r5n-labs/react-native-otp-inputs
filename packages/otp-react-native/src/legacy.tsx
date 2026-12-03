@@ -130,7 +130,7 @@ const checkNumberOfInputs = (numberOfInputs: number): void => {
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     throw new RangeError(
-      `react-native-otp-inputs: invalid \`numberOfInputs\` (${String(numberOfInputs)}), which v8 ` +
+      `@r5n/otp-react-native: invalid \`numberOfInputs\` (${String(numberOfInputs)}), which v8 ` +
         `passes to OtpInput as \`length\`: ${reason}`,
     );
   }
@@ -150,7 +150,7 @@ const toProvider = (
  * v7-compatible wrapper around {@link OtpInput}, kept for one major version: accepts any
  * character (`charset: 'any'`) and dismisses the keyboard on completion, as v7 did.
  *
- * @deprecated Use the named export: `import { OtpInput } from 'react-native-otp-inputs'`.
+ * @deprecated Use the named export: `import { OtpInput } from '@r5n/otp-react-native'`.
  */
 export const OtpInputs = forwardRef<OtpInputsRef, OtpInputsProps>(function OtpInputs(
   {
@@ -254,7 +254,7 @@ export const OtpInputs = forwardRef<OtpInputsRef, OtpInputsProps>(function OtpIn
     warnOnce(
       'deprecated',
       'the default export (the v7 API) is deprecated and will be removed in the next major version. ' +
-        "Use `import { OtpInput } from 'react-native-otp-inputs'`; see the migration guide. " +
+        "Use `import { OtpInput } from '@r5n/otp-react-native'`; see the migration guide. " +
         'Clipboard autofill is now off unless you pass a `clipboard` provider.',
     );
   }, []);

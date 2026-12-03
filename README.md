@@ -7,9 +7,10 @@ Open-source frontend packages for React Native and the web, grouped by product. 
 headless core with no framework dependency and adapters for React and React Native; every package
 is published to npm on its own.
 
-Looking for `react-native-otp-inputs`? It is the React Native package of the first product,
-[OTP inputs](#otp-inputs), and its README is in
-[`packages/otp-react-native`](packages/otp-react-native/README.md).
+Looking for `react-native-otp-inputs`? Its successor is `@r5n/otp-react-native`, the React Native
+package of the first product, [OTP inputs](#otp-inputs); its README is in
+[`packages/otp-react-native`](packages/otp-react-native/README.md). Version 7 stays on npm under
+the old name.
 
 ## OTP inputs
 
@@ -34,11 +35,11 @@ drawn over it**, so the platform keeps typing, deletion, paste, SMS autofill and
 - **Small.** 9.0 kB for React Native and 7.6 kB for the web package, each with `@r5n/otp-core`,
   minified and gzipped (`bun run size`).
 
-| Package                                                          | npm                                                                                                                   | For                                                |
-| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| [`react-native-otp-inputs`](packages/otp-react-native/README.md) | [![npm](https://img.shields.io/npm/v/react-native-otp-inputs)](https://www.npmjs.com/package/react-native-otp-inputs) | React Native and Expo                              |
-| [`@r5n/otp-react`](packages/otp-react/README.md)                 | [![npm](https://img.shields.io/npm/v/@r5n/otp-react)](https://www.npmjs.com/package/@r5n/otp-react)                   | React DOM: Vite, Next.js, Remix and React Router   |
-| [`@r5n/otp-core`](packages/otp-core/README.md)                   | [![npm](https://img.shields.io/npm/v/@r5n/otp-core)](https://www.npmjs.com/package/@r5n/otp-core)                     | Any framework, or none: the logic and a DOM binder |
+| Package                                                        | npm                                                                                                               | For                                                |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| [`@r5n/otp-react-native`](packages/otp-react-native/README.md) | [![npm](https://img.shields.io/npm/v/@r5n/otp-react-native)](https://www.npmjs.com/package/@r5n/otp-react-native) | React Native and Expo                              |
+| [`@r5n/otp-react`](packages/otp-react/README.md)               | [![npm](https://img.shields.io/npm/v/@r5n/otp-react)](https://www.npmjs.com/package/@r5n/otp-react)               | React DOM: Vite, Next.js, Remix and React Router   |
+| [`@r5n/otp-core`](packages/otp-core/README.md)                 | [![npm](https://img.shields.io/npm/v/@r5n/otp-core)](https://www.npmjs.com/package/@r5n/otp-core)                 | Any framework, or none: the logic and a DOM binder |
 
 `@r5n/otp-core` holds all the behaviour (filtering, finding a code in a pasted SMS, the caret,
 completion, the state of every cell) and a DOM binder for any `<input>`, with recipes for Vue,
@@ -49,11 +50,11 @@ Svelte, Solid, Angular, Lit and plain JavaScript. The two adapters are thin laye
 **React Native and Expo.** Peers: `react-native` >= 0.86 and `react` >= 19.2.3.
 
 ```sh
-npm install react-native-otp-inputs
+npm install @r5n/otp-react-native
 ```
 
 ```tsx
-import { OtpInput } from 'react-native-otp-inputs';
+import { OtpInput } from '@r5n/otp-react-native';
 
 export function VerifyScreen({ onCode }: { onCode: (code: string) => void }) {
   return <OtpInput length={6} autoFocus onComplete={onCode} />;
@@ -89,8 +90,9 @@ The slots carry `data-*` attributes and no styles: the
 recording. Any other framework, or none:
 [`@r5n/otp-core`](packages/otp-core/README.md#quick-start).
 
-Upgrading `react-native-otp-inputs` from v7? Read the
-[migration guide](docs/otp-inputs/migration/v7-to-v8.md); the v7 component still works, deprecated.
+Upgrading from `react-native-otp-inputs` v7? The package has a new name. Read the
+[migration guide](docs/otp-inputs/migration/v7-to-v8.md); the v7 component still works from the new
+package, deprecated.
 
 ## Status and verification
 

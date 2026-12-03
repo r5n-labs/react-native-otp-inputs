@@ -13,6 +13,20 @@
 > [known differences to verify](#known-differences-to-verify-on-a-device). Every v8
 > snippet on this page is type-checked against the packed package.
 
+## The package has a new name
+
+v8 is published as **`@r5n/otp-react-native`**. The old name, `react-native-otp-inputs`, stays on
+npm at 7.4.0 and gets no further versions: this project cannot publish to it. Upgrading starts
+with a change of package:
+
+```sh
+npm uninstall react-native-otp-inputs
+npm install @r5n/otp-react-native
+```
+
+Then change the import path in your code. Nothing else is needed to keep a v7 screen running; see
+path A below.
+
 ## Why v8
 
 v7 rendered one `TextInput` per digit and moved the focus from box to box as you typed. Most of its
@@ -64,7 +78,7 @@ You can do A first and B screen by screen. Both exports live in the same package
 
 ## Path A: change nothing
 
-`import OtpInputs from 'react-native-otp-inputs'` still works and accepts every v7 prop. It is a
+`import OtpInputs from '@r5n/otp-react-native'` still works and accepts every v7 prop. It is a
 thin wrapper around `OtpInput` that keeps v7's defaults: 4 boxes, **any character**, the phone pad,
 the `otpInput` test ID base, v7's container style, and `Keyboard.dismiss()` once the code is
 complete. Some screens still render differently; see
@@ -72,7 +86,7 @@ complete. Some screens still render differently; see
 development it prints once:
 
 ```text
-react-native-otp-inputs: the default export (the v7 API) is deprecated and will be removed in the next major version. Use `import { OtpInput } from 'react-native-otp-inputs'`; see the migration guide. Clipboard autofill is now off unless you pass a `clipboard` provider.
+@r5n/otp-react-native: the default export (the v7 API) is deprecated and will be removed in the next major version. Use `import { OtpInput } from '@r5n/otp-react-native'`; see the migration guide. Clipboard autofill is now off unless you pass a `clipboard` provider.
 ```
 
 What is different even when you change nothing:
@@ -84,7 +98,7 @@ What is different even when you change nothing:
    `autofillFromClipboard` or `autofillListenerIntervalMS` without `clipboard`, it warns once:
 
    ```text
-   react-native-otp-inputs: autofillFromClipboard needs a clipboard provider since v8, which has no native dependencies. Pass `clipboard={Clipboard}` (from @react-native-clipboard/clipboard) or `clipboard={{ getString: Clipboard.getStringAsync, hasString: Clipboard.hasStringAsync }}` (expo-clipboard).
+   @r5n/otp-react-native: autofillFromClipboard needs a clipboard provider since v8, which has no native dependencies. Pass `clipboard={Clipboard}` (from @react-native-clipboard/clipboard) or `clipboard={{ getString: Clipboard.getStringAsync, hasString: Clipboard.hasStringAsync }}` (expo-clipboard).
    ```
 
 2. **The clipboard is never written.** v7's `reset()` called `Clipboard.setString('')`; v8's
@@ -137,7 +151,7 @@ What is different even when you change nothing:
     and have no effect. Passing any of them warns once, for example:
 
     ```text
-    react-native-otp-inputs: ignored v7 props (no effect in v8): selectTextOnFocus, maxLength.
+    @r5n/otp-react-native: ignored v7 props (no effect in v8): selectTextOnFocus, maxLength.
     ```
 
 15. **`autoComplete`**: `'off'` turns one-time-code autofill off; any other value turns it on.
@@ -156,7 +170,7 @@ Before (v7), and unchanged on v8 with path A, except that the clipboard needs th
 import Clipboard from '@react-native-clipboard/clipboard';
 import { useRef } from 'react';
 import { Button, View } from 'react-native';
-import OtpInputs, { type OtpInputsRef } from 'react-native-otp-inputs';
+import OtpInputs, { type OtpInputsRef } from '@r5n/otp-react-native';
 
 export function LegacyScreen() {
   const ref = useRef<OtpInputsRef>(null);
@@ -214,7 +228,7 @@ character on the left in every app, `"rtl"` on the right, and `"auto"` follows t
 
 ## Path B: move to `OtpInput`
 
-Import the named export, `import { OtpInput } from 'react-native-otp-inputs'`. It has the v8
+Import the named export, `import { OtpInput } from '@r5n/otp-react-native'`. It has the v8
 defaults, which differ from the wrapper's:
 
 | Behaviour       | Wrapper (path A)           | `OtpInput` (path B)                                       |
@@ -283,7 +297,7 @@ import OtpInputs from 'react-native-otp-inputs';
 
 ```tsx
 import { useState } from 'react';
-import { OtpInput } from 'react-native-otp-inputs';
+import { OtpInput } from '@r5n/otp-react-native';
 import { verifyCode } from './api';
 
 export function BasicAfter() {
@@ -321,7 +335,7 @@ asynchronous state, leave the input uncontrolled (see
 ```tsx
 import { useRef } from 'react';
 import { Button, StyleSheet, View } from 'react-native';
-import { OtpInput, type OtpInputRef } from 'react-native-otp-inputs';
+import { OtpInput, type OtpInputRef } from '@r5n/otp-react-native';
 
 export function StyledAfter({ onCode }: { onCode: (code: string) => void }) {
   const ref = useRef<OtpInputRef>(null);
@@ -362,7 +376,7 @@ wrapper drops that look as soon as you pass a v7 style prop.)
 
 ```tsx
 import Clipboard from '@react-native-clipboard/clipboard';
-import { OtpInput } from 'react-native-otp-inputs';
+import { OtpInput } from '@r5n/otp-react-native';
 import { verifyCode } from './api';
 
 export function ClipboardAfter() {
@@ -427,8 +441,8 @@ Update end-to-end tests that tapped `otpInput-2` or typed into each box: type th
 
 ## Checklist
 
-- [ ] Upgrade `react-native-otp-inputs` to 8.x; React Native is 0.86 or later, React 19.2.3 or later
-      (otherwise stay on 7.x).
+- [ ] Replace `react-native-otp-inputs` with `@r5n/otp-react-native` (8.x); React Native is 0.86
+      or later, React 19.2.3 or later (otherwise stay on `react-native-otp-inputs` 7.x).
 - [ ] Remove `@react-native-clipboard/clipboard` unless you pass it as a provider; rebuild the app.
 - [ ] Development console: no deprecation, clipboard or ignored-prop warnings left, or you know why.
 - [ ] Clipboard autofill: decide whether you still want it (`clipboard` prop or `clipboardAutofill`).

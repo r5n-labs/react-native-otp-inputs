@@ -234,7 +234,9 @@ implemented and unit-tested but not yet verified on a device: Expo Go does not d
 **Cause.** v7 read the clipboard every second and applied whatever was there.
 
 **Fix.** Upgrade to v8. Clipboard autofill takes a baseline when it starts and never applies it,
-and applies each clipboard text at most once.
+and applies each clipboard text at most once. If an old code still fills in on v8 (Android 10 and
+later, when the first read came back empty), switch autofill on from the first focus: see
+[an old code still fills in](autofill-and-clipboard.md#an-old-code-still-fills-in).
 
 ## `onComplete` does not fire for a controlled input
 

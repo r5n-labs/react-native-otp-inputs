@@ -186,8 +186,9 @@ own app:
 How it works:
 
 1. **Baseline.** When autofill starts (on mount, or when you turn it on), the component reads the
-   clipboard once and ignores what it finds. The previous code that is still on the clipboard is
-   therefore never filled in. StrictMode and a screen hidden and shown again by `<Activity>` keep
+   clipboard once and ignores what it finds (an empty answer counts too, see
+   [an old code still fills in](#an-old-code-still-fills-in)). The previous code that is still on
+   the clipboard is therefore never filled in. StrictMode and a screen hidden and shown again by `<Activity>` keep
    the baseline and the texts already seen: they do not read again.
 2. **When it reads.** On focus, when the app returns to the foreground, on Android also when the
    app window regains focus (see the notification shade below), and every `intervalMs`
@@ -217,6 +218,36 @@ notification shade closes. This is implemented and unit-tested but not yet verif
 Expo Go does not deliver that event. If a code copied from the notification does not appear, set
 `intervalMs` (for example 1000) as the fallback, or tap the field again; please report results from
 a development build.
+
+### An old code still fills in
+
+The baseline is the first read that settles, and an empty answer counts: the package cannot tell an
+empty clipboard from one that the system is withholding. Android 10 and later give the clipboard
+only to the app that has focus, so a first read made before the app window has focus can come back
+empty. A code copied long before is then read at the first focus and applied once (#259). This has
+not been run on an Android 10 device.
+
+To make the first read happen when the system allows it, switch autofill on from the first focus
+instead of at mount:
+
+```tsx
+function CodeInput() {
+  const [armed, setArmed] = useState(false);
+
+  return (
+    <OtpInput
+      length={6}
+      onFocus={() => setArmed(true)}
+      clipboardAutofill={armed ? Clipboard : false}
+    />
+  );
+}
+```
+
+The baseline is then taken once the input has focus, and autofill stays on from there. The cost is
+that a code copied before the first focus is ignored, as with any baseline. Turning autofill on
+takes a new baseline, which the package's tests cover; the effect on an Android 10 device is not
+verified.
 
 ### With `@react-native-clipboard/clipboard`
 

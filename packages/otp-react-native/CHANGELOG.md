@@ -1,5 +1,40 @@
 # Changelog
 
+## 8.0.1 (2026-12-03)
+
+### 🪨 Fix a crash of the deprecated default export when the clipboard has no getString, and document the clipboard baseline on Android 10 and later
+
+<details>
+<summary>Description</summary>
+
+  **Fixes**
+  
+  - The deprecated default export no longer throws while rendering when `clipboard` is a value without a `getString` function, for example `{}` or a module that failed to load. It is treated as no clipboard, with the existing development warning when `autofillFromClipboard` is set (#269).
+  
+  **Documentation**
+  
+  - Clipboard autofill: an empty first read counts as the baseline, so on Android 10 and later a code copied long before can still be filled in once. The guide now says so, and shows how to switch autofill on from the first focus (#259). This has not been run on an Android 10 device.
+  - The migration guide no longer says that the library never dismisses the keyboard: the deprecated default export does, once the code is complete (#304).
+</details>
+
+### 🪨 Bug fixes
+
+- [`57648ec`](https://github.com/r5n-labs/react-native-otp-inputs/commit/57648ec) fix(otp-react-native): treat a clipboard without getString as none, and document the baseline (#332)
+  <details>
+  <summary>Details</summary>
+
+  The deprecated default export bound `clipboard.getString` while rendering, so `clipboard={{}}`
+  (untyped callers, or a module that failed to load) threw. Such a value is now no clipboard.
+  
+  Documents that an empty first clipboard read counts as the baseline, so on Android 10 and later a
+  code copied long before can still be filled in once, and how to switch autofill on from the first
+  focus. Corrects the migration guide, which said the library never dismisses the keyboard: the
+  deprecated default export does, once the code is complete.
+  
+  Adds a render-phase warning check for the default export in StrictMode, and a source guard against
+  importing a clipboard package. Adds a patch stone for @r5n/otp-react-native.
+  </details>
+
 ## 8.0.0 (2026-12-03)
 
 ### 🪨 Rewrite on a single native `TextInput` and the headless `@r5n/otp-core`. The v7 component stays available as a deprecated default export. Migration guide: [v7 to v8](https://github.com/r5n-labs/react-native-otp-inputs/blob/develop/docs/otp-inputs/migration/v7-to-v8.md).

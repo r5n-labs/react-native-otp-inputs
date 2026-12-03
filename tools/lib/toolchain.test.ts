@@ -21,7 +21,7 @@ const workflowFiles = (): readonly string[] => [
 ];
 
 /** Tools that start with a Node shebang: on Bun they need `--bun`, or they run on Node. */
-const NODE_TOOLS = ['biome', 'tsc', 'publint', 'attw', 'changeset', 'lefthook'] as const;
+const NODE_TOOLS = ['biome', 'tsc', 'publint', 'attw', 'lefthook'] as const;
 
 /** `command` without the invocations that run on Bun: what is left must not name a Node tool. */
 const withoutBunInvocations = (command: string): string =>
@@ -51,7 +51,8 @@ describe('root scripts', () => {
       'verify',
       'new-package',
       'ci:matrix',
-      'changeset',
+      'stone',
+      'release:preview',
     ]) {
       assert.ok(name in scripts, `${name} is a root script`);
     }
@@ -192,14 +193,19 @@ describe('the workflows', () => {
       assert.match(packages, /setup-node/, 'the packages job is the one that sets Node up');
       assert.match(packages, /check-entries/, 'and it uses Node for the entry-point check');
     }
+    // `sis roll` packs and publishes with npm: Node is set up once, before it runs, and the
+    // workflow checks the npm version that trusted publishing needs.
     const release = read('.github/workflows/release.yml');
     assert.equal(release.match(/setup-node/g)?.length, 1, 'one Node setup in release.yml');
-    const publish = release.slice(release.indexOf('\n  publish:\n'));
-    assert.match(publish, /setup-node/, 'the publish job is the one that sets Node up');
+    assert.ok(
+      release.indexOf('setup-node') < release.indexOf('bun sis roll'),
+      'Node is set up before the release runs npm',
+    );
+    assert.match(release, /npm --version/, 'the npm version is checked');
     assert.doesNotMatch(
-      release.slice(0, release.indexOf('\n  publish:\n')),
-      /setup-node|\bnpm publish\b/,
-      'no earlier job needs Node.js',
+      read('.github/workflows/release-pr.yml'),
+      /setup-node/,
+      'no Node to open the PR',
     );
   });
 });
@@ -210,7 +216,6 @@ describe('the workflows', () => {
  * (`bun --filter <package> test`, `bun tools/x.ts`) without `bun run`, which this check reads.
  */
 const CHECKED_DOCUMENTS: readonly string[] = [
-  '.changeset/README.md',
   '.github/RELEASING.md',
   '.github/pull_request_template.md',
   'CONTRIBUTING.md',

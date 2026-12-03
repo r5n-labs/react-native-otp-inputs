@@ -75,10 +75,10 @@ packages and `tools/`), package lint, tarball and entry-point checks, and size b
 `packages/<product>-<role>`, for example `packages/otp-react-native`; the folder name is not the
 npm name.
 
-- [CONTRIBUTING.md](CONTRIBUTING.md): set-up, scripts, tests, changesets and code style.
+- [CONTRIBUTING.md](CONTRIBUTING.md): set-up, scripts, tests, release notes and code style.
 - [Monorepo guide](docs/monorepo.md): layout, naming, package metadata, adding a package and the
   conventions every package follows.
-- [Release guide](.github/RELEASING.md): how Changesets and the release workflow publish.
+- [Release guide](.github/RELEASING.md): how Sisyphus and the release workflows publish.
 
 ## Documentation
 

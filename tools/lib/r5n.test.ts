@@ -17,25 +17,21 @@ describe('parseR5n', () => {
     assert.deepEqual(parseR5n('@acme/widgets', { product: 'widgets', kind: 'react' }), {
       product: 'widgets',
       kind: 'react',
-      flagship: false,
       tarballAllow: [],
     });
   });
 
-  it('reads the flagship flag and tarball exceptions', () => {
+  it('reads tarball exceptions', () => {
     const block = parseR5n('@acme/widgets', {
       product: 'widgets',
       kind: 'react-native',
-      flagship: true,
       tarball: { allow: [{ path: './src/**', reason: ' ships sources ' }] },
     });
-    assert.equal(block.flagship, true);
     assert.deepEqual(block.tarballAllow, [{ path: 'src/**', reason: 'ships sources' }]);
   });
 
-  it('reads "flagship": false as not a flagship, and accepts digits inside a product', () => {
-    const block = parseR5n('@acme/widgets', { product: 'w2-ui', kind: 'react', flagship: false });
-    assert.equal(block.flagship, false);
+  it('accepts digits inside a product', () => {
+    const block = parseR5n('@acme/widgets', { product: 'w2-ui', kind: 'react' });
     assert.equal(block.product, 'w2-ui');
   });
 
@@ -67,7 +63,11 @@ describe('parseR5n', () => {
       /r5n.kind must be one of headless, react, react-native/,
     ],
     ['an unknown kind', { product: 'widgets', kind: 'vue' }, /r5n.kind/],
-    ['a non-boolean flagship', { product: 'widgets', kind: 'react', flagship: 'yes' }, /flagship/],
+    [
+      'the retired flagship key, which nothing reads any more',
+      { product: 'widgets', kind: 'react', flagship: true },
+      /unknown keys in "r5n": flagship/,
+    ],
     [
       'a tarball block that is not an object',
       { product: 'w', kind: 'react', tarball: [] },

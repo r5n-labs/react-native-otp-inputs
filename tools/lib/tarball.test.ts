@@ -107,7 +107,7 @@ describe('a valid package', () => {
     });
   }
 
-  it('accepts a CHANGELOG, which Changesets writes at release time, and a LICENSE.md', () => {
+  it('accepts a CHANGELOG, which the release writes, and a LICENSE.md', () => {
     const subject = draft('react');
     subject.files = [
       ...subject.files.filter((file) => file !== 'LICENSE'),

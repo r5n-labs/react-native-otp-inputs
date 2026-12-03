@@ -1,7 +1,7 @@
 /**
  * Creates a workspace package from `templates/<kind>/`: manifest (with its `r5n` block), build,
  * TypeScript and test configuration, a size budget (`r5n.size`), a smoke test, a README, the
- * changeset of its first release and the product's docs folder. It never overwrites anything and
+ * stone of its first release and the product's docs folder. It never overwrites anything and
  * prints the steps it cannot do itself.
  *
  *   bun run new-package -- --product calendar --kind react-native --name react-native-calendar \
@@ -31,7 +31,7 @@ const report = (plan: GenerationPlan, dryRun: boolean): void => {
       ? `docs/${rendered.product}/ exists: its README is left untouched.`
       : `${verb} ${rendered.docs.path}`,
   );
-  console.log(`${verb} ${rendered.changeset.path} (minor: the first release of ${rendered.name})`);
+  console.log(`${verb} ${rendered.stone.path} (minor: the first release of ${rendered.name})`);
 };
 
 runMain('New package', async () => {

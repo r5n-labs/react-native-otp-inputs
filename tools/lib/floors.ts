@@ -14,7 +14,7 @@
  * React Native version that reactnative.dev/releases lists as Active or End of Cycle when the
  * major version is released, with the React version that release itself accepts. The React floor of
  * a web package follows React, not React Native. Floors are raised only in a major release, with
- * the reason in the changeset. Last checked on 2026-12-02: React Native 0.86 (End of Cycle), 0.87
+ * the reason in the stone. Last checked on 2026-12-02: React Native 0.86 (End of Cycle), 0.87
  * and 0.88 (Active) were supported; `react-native@0.86` declares `react@^19.2.3`.
  */
 import type { PackageKind } from './r5n.ts';

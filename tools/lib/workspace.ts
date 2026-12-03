@@ -93,12 +93,16 @@ export const githubRepository = (): string => {
   return repository;
 };
 
-/** The branch releases come from, `baseBranch` of the Changesets config (its default is `main`). */
+/**
+ * The branch releases come from: `vcs.defaultBranch` of `biome.json`, the one place the repository
+ * already names it for its tools (the release workflows list it in their triggers).
+ */
 export const baseBranch = (): string => {
-  const config = readJson(join(repoRoot, '.changeset', 'config.json'), 'read Changesets config');
+  const config = readJson(join(repoRoot, 'biome.json'), 'read Biome config');
+  const vcs = typeof config === 'object' && config !== null && 'vcs' in config ? config.vcs : null;
   const branch =
-    typeof config === 'object' && config !== null && 'baseBranch' in config
-      ? config.baseBranch
+    typeof vcs === 'object' && vcs !== null && 'defaultBranch' in vcs
+      ? vcs.defaultBranch
       : undefined;
   return typeof branch === 'string' ? branch : 'main';
 };
@@ -228,9 +232,8 @@ export const privateDependencies = (
   );
 
 /**
- * Every public package must declare its `r5n` block, may not install a private workspace package
- * (it would never be on npm), and a product has at most one flagship (the package whose releases
- * take GitHub's "Latest" badge).
+ * Every public package must declare its `r5n` block and may not install a private workspace
+ * package (it would never be on npm).
  */
 export const requirePublicMetadata = (
   packages: readonly WorkspacePackage[],
@@ -256,21 +259,7 @@ export const requirePublicMetadata = (
       );
     }
   }
-  const typed = packages.filter((pkg): pkg is PublicPackage => pkg.r5n !== undefined);
-  const flagships = new Map<string, string>();
-  for (const pkg of typed.filter((candidate) => candidate.r5n.flagship)) {
-    const other = flagships.get(pkg.r5n.product);
-    if (other !== undefined) {
-      throw scriptError(
-        'WorkspaceInvalid',
-        'read public packages',
-        { product: pkg.r5n.product, flagships: [other, pkg.name] },
-        'a product can have only one flagship package',
-      );
-    }
-    flagships.set(pkg.r5n.product, pkg.name);
-  }
-  return typed;
+  return packages.filter((pkg): pkg is PublicPackage => pkg.r5n !== undefined);
 };
 
 /** The public packages among `packages`, validated, in publish order (dependencies first). */

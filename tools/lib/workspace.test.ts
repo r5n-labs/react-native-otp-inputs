@@ -135,29 +135,6 @@ describe('requirePublicMetadata', () => {
         error.message.includes('widgets-a'),
     );
   });
-
-  it('allows one flagship per product', () => {
-    const packages = [
-      publicPackage({ name: 'a', kind: 'react', product: 'one', flagship: true }),
-      publicPackage({ name: 'b', kind: 'react', product: 'two', flagship: true }),
-      publicPackage({ name: 'c', kind: 'react', product: 'one' }),
-    ];
-    assert.equal(requirePublicMetadata(packages, new Set()).length, 3);
-  });
-
-  it('rejects two flagships in one product', () => {
-    const packages = [
-      publicPackage({ name: 'a', kind: 'react', product: 'one', flagship: true }),
-      publicPackage({ name: 'b', kind: 'react-native', product: 'one', flagship: true }),
-    ];
-    assert.throws(
-      () => requirePublicMetadata(packages, new Set()),
-      (error: unknown) =>
-        isScriptError(error) &&
-        error.message.includes('only one flagship') &&
-        error.message.includes('product=one'),
-    );
-  });
 });
 
 describe('a public package may not install a private workspace package', () => {

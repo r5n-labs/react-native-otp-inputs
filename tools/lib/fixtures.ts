@@ -12,7 +12,6 @@ export interface PackageSpec {
   readonly name: string;
   readonly kind: PackageKind;
   readonly product?: string;
-  readonly flagship?: boolean;
   readonly version?: string;
   readonly dir?: string;
   readonly manifest?: PackageManifest;
@@ -31,7 +30,6 @@ export const publicPackage = (spec: PackageSpec): PublicPackage => {
     r5n: {
       product: spec.product ?? 'widgets',
       kind: spec.kind,
-      flagship: spec.flagship === true,
       tarballAllow: spec.allow ?? [],
     },
   };

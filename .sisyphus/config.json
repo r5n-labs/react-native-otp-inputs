@@ -1,0 +1,110 @@
+{
+  "$schema": "https://raw.githubusercontent.com/r5n-labs/clis/refs/heads/develop/packages/sisyphus/schema.json",
+  "changelog": {
+    "append": false,
+    "filename": "CHANGELOG.md",
+    "generate": true,
+    "packageHeader": "{version} ({date})",
+    "root": false,
+    "rootHeader": "{date} - {packages}",
+    "sections": {
+      "breaking": "Breaking changes",
+      "build": "Build",
+      "chore": "Chores",
+      "ci": "CI",
+      "dependencies": "Dependency updates",
+      "docs": "Documentation",
+      "feat": "Features",
+      "fix": "Bug fixes",
+      "other": "Other changes",
+      "perf": "Performance",
+      "refactor": "Refactoring",
+      "style": "Styling",
+      "test": "Tests"
+    }
+  },
+  "commit": {
+    "author": "r5n-bot",
+    "email": "r5n-bot@users.noreply.github.com",
+    "message": "chore(release): {versions}"
+  },
+  "commits": {
+    "skip": {
+      "authors": [
+        "r5n-bot[bot]"
+      ],
+      "messagePatterns": [
+        "^chore\\(release\\):",
+        "^chore: add stone",
+        "^(docs|test|ci|chore|style|build|refactor)(\\([^)]*\\))?:"
+      ]
+    }
+  },
+  "dependents": {
+    "kinds": [
+      "dependencies",
+      "optionalDependencies",
+      "peerDependencies"
+    ],
+    "updateInternal": "always"
+  },
+  "ignore": [],
+  "lastStone": {
+    "commit": "dbe4420fa79390489d46ad05f12f05fe8fe426de",
+    "date": "2026-12-03T09:16:43.186Z"
+  },
+  "plugins": [],
+  "pr": {
+    "labelMapping": {
+      "breaking": "major",
+      "breaking-change": "major",
+      "bug": "patch",
+      "chore": "patch",
+      "docs": "patch",
+      "enhancement": "minor",
+      "feature": "minor",
+      "fix": "patch"
+    },
+    "skip": {
+      "authors": [
+        "r5n-bot[bot]"
+      ],
+      "labels": [
+        "sisyphus-release",
+        "skip-stone"
+      ],
+      "titlePatterns": [
+        "^chore\\(release\\):"
+      ]
+    }
+  },
+  "release": {
+    "build": {
+      "command": [],
+      "root": [
+        [
+          "bun",
+          "run",
+          "build"
+        ]
+      ],
+      "outputs": [
+        "packages/*/dist/**",
+        "packages/*/lib/**"
+      ]
+    },
+    "createRelease": false,
+    "npm": false,
+    "npmVisibilityTimeout": 180,
+    "push": false,
+    "tags": false
+  },
+  "scripts": {
+    "post": {},
+    "pre": {}
+  },
+  "single": false,
+  "sisyphusDir": ".sisyphus",
+  "stones": [],
+  "tag": "latest"
+}

@@ -13,7 +13,7 @@
     "react",
     "headless"
   ],
-  "homepage": "https://github.com/r5n-labs/react-native-otp-inputs/tree/master/packages/otp-react#readme",
+  "homepage": "https://github.com/r5n-labs/react-native-otp-inputs/tree/develop/packages/otp-react#readme",
   "bugs": {
     "url": "https://github.com/r5n-labs/react-native-otp-inputs/issues"
   },

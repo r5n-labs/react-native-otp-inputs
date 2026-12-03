@@ -89,7 +89,7 @@ at a time: a corrected code completes again.
 The active slot is marked with an `outline`, which forced-colours mode (Windows High Contrast)
 keeps. For a blinking fake caret, add a `@media (prefers-reduced-motion: reduce)` rule that stops
 the animation; see
-[a fake caret](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/react/styling.md#a-fake-caret).
+[a fake caret](https://github.com/r5n-labs/react-native-otp-inputs/blob/develop/docs/otp-inputs/react/styling.md#a-fake-caret).
 
 Controlled with an error and reset:
 
@@ -156,18 +156,18 @@ ignores text without a code), `getValue()`, `select()`, and `input`, the native 
 
 ## Documentation
 
-- [Getting started](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/react/getting-started.md)
-- [API reference](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/react/api.md)
-- [Styling](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/react/styling.md):
+- [Getting started](https://github.com/r5n-labs/react-native-otp-inputs/blob/develop/docs/otp-inputs/react/getting-started.md)
+- [API reference](https://github.com/r5n-labs/react-native-otp-inputs/blob/develop/docs/otp-inputs/react/api.md)
+- [Styling](https://github.com/r5n-labs/react-native-otp-inputs/blob/develop/docs/otp-inputs/react/styling.md):
   data attributes, plain CSS, Tailwind, a fake caret
-- [Forms](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/react/forms.md):
+- [Forms](https://github.com/r5n-labs/react-native-otp-inputs/blob/develop/docs/otp-inputs/react/forms.md):
   native forms, react-hook-form, Formik, server actions
-- [Server rendering and frameworks](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/react/ssr-and-frameworks.md)
-- [All documentation](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/README.md)
+- [Server rendering and frameworks](https://github.com/r5n-labs/react-native-otp-inputs/blob/develop/docs/otp-inputs/react/ssr-and-frameworks.md)
+- [All documentation](https://github.com/r5n-labs/react-native-otp-inputs/blob/develop/docs/otp-inputs/README.md)
 
 For React Native, use
 [`react-native-otp-inputs`](https://www.npmjs.com/package/react-native-otp-inputs).
 
 ## Licence
 
-[MIT](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/packages/otp-react/LICENSE)
+[MIT](https://github.com/r5n-labs/react-native-otp-inputs/blob/develop/packages/otp-react/LICENSE)

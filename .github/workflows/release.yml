@@ -8,10 +8,10 @@ name: Release
 # Maintainer setup and the manual fallback: .github/RELEASING.md
 
 on:
-  # The squash merge of the release pull request is a commit "chore(release): ..." on master.
+  # The squash merge of the release pull request is a commit "chore(release): ..." on develop.
   push:
-    branches: [master]
-  # Retries the release recorded on master, for example after fixing the npm trusted publisher.
+    branches: [develop]
+  # Retries the release recorded on develop, for example after fixing the npm trusted publisher.
   # For a failed run prefer "Re-run failed jobs": it resumes the release from its saved state.
   workflow_dispatch:
 
@@ -27,7 +27,7 @@ jobs:
     # Never on forks (another owner), and only for the release branch. The repository name is not
     # part of the condition, so renaming the repository does not need a change here.
     if: >-
-      github.repository_owner == 'r5n-labs' && github.ref == 'refs/heads/master' && (
+      github.repository_owner == 'r5n-labs' && github.ref == 'refs/heads/develop' && (
         github.event_name == 'workflow_dispatch' ||
         startsWith(github.event.head_commit.message, 'chore(release):')
       )

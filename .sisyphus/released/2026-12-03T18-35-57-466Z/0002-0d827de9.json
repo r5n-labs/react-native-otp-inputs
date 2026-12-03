@@ -1,0 +1,20 @@
+{
+  "commits": [
+    {
+      "body": "The deprecated default export bound `clipboard.getString` while rendering, so `clipboard={{}}`\n(untyped callers, or a module that failed to load) threw. Such a value is now no clipboard.\n\nDocuments that an empty first clipboard read counts as the baseline, so on Android 10 and later a\ncode copied long before can still be filled in once, and how to switch autofill on from the first\nfocus. Corrects the migration guide, which said the library never dismisses the keyboard: the\ndeprecated default export does, once the code is complete.\n\nAdds a render-phase warning check for the default export in StrictMode, and a source guard against\nimporting a clipboard package. Adds a patch stone for @r5n/otp-react-native.",
+      "hash": "57648ec",
+      "message": "treat a clipboard without getString as none, and document the baseline (#332)",
+      "packages": [
+        "@r5n/otp-react-native"
+      ],
+      "scope": "otp-react-native",
+      "subject": "fix(otp-react-native): treat a clipboard without getString as none, and document the baseline (#332)",
+      "type": "fix"
+    }
+  ],
+  "id": "0002-0d827de9",
+  "message": "Bug fixes",
+  "patch": [
+    "@r5n/otp-react-native"
+  ]
+}

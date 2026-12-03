@@ -53,7 +53,7 @@ npm install react-native-otp-inputs
 ```
 
 ```tsx
-import { OtpInput } from "react-native-otp-inputs";
+import { OtpInput } from 'react-native-otp-inputs';
 
 export function VerifyScreen({ onCode }: { onCode: (code: string) => void }) {
   return <OtpInput length={6} autoFocus onComplete={onCode} />;
@@ -71,7 +71,7 @@ npm install @r5n/otp-react
 ```
 
 ```tsx
-import { OtpInput } from "@r5n/otp-react";
+import { OtpInput } from '@r5n/otp-react';
 
 export function VerifyForm() {
   return (

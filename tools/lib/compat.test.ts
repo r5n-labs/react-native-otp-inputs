@@ -231,6 +231,7 @@ describe('fixtureDependencies', () => {
         optionalDependencies: { '@acme/core': 'workspace:^' },
       },
       tarballs,
+      {},
     );
     assert.deepEqual(result.dependencies, {
       '@acme/core': 'file:./vendor/core.tgz',
@@ -250,6 +251,7 @@ describe('fixtureDependencies', () => {
         peerDependencies: { '@acme/core': 'workspace:^', react: '>=19' },
       },
       tarballs,
+      {},
     );
     assert.deepEqual(result.peerDependencies, { react: '>=19' });
     assert.deepEqual(result.dependencies, {
@@ -265,6 +267,7 @@ describe('fixtureDependencies', () => {
         devDependencies: { '@acme/core': 'workspace:^' },
       },
       tarballs,
+      {},
     );
     assert.deepEqual(result.dependencies, {});
     assert.deepEqual(result.devDependencies, { '@acme/core': 'file:./vendor/core.tgz' });
@@ -272,10 +275,46 @@ describe('fixtureDependencies', () => {
   });
 
   it('adds no field the package does not have', () => {
-    const result = fixtureDependencies({ dependencies: {} }, tarballs);
+    const result = fixtureDependencies({ dependencies: {} }, tarballs, {});
     assert.equal(result.devDependencies, undefined);
     assert.equal(result.optionalDependencies, undefined);
     assert.equal(result.peerDependencies, undefined);
+  });
+
+  it('writes the range of a catalog reference, because the fixture has no catalog', () => {
+    const result = fixtureDependencies(
+      {
+        dependencies: { zod: 'catalog:' },
+        devDependencies: {
+          '@acme/core': 'workspace:^',
+          'bun-types': 'catalog:',
+          jest: 'catalog:old',
+        },
+        peerDependencies: { react: 'catalog:' },
+      },
+      tarballs,
+      {
+        catalog: { zod: '^4.0.0', 'bun-types': '^1.4.0', react: '>=19' },
+        catalogs: { old: { jest: '^29.0.0' } },
+      },
+    );
+    assert.deepEqual(result.dependencies, { zod: '^4.0.0' });
+    assert.deepEqual(result.devDependencies, {
+      '@acme/core': 'file:./vendor/core.tgz',
+      'bun-types': '^1.4.0',
+      jest: '^29.0.0',
+    });
+    assert.deepEqual(result.peerDependencies, { react: '>=19' });
+  });
+
+  it('fails on a catalog reference the root does not define', () => {
+    assert.throws(
+      () => fixtureDependencies({ devDependencies: { zod: 'catalog:' } }, tarballs, {}),
+      (error: unknown) =>
+        isScriptError(error) &&
+        error._tag === 'WorkspaceInvalid' &&
+        error.message.includes('name=zod'),
+    );
   });
 });
 

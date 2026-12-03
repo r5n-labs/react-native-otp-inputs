@@ -109,8 +109,8 @@
     "test:coverage": "bun test --coverage"
   },
   "devDependencies": {
-    "@happy-dom/global-registrator": "^21.0.4",
-    "@types/bun": "^1.4.5"
+    "@happy-dom/global-registrator": "catalog:",
+    "@types/bun": "catalog:"
   },
   "publishConfig": {
     "access": "public"

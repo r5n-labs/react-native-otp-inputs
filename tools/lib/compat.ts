@@ -30,6 +30,8 @@ import {
   packagesOfKind,
   RUNTIME_DEPENDENCY_FIELDS,
   readManifest,
+  resolveCatalogRange,
+  rootManifest,
   sortByDependencies,
   type WorkspacePackage,
 } from './workspace.ts';
@@ -300,12 +302,16 @@ interface FixtureDependencies {
 export const fixtureDependencies = (
   manifest: PackageManifest,
   tarballs: ReadonlyMap<string, string>,
+  root: PackageManifest,
 ): FixtureDependencies => {
   const rewrite = (map: DependencyMap | undefined): DependencyMap | undefined =>
     map === undefined
       ? undefined
       : Object.fromEntries(
-          Object.entries(map).map(([name, range]) => [name, tarballs.get(name) ?? range]),
+          Object.entries(map).map(([name, range]) => [
+            name,
+            tarballs.get(name) ?? resolveCatalogRange(root, name, range),
+          ]),
         );
   const dependencies = rewrite(manifest.dependencies) ?? {};
   const devDependencies = rewrite(manifest.devDependencies);
@@ -327,7 +333,11 @@ export const fixtureDependencies = (
     peerDependencies:
       manifest.peerDependencies === undefined
         ? undefined
-        : Object.fromEntries(peers.filter(([name]) => !tarballs.has(name))),
+        : Object.fromEntries(
+            peers
+              .filter(([name]) => !tarballs.has(name))
+              .map(([name, range]) => [name, resolveCatalogRange(root, name, range)]),
+          ),
   };
 };
 
@@ -415,7 +425,7 @@ export const withFixture = (options: FixtureOptions, test: (workDir: string) => 
       },
     });
     const tarballs = vendorWorkspaceDependencies(manifest, workDir);
-    const vendored = fixtureDependencies(manifest, tarballs);
+    const vendored = fixtureDependencies(manifest, tarballs, rootManifest());
     const fixture: PackageManifest = {
       ...manifest,
       // Lifecycle scripts such as `prepare` must not run in the fixture.

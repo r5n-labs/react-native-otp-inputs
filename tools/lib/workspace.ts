@@ -12,6 +12,10 @@ export interface PackageManifest {
   readonly version?: string;
   readonly private?: boolean;
   readonly workspaces?: readonly string[];
+  /** The default catalog, referenced as `catalog:`; Bun reads it from the root manifest. */
+  readonly catalog?: DependencyMap;
+  /** Named catalogs, referenced as `catalog:<name>`. */
+  readonly catalogs?: Readonly<Record<string, DependencyMap>>;
   readonly scripts?: Readonly<Record<string, string>> | undefined;
   readonly repository?: string | { readonly url?: string; readonly directory?: string };
   readonly dependencies?: DependencyMap;
@@ -69,6 +73,31 @@ export const readManifest = (path: string, operation: string): PackageManifest =
 
 export const rootManifest = (): PackageManifest =>
   readManifest(join(repoRoot, 'package.json'), 'read root manifest');
+
+const CATALOG_PREFIX = 'catalog:';
+
+/**
+ * The version range a `catalog:` or `catalog:<name>` reference stands for, looked up in the
+ * catalogs of the root manifest; any other range is returned unchanged. Scripts that copy ranges
+ * out of the workspace need it, because a copy (a compatibility fixture, for one) is not a
+ * workspace member and has no catalog of its own.
+ */
+export const resolveCatalogRange = (root: PackageManifest, name: string, range: string): string => {
+  if (!range.startsWith(CATALOG_PREFIX)) {
+    return range;
+  }
+  const catalogName = range.slice(CATALOG_PREFIX.length);
+  const resolved = (catalogName === '' ? root.catalog : root.catalogs?.[catalogName])?.[name];
+  if (resolved === undefined) {
+    throw scriptError(
+      'WorkspaceInvalid',
+      'resolve catalog range',
+      { name, range },
+      `the root package.json has no ${catalogName === '' ? '"catalog"' : `"catalogs.${catalogName}"`} entry for it`,
+    );
+  }
+  return resolved;
+};
 
 /** `owner/name` of a GitHub repository URL (`git+https://github.com/owner/name.git`), or undefined. */
 export const parseGithubRepository = (url: string | undefined): string | undefined =>

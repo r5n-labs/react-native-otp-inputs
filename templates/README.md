@@ -61,9 +61,10 @@ does it in that order.
 
 `package.json` also gets `license` (root manifest), `author` and `contributors` (the first public
 package that has them), and its `devDependencies` are pinned to the ranges the workspace already
-uses, so a new package shares one React and one tool chain with the others (a `workspace:` range,
-such as the test double, is left as written). The versions written in the templates are the fallback
-for a dependency no package uses yet.
+uses, so a new package shares one React and one tool chain with the others (a `catalog:` reference
+is copied as it is, and a `workspace:` range, such as the test double, is left as written). The
+versions written in the templates are the fallback for a dependency no package uses yet; add such a
+dependency to the root `catalog` and switch the new package to `"catalog:"`.
 
 The generator also writes the stone `.sisyphus/stones/<folder>-initial-release.json`: it creates
 every package at version `0.0.0`, and this minor stone releases it as `0.1.0` with the next release

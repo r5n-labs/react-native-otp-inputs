@@ -97,6 +97,18 @@ defaults of the real components, and Metro and Babel compiling a consumer's app.
 cover those, not CI (see the
 [platform notes](otp-inputs/platform-notes/react-native.md) for what has been verified).
 
+### Dependency versions
+
+Every third-party version lives once, in the `catalog` of the root `package.json`; the root and the
+packages list their `devDependencies` as `"catalog:"`. To bump one, edit the catalog entry and run
+`bun install` (`bun update <name>` and `bun add <name> --catalog` edit the catalog too). A new
+development dependency joins the catalog first. `peerDependencies` stay literal ranges, because
+they are what consumers see, and `workspace:` ranges stay as they are. `bun pm pack` and
+`bun publish` write the resolved ranges into the packed manifest, and `check:tarballs` rejects a
+`catalog:` that survives. A script that copies a range out of a manifest into a project outside
+the workspace, as the compatibility fixtures do, resolves it with `resolveCatalogRange` in
+[`tools/lib/workspace.ts`](../tools/lib/workspace.ts).
+
 ## Naming
 
 - **Folders** are flat and named `packages/<product>-<role>`. The role follows the kind: `core`
@@ -273,7 +285,8 @@ edit. To make a package depend on the core, add `"@r5n/calendar-core": "workspac
 The generator refuses when the folder exists or a workspace package already has the npm name, never
 overwrites a file, and removes what it wrote if a write fails; to regenerate, delete the folder
 first. The new manifest copies `license` from the root, `author` and `contributors` from the first
-public package that has them, and the `devDependencies` ranges the workspace already uses. The
+public package that has them, and the `devDependencies` the workspace already uses (a `catalog:`
+reference is copied as it is, so the new package shares the root catalog). The
 [templates README](../templates/README.md) lists the templates and their `{{token}}` placeholders;
 a leftover token, or `TODO`, `FIXME` or `CHANGEME` in the output, stops the generator before it
 writes anything.

@@ -36,12 +36,12 @@ tooling reads.
 **OTP inputs** ([documentation](docs/otp-inputs/README.md),
 [architecture](docs/otp-inputs/architecture.md)):
 
-| Path                        | npm name                  | Contents                                                                                                                                       |
-| --------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `packages/otp-core`         | `@r5n/otp-core`           | The headless logic and the DOM binder (`src/dom.ts`). Built by `tools/build.ts`, tested with `bun test`.                                       |
-| `packages/otp-react`        | `@r5n/otp-react`          | The React DOM adapter. Built by `tools/build.ts`, tested with `bun test` and Testing Library in happy-dom.                                     |
-| `packages/otp-react-native` | `react-native-otp-inputs` | The React Native adapter and the deprecated v7 wrapper. Built by `tools/build.ts`, tested with `bun test` and React Native Testing Library 14. |
-| `docs/otp-inputs/`          |                           | The product's user documentation.                                                                                                              |
+| Path                        | npm name                | Contents                                                                                                                                       |
+| --------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/otp-core`         | `@r5n/otp-core`         | The headless logic and the DOM binder (`src/dom.ts`). Built by `tools/build.ts`, tested with `bun test`.                                       |
+| `packages/otp-react`        | `@r5n/otp-react`        | The React DOM adapter. Built by `tools/build.ts`, tested with `bun test` and Testing Library in happy-dom.                                     |
+| `packages/otp-react-native` | `@r5n/otp-react-native` | The React Native adapter and the deprecated v7 wrapper. Built by `tools/build.ts`, tested with `bun test` and React Native Testing Library 14. |
+| `docs/otp-inputs/`          |                         | The product's user documentation.                                                                                                              |
 
 **Shared by every product:**
 
@@ -96,7 +96,7 @@ their `bunfig.toml` preloads. `bun run test` runs each package from its own fold
 ```sh
 bun --filter @r5n/otp-core test
 bun --filter @r5n/otp-react test
-bun --filter react-native-otp-inputs test
+bun --filter @r5n/otp-react-native test
 ```
 
 Inside a package folder, `bun run test` works too, and extra arguments go to the test runner, for
@@ -152,7 +152,7 @@ shows what the pending stones would release.
 - Biome formats and lints everything (`bun run check` reports, `bun run fmt` fixes); the pre-commit
   hook runs it on staged files.
 - TypeScript in strict mode with `exactOptionalPropertyTypes`. No `any`: Biome rejects it.
-- Named exports only. The deprecated v7 default export of `react-native-otp-inputs` is the one
+- Named exports only. The deprecated v7 default export of `@r5n/otp-react-native` is the one
   exception, kept for compatibility.
 - Behaviour belongs in the product's headless core (for OTP inputs, `@r5n/otp-core`); adapters
   wire events and render state. A change to what an edit means is a core change, with core tests.

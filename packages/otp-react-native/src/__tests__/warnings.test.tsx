@@ -14,7 +14,7 @@ test('legacy wrapper warnings are printed once per process (G9)', async () => {
   await render(<OtpInputs />);
   await render(<OtpInputs />);
   expect(messages()).toEqual([
-    expect.stringMatching(/^react-native-otp-inputs: the default export .* is deprecated/),
+    expect.stringMatching(/^@r5n\/otp-react-native: the default export .* is deprecated/),
   ]);
 
   warn.mockClear();
@@ -22,8 +22,8 @@ test('legacy wrapper warnings are printed once per process (G9)', async () => {
   await render(<OtpInputs maxLength={1} selectTextOnFocus />);
   await render(<OtpInputs caretHidden />);
   expect(messages()).toEqual([
-    'react-native-otp-inputs: ignored v7 props (no effect in v8): selectTextOnFocus, maxLength.',
-    'react-native-otp-inputs: ignored v7 props (no effect in v8): caretHidden.',
+    '@r5n/otp-react-native: ignored v7 props (no effect in v8): selectTextOnFocus, maxLength.',
+    '@r5n/otp-react-native: ignored v7 props (no effect in v8): caretHidden.',
   ]);
 
   warn.mockClear();
@@ -34,7 +34,7 @@ test('legacy wrapper warnings are printed once per process (G9)', async () => {
   await render(<OtpInputs autofillListenerIntervalMS={1000} />);
   expect(messages()).toEqual([
     expect.stringMatching(
-      /^react-native-otp-inputs: autofillFromClipboard needs a clipboard provider/,
+      /^@r5n\/otp-react-native: autofillFromClipboard needs a clipboard provider/,
     ),
   ]);
 });
@@ -49,7 +49,7 @@ test('no warnings in production builds', async () => {
   setDev(true);
   await render(<OtpInputs contextMenuHidden />);
   expect(warn).toHaveBeenCalledWith(
-    'react-native-otp-inputs: ignored v7 props (no effect in v8): contextMenuHidden.',
+    '@r5n/otp-react-native: ignored v7 props (no effect in v8): contextMenuHidden.',
   );
 });
 
@@ -63,7 +63,7 @@ test('warnOnce itself prints nothing outside development, even when a caller for
   setDev(true);
   warnOnce('production-key', 'printed once');
   warnOnce('production-key', 'printed once');
-  expect(warn.mock.calls).toEqual([['react-native-otp-inputs: printed once']]);
+  expect(warn.mock.calls).toEqual([['@r5n/otp-react-native: printed once']]);
 });
 
 describe('OtpInput development warnings', () => {
@@ -80,7 +80,7 @@ describe('OtpInput development warnings', () => {
     await render(<OtpInput length={4} value="" />);
     await render(<OtpInput length={4} value="1" />);
     expect(messages(warn)).toEqual([
-      expect.stringMatching(/^react-native-otp-inputs: `value` was passed without `onChange`/),
+      expect.stringMatching(/^@r5n\/otp-react-native: `value` was passed without `onChange`/),
     ]);
   });
 
@@ -93,7 +93,7 @@ describe('OtpInput development warnings', () => {
     await rerender(<OtpInput length={4} onChange={onChange} />);
 
     expect(messages(warn)).toEqual([
-      'react-native-otp-inputs: an input switched from uncontrolled to controlled. Keep `value` ' +
+      '@r5n/otp-react-native: an input switched from uncontrolled to controlled. Keep `value` ' +
         'either always defined or always undefined for the lifetime of the input (W:#21).',
     ]);
   });
@@ -107,10 +107,10 @@ describe('OtpInput development warnings', () => {
     await render(<OtpInput length={4} textInputProps={textInputProps} cellProps={cellProps} />);
 
     expect(messages(warn)).toEqual([
-      'react-native-otp-inputs: textInputProps.maxLength, textInputProps.caretHidden ignored: the ' +
+      '@r5n/otp-react-native: textInputProps.maxLength, textInputProps.caretHidden ignored: the ' +
         'component manages these props, or they break paste, autofill or screen readers on the ' +
         'hidden input (C:S3-6).',
-      'react-native-otp-inputs: cellProps.aria-hidden ignored: cells must stay hidden from touches ' +
+      '@r5n/otp-react-native: cellProps.aria-hidden ignored: cells must stay hidden from touches ' +
         'and screen readers (C:S3-6).',
     ]);
   });

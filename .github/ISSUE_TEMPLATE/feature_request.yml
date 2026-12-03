@@ -13,7 +13,7 @@ body:
       label: Package
       multiple: true
       options:
-        - react-native-otp-inputs
+        - "@r5n/otp-react-native"
         - "@r5n/otp-react"
         - "@r5n/otp-core"
     validations:

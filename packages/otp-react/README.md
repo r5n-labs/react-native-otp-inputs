@@ -172,7 +172,7 @@ ignores text without a code), `getValue()`, `select()`, and `input`, the native 
 - [All documentation](https://github.com/r5n-labs/react-native-otp-inputs/blob/develop/docs/otp-inputs/README.md)
 
 For React Native, use
-[`react-native-otp-inputs`](https://www.npmjs.com/package/react-native-otp-inputs).
+[`@r5n/otp-react-native`](https://www.npmjs.com/package/@r5n/otp-react-native).
 
 ## Licence
 

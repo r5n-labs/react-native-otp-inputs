@@ -101,7 +101,7 @@ module's `getHash()` returns. The module calls the listener with the whole messa
 ```tsx
 import { useEffect, useRef } from 'react';
 import { Platform } from 'react-native';
-import { OtpInput, type OtpInputRef } from 'react-native-otp-inputs';
+import { OtpInput, type OtpInputRef } from '@r5n/otp-react-native';
 import { removeListener, startOtpListener } from 'react-native-otp-verify';
 import { verifyCode } from './api';
 
@@ -138,7 +138,7 @@ returns the code it found (6 digits by default), or `''`, and always `''` on iOS
 ```tsx
 import { useSmsUserConsent } from '@eabdullazyanov/react-native-sms-user-consent';
 import { useEffect, useRef } from 'react';
-import { OtpInput, type OtpInputRef } from 'react-native-otp-inputs';
+import { OtpInput, type OtpInputRef } from '@r5n/otp-react-native';
 import { verifyCode } from './api';
 
 export function SmsConsentCode() {
@@ -204,7 +204,7 @@ How it works:
    error thrown by your callback is reported like one thrown in an event handler (the red box in
    development), not as an unhandled promise rejection.
 5. **Failures.** A provider that throws or rejects is ignored, with one warning in development:
-   `react-native-otp-inputs: clipboardAutofill could not read the clipboard (...); this check is
+   `@r5n/otp-react-native: clipboardAutofill could not read the clipboard (...); this check is
    skipped and the next one reads again.` A read that has not settled after 5 seconds (or
    `intervalMs`, if longer) is abandoned with a similar warning, and the next trigger reads again;
    a late answer from it is ignored. A provider without a `getString` function disables the
@@ -224,7 +224,7 @@ The module's default export fits the provider type as it is:
 
 ```tsx
 import Clipboard from '@react-native-clipboard/clipboard';
-import { OtpInput } from 'react-native-otp-inputs';
+import { OtpInput } from '@r5n/otp-react-native';
 
 export function ClipboardCode() {
   return <OtpInput length={6} clipboardAutofill={Clipboard} />;
@@ -237,7 +237,7 @@ the `hasString` check skips the read when there is no number to find:
 ```tsx
 import Clipboard from '@react-native-clipboard/clipboard';
 import { Platform } from 'react-native';
-import { OtpInput, type OtpClipboardProvider } from 'react-native-otp-inputs';
+import { OtpInput, type OtpClipboardProvider } from '@r5n/otp-react-native';
 
 const clipboard: OtpClipboardProvider = {
   getString: () => Clipboard.getString(),
@@ -259,7 +259,7 @@ Tested types: `@react-native-clipboard/clipboard` 1.17.2. It is a native module:
 
 ```tsx
 import * as Clipboard from 'expo-clipboard';
-import { OtpInput, type OtpClipboardProvider } from 'react-native-otp-inputs';
+import { OtpInput, type OtpClipboardProvider } from '@r5n/otp-react-native';
 
 const clipboard: OtpClipboardProvider = {
   getString: () => Clipboard.getStringAsync(),
@@ -306,7 +306,7 @@ pastes without a prompt because the user tapped it:
 import * as Clipboard from 'expo-clipboard';
 import { useRef } from 'react';
 import { View } from 'react-native';
-import { OtpInput, type OtpInputRef } from 'react-native-otp-inputs';
+import { OtpInput, type OtpInputRef } from '@r5n/otp-react-native';
 
 export function PasteButtonCode() {
   const ref = useRef<OtpInputRef>(null);

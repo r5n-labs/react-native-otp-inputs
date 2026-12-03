@@ -1,5 +1,5 @@
 /**
- * `react-native-otp-inputs`: one-time code input for React Native, built on `@r5n/otp-core`.
+ * `@r5n/otp-react-native`: one-time code input for React Native, built on `@r5n/otp-core`.
  *
  * @packageDocumentation
  */

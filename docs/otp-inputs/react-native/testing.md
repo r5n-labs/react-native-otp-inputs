@@ -68,7 +68,7 @@ IDs, which become resource IDs; tools that use the accessibility tree cannot.
 ```tsx
 // otp-input.test.tsx
 import { fireEvent, render, screen, userEvent } from '@testing-library/react-native';
-import { OtpInput } from 'react-native-otp-inputs';
+import { OtpInput } from '@r5n/otp-react-native';
 
 const getInput = () => screen.getByLabelText('One-time code, 6 digits');
 
@@ -126,7 +126,7 @@ one change with the code inserted at the caret, which `fireEvent.changeText` rep
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { createRef } from 'react';
 import { AccessibilityInfo } from 'react-native';
-import { OtpInput, type OtpInputRef } from 'react-native-otp-inputs';
+import { OtpInput, type OtpInputRef } from '@r5n/otp-react-native';
 
 test('cells show the value and the input reports progress', async () => {
   await render(<OtpInput length={6} testID="otp" />);
@@ -184,7 +184,7 @@ and `userEvent` wait for that render, so assert right after them:
 // otp-controlled.test.tsx
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { useState } from 'react';
-import { OtpInput } from 'react-native-otp-inputs';
+import { OtpInput } from '@r5n/otp-react-native';
 
 function Screen({ onComplete }: { onComplete: (code: string) => void }) {
   const [code, setCode] = useState('');
@@ -259,7 +259,7 @@ reads again.
 ```tsx
 // otp-clipboard.test.tsx
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { OtpInput, type OtpClipboardProvider } from 'react-native-otp-inputs';
+import { OtpInput, type OtpClipboardProvider } from '@r5n/otp-react-native';
 
 test('a code copied after mount is filled in on focus', async () => {
   let clipboardText = 'Your code is 111111';

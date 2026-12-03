@@ -39,4 +39,4 @@ browser or on a device, and server-side rendering was not executed.
   framework's reconcile step (effect, watcher, `willUpdate`), after the render
   ([rules](../core/concepts.md#controlled-and-uncontrolled-values)).
 
-React and React Native have their own packages: `@r5n/otp-react` and `react-native-otp-inputs`.
+React and React Native have their own packages: `@r5n/otp-react` and `@r5n/otp-react-native`.

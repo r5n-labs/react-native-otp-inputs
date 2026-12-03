@@ -21,7 +21,7 @@ over it, so you only override what you need.
 
 ```tsx
 import { StyleSheet } from 'react-native';
-import { OtpInput } from 'react-native-otp-inputs';
+import { OtpInput } from '@r5n/otp-react-native';
 
 export function StyledCode() {
   return (
@@ -59,7 +59,7 @@ focus between cells, so the keyboard does not flicker as in v7.
 
 ```tsx
 import { StyleSheet } from 'react-native';
-import { OtpInput } from 'react-native-otp-inputs';
+import { OtpInput } from '@r5n/otp-react-native';
 
 export function UnderlinedCode() {
   return (
@@ -88,7 +88,7 @@ let the cells flex:
 
 ```tsx
 import { StyleSheet } from 'react-native';
-import { OtpInput } from 'react-native-otp-inputs';
+import { OtpInput } from '@r5n/otp-react-native';
 
 export function FullWidthCode() {
   return <OtpInput length={6} style={styles.row} cellStyle={styles.cell} />;
@@ -113,7 +113,7 @@ code because the input is laid out with the row.
 ## Placeholder and mask
 
 ```tsx
-import { OtpInput } from 'react-native-otp-inputs';
+import { OtpInput } from '@r5n/otp-react-native';
 
 export function PlaceholderAndMask() {
   return (
@@ -143,7 +143,7 @@ memoised cells skip re-rendering.
 ```tsx
 import { useEffect, useRef } from 'react';
 import { AccessibilityInfo, Animated, StyleSheet, Text, View } from 'react-native';
-import { OtpInput, type OtpInputCellState } from 'react-native-otp-inputs';
+import { OtpInput, type OtpInputCellState } from '@r5n/otp-react-native';
 
 function Caret() {
   const opacity = useRef(new Animated.Value(1)).current;
@@ -217,7 +217,7 @@ it.
 
 ```tsx
 import { StyleSheet, Text } from 'react-native';
-import { OtpInput } from 'react-native-otp-inputs';
+import { OtpInput } from '@r5n/otp-react-native';
 
 export function GroupedCode() {
   return (
@@ -282,7 +282,7 @@ the reverse), set the colours yourself; `cellTextStyle` wins over the built-in c
 
 ```tsx
 import { StyleSheet } from 'react-native';
-import { OtpInput } from 'react-native-otp-inputs';
+import { OtpInput } from '@r5n/otp-react-native';
 
 // An app that is always dark, whatever the system setting.
 export function AlwaysDarkCode() {
@@ -308,7 +308,7 @@ pass them in:
 ```tsx
 import { useMemo } from 'react';
 import { StyleSheet, useColorScheme } from 'react-native';
-import { OtpInput, type OtpInputProps } from 'react-native-otp-inputs';
+import { OtpInput, type OtpInputProps } from '@r5n/otp-react-native';
 
 const palettes = {
   light: {

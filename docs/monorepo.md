@@ -21,7 +21,7 @@ package of a known kind means adding the package and its documentation, not chan
 packages/
   otp-core/              @r5n/otp-core             headless
   otp-react/             @r5n/otp-react            react
-  otp-react-native/      react-native-otp-inputs   react-native
+  otp-react-native/      @r5n/otp-react-native   react-native
   test-react-native/     @r5n/test-react-native    private: the `react-native` test double
 docs/
   README.md              index of products and repository pages
@@ -107,8 +107,8 @@ cover those, not CI (see the
   All three build with `tools/build.ts` and test with `bun test`. The kind selects the build
   layout, the CI compatibility jobs, the tarball rules and the generator template.
 - **npm names** are chosen when a package is created and do not follow the folder. The OTP
-  packages are `@r5n/otp-core`, `@r5n/otp-react` and `react-native-otp-inputs` (the name v7
-  already had). Renaming a folder never renames a package; renaming a package is a breaking change
+  packages are `@r5n/otp-core`, `@r5n/otp-react` and `@r5n/otp-react-native` (v7 was
+  published as `react-native-otp-inputs`, which stays at 7.4.0). Renaming a folder never renames a package; renaming a package is a breaking change
   for its users and needs a major release and a migration note.
 - **Product ids** are lower-case kebab-case. They group packages in the metadata and name the
   documentation folder: `otp-inputs`, so the OTP guides are in
@@ -140,7 +140,7 @@ ignores the block; the scripts read it instead of keeping a list of packages:
 | `kind`    | yes      | `headless`, `react` or `react-native`.                                                                 |
 | `tarball` | no       | Documented exceptions to the [tarball rules](#tarball-rules), each with a `reason`.                    |
 
-Today `@r5n/otp-core` is `headless`, `@r5n/otp-react` is `react` and `react-native-otp-inputs` is
+Today `@r5n/otp-core` is `headless`, `@r5n/otp-react` is `react` and `@r5n/otp-react-native` is
 `react-native`; all three have `"product": "otp-inputs"`. A public package without the
 block, an unknown key (including the retired `flagship`), an unknown `kind` or a malformed
 `product` make every script that reads the workspace fail with a `WorkspaceInvalid` error that names
@@ -326,7 +326,7 @@ Never run `npm publish` inside a package folder: it would publish `workspace:` r
   licence).
 - **Support floors.** Each adapter declares the oldest versions it supports in its peer ranges, and
   the [floor jobs](#continuous-integration) test it against them: the newest patch of the minor
-  each peer range starts at (for `react-native-otp-inputs`, React Native 0.86.x with React 19.2.x;
+  each peer range starts at (for `@r5n/otp-react-native`, React Native 0.86.x with React 19.2.x;
   for `@r5n/otp-react`, React 19.0.x). One constant, [`tools/lib/floors.ts`](../tools/lib/floors.ts),
   states them for the generator and its templates, and a test fails when a template or a package
   claims less. The policy: the React Native floor of an adapter is the lowest version that

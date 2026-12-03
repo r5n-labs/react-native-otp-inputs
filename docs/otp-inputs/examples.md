@@ -5,12 +5,12 @@ recorded in Expo Go on the iOS Simulator, the web one in Chromium; the code belo
 component, so you can paste it into a screen and see the same thing. Colours and sizes come from
 the style sheets shown with each example.
 
-| Example                                                   | Package                         | Shows                                           |
-| --------------------------------------------------------- | ------------------------------- | ----------------------------------------------- |
-| [Verify a phone](#verify-a-phone)                         | [`react-native-otp-inputs`][rn] | typing, the active cell, `onComplete`           |
-| [A wrong code clears itself](#a-wrong-code-clears-itself) | [`react-native-otp-inputs`][rn] | the `error` state, `ref.clear()`                |
-| [A masked PIN in groups](#a-masked-pin-in-groups)         | [`react-native-otp-inputs`][rn] | `groups`, `renderSeparator`, `mask`             |
-| [Verify an email](#verify-an-email)                       | [`@r5n/otp-react`][react]       | the same field on the web, styled with `data-*` |
+| Example                                                   | Package                       | Shows                                           |
+| --------------------------------------------------------- | ----------------------------- | ----------------------------------------------- |
+| [Verify a phone](#verify-a-phone)                         | [`@r5n/otp-react-native`][rn] | typing, the active cell, `onComplete`           |
+| [A wrong code clears itself](#a-wrong-code-clears-itself) | [`@r5n/otp-react-native`][rn] | the `error` state, `ref.clear()`                |
+| [A masked PIN in groups](#a-masked-pin-in-groups)         | [`@r5n/otp-react-native`][rn] | `groups`, `renderSeparator`, `mask`             |
+| [Verify an email](#verify-an-email)                       | [`@r5n/otp-react`][react]     | the same field on the web, styled with `data-*` |
 
 ## React Native
 
@@ -70,7 +70,7 @@ full, and the keyboard stays open.
 ```tsx
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import { OtpInput } from 'react-native-otp-inputs';
+import { OtpInput } from '@r5n/otp-react-native';
 import { cellStyles, styles } from './styles';
 
 export function VerifyPhone() {
@@ -105,7 +105,7 @@ empties it; that fires `onChange('')` but never `onComplete`, which is why `onCh
 ```tsx
 import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
-import { OtpInput, type OtpInputRef } from 'react-native-otp-inputs';
+import { OtpInput, type OtpInputRef } from '@r5n/otp-react-native';
 import { cellStyles, styles } from './styles';
 
 type Status = 'idle' | 'wrong' | 'verified';
@@ -170,7 +170,7 @@ to keep the code from screen readers as well (see
 ```tsx
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import { OtpInput } from 'react-native-otp-inputs';
+import { OtpInput } from '@r5n/otp-react-native';
 import { cellStyles, styles } from './styles';
 
 export function MaskedPin() {

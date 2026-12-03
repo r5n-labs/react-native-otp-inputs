@@ -347,7 +347,7 @@ re-exported from [`@r5n/otp-core`](../core/api.md#state-types).
 
 ## Differences from the React Native package
 
-| Topic               | `@r5n/otp-react`                                                                               | `react-native-otp-inputs`                                                                      |
+| Topic               | `@r5n/otp-react`                                                                               | `@r5n/otp-react-native`                                                                        |
 | ------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | Hook                | `useOtp`                                                                                       | `useOtpInput`                                                                                  |
 | Per-slot state      | `slots` (core `OtpSlot`), `state.display`                                                      | `cells` (`OtpInputCellState`), `displayChar`                                                   |

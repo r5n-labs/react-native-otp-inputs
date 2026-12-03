@@ -6,7 +6,7 @@ a release pull request and [`release.yml`](./workflows/release.yml) publishes it
 package has its own version. Which packages exist is read from the workspace (`packages/*`) and
 from the `r5n` block of each `package.json` (see
 [Package metadata](#package-metadata-that-drives-the-tooling)); no workflow or script names a
-package. Today they are `react-native-otp-inputs`, `@r5n/otp-core` and `@r5n/otp-react`. How the
+package. Today they are `@r5n/otp-react-native`, `@r5n/otp-core` and `@r5n/otp-react`. How the
 repository is laid out and how to add a package: [`docs/monorepo.md`](../docs/monorepo.md).
 
 ## How a release happens
@@ -199,15 +199,13 @@ These cannot be done from a pull request. Status as read through the GitHub API 
 
 1. **Scope.** Create or confirm ownership of the npm organisation `r5n`
    ([create an organisation](https://www.npmjs.com/org/create)) and give the publishing
-   maintainers access. The `@r5n` scope is an unverified assumption of the v8 plan. If it changes,
-   rename the packages before the first release.
+   maintainers access. The `@r5n` organisation exists and owns the scope.
 2. **Trusted publishing, per package.** Every published package needs its own trusted publisher.
-   Today `react-native-otp-inputs` is the one that already exists on npm. After this release
-   pipeline is on `develop` (npm expects the workflow file in the repository) and no more than two
-   days before merging the version pull request (a new configuration expires unless it publishes
-   within two days), open the package's
-   [settings](https://www.npmjs.com/package/react-native-otp-inputs/access) and add a trusted
-   publisher: GitHub Actions, organisation `r5n-labs`, repository `react-native-otp-inputs`,
+   A trusted publisher can be added only to a package that already exists on npm, so a new package
+   needs the token in step 3 for its first version. Once the package exists and this release
+   pipeline is on `develop` (npm expects the workflow file in the repository), open the package's
+   settings (`https://www.npmjs.com/package/<name>/access`) and add a trusted publisher: GitHub
+   Actions, organisation `r5n-labs`, repository `react-native-otp-inputs`,
    workflow filename `release.yml`, environment `npm`. Every field must match exactly. Under
    **Allowed actions**, tick **`npm publish`**: new configurations allow only `npm stage publish`
    by default, and the release job runs `npm publish`, which would then be refused. The CLI
@@ -215,13 +213,13 @@ These cannot be done from a pull request. Status as read through the GitHub API 
    interactively rather than with a token):
 
    ```sh
-   npm trust github react-native-otp-inputs --file release.yml \
+   npm trust github @r5n/otp-react-native --file release.yml \
      --repo r5n-labs/react-native-otp-inputs --env npm --allow-publish
    ```
 
    A connection's fields cannot be edited later; if one exists without `npm publish`, delete it
    and add a new one.
-3. **First publish of a new package** (today `@r5n/otp-core` and `@r5n/otp-react`). Trusted
+3. **First publish of a new package** (today all three). Trusted
    publishing can only be configured for a package that already exists, so the first version
    needs a token:
    1. On npm, open **Access Tokens** from your profile picture and generate a new granular access
@@ -419,47 +417,41 @@ the branch. It needs `npm` on the path, which resolves the registry. The release
   read the release pull request before merging it.
 - **Older stable lines:** a stable version below the registry's `latest` must not be published
   under `latest`. The release workflow only publishes from `develop`, so do this by hand.
-- **Security fixes for an older line** (for example `react-native-otp-inputs` 7.x, supported until
-  30 June 2027, see [`SECURITY.md`](../SECURITY.md)): branch from the release tag
-  (`react-native-otp-inputs@7.4.0`), fix and bump there, and publish manually with two-factor
-  authentication using `npm publish --tag latest-7`, so that `latest` keeps pointing to 8.x. Then
-  tag and create the GitHub release by hand.
+- **Security fixes for an older line:** branch from the release tag, fix and bump there, and
+  publish manually with two-factor authentication under a dist-tag such as `latest-1`, so that
+  `latest` keeps pointing to the newest line. Then tag and create the GitHub release by hand. The
+  v7 line cannot be handled this way: it is the package `react-native-otp-inputs`, which this
+  organisation cannot publish to (see [`SECURITY.md`](../SECURITY.md)).
 
-## One-off: releasing react-native-otp-inputs 8
+## One-off: the first release of the OTP packages
 
-This section is the plan for one release and is not part of the generic release flow above.
+This section records one release and is not part of the generic release flow above.
 
-**Where it stands (3 December 2026).** The v8 code is on `develop`, the default branch (it was
-`master` until this date). The three stones in [`.sisyphus/stones/`](../.sisyphus/stones)
-(`react-native-otp-inputs` major, `@r5n/otp-core` and `@r5n/otp-react` minor) hold the release
-notes. Nothing is published. The first run of `release-pr.yml` planned the release and pushed
-`sisyphus/release`, then stopped when it tried to open the pull request (the Actions setting in
-[GitHub](#github), step 1), so the first release pull request was opened by hand.
+**What it is.** `@r5n/otp-react-native` 8.0.0, `@r5n/otp-core` 0.1.0 and `@r5n/otp-react` 0.1.0, the
+first versions of three packages. The old package `react-native-otp-inputs` (7.4.0 is its last
+version) belongs to other npm maintainers, and this organisation cannot publish to it, so the React
+Native package of v8 is published under a new name. It starts at 8.0.0 to continue the version line.
+The stones in [`.sisyphus/stones/`](../.sisyphus/stones) hold the release notes. A first attempt on
+3 December 2026 stopped at the npm step (`ENEEDAUTH`: no `NPM_TOKEN`), after it had pushed tags; it
+was undone and the release prepared again, because `sis roll --publish-only` publishes only the exact
+checkout it prepared.
 
-`react-native-otp-inputs` 8 is smoke-tested on the iOS Simulator (iOS 27.1) and on an Android
-emulator (API 35, Pixel 7), both in Expo Go debug builds, and in unit tests; release builds,
-physical devices, Samsung/SwiftKey keyboards, VoiceOver, TalkBack gestures, TalkBack speech
-inside a secure field, the Android notification-shade clipboard pickup and real SMS autofill are
-unverified; please report device results. The recommended plan is to ship `8.0.0-next.0` under the
-`next` dist-tag first, check it on devices, then release 8.0.0 to `latest`.
+**Verification.** `@r5n/otp-react-native` is smoke-tested on the iOS Simulator (iOS 27.1) and on an
+Android emulator (API 35, Pixel 7), both in Expo Go debug builds, and in unit tests; release builds,
+physical devices, Samsung/SwiftKey keyboards, VoiceOver, TalkBack gestures, TalkBack speech inside
+a secure field, the Android notification-shade clipboard pickup and real SMS autofill are
+unverified; please report device results. The package is new, so nobody receives it by accident and
+`8.0.0` goes to `latest` straight; fixes found on devices ship as 8.0.x.
 
-**Timing.** Since the merge, the README on GitHub documents v8, while
-`npm install react-native-otp-inputs` still gives 7.4.0, which has no `OtpInput` export, so the
-quick start fails. Release soon, and until 8.0.0 is on `latest`, make the README's install line
-`react-native-otp-inputs@next`.
+**Order.**
 
-1. **Finish the owner setup above** (npm scope, the `npm` environment and token, the Actions
-   setting, private vulnerability reporting, rules).
-2. **Release `8.0.0-next.0`.** In a pull request, add `"tag": "next"` to the three stones, and
-   check `bun sis check`: it must list `react-native-otp-inputs@8.0.0-next.0` and
-   `@r5n/otp-core@0.1.0-next.0` and `@r5n/otp-react@0.1.0-next.0`. Give the pull request a title
-   that is not itself released (`chore: release v8 as a prerelease`). After it merges, the release
-   workflow opens the **"chore(release): ..."** pull request. **Add the trusted publisher for
-   `react-native-otp-inputs`** (npm step 2), then merge it within two days. The packages are
-   published under the `next` dist-tag and the GitHub releases are marked as prereleases; `latest`
-   stays 7.4.0. Check with `npm view react-native-otp-inputs dist-tags` and
-   `npm view @r5n/otp-core dist-tags`.
-3. **Check on devices** with `npm install react-native-otp-inputs@next`. The Simulator and
+1. **Owner setup** (above): the npm token as the `NPM_TOKEN` secret of the `npm` environment, the
+   deployment branch rule for that environment, and optionally the Actions setting.
+2. **Publish.** Merge the release pull request. `release.yml` builds, tests and publishes the three
+   packages, pushes the tags and creates the GitHub releases.
+3. **Trusted publishing.** Add a trusted publisher to each package (npm step 2), then delete the
+   token and its secret (npm step 4).
+4. **Check on devices.** The Simulator and
    emulator runs covered typing, deletion, paste, the caret, fast typing in debug builds,
    controlled transforms, dark mode, large text, Gboard, rotation on Android and the TalkBack
    reading of the field. What remains:
@@ -487,14 +479,5 @@ quick start fails. Release soon, and until 8.0.0 is on `latest`, make the README
    - **Props not exercised yet:** `autoFocus` during a navigation transition, `disabled`,
      `blurOnComplete`, `renderCell` and custom layouts with `useOtpInput`.
 
-   Fixes found here go in as ordinary pull requests (see "Commits during a channel" above); each
-   merge updates the release pull request to `8.0.0-next.1` and so on.
-4. **Release 8.0.0.** In a pull request, add an untagged stone for the three packages, for example
-   `bun sis version --patch react-native-otp-inputs,@r5n/otp-core,@r5n/otp-react --message "<the 8.0.0 release note>" --yes`.
-   `bun sis check` must then list `8.0.0`, `0.1.0` and `0.1.0`. After it merges, the release pull
-   request carries those versions; merging it publishes to `latest`. Then switch the README's
-   install line back to the plain package name.
-
-Without the `next` step, add nothing: the release pull request opened by the push after the
-merge of pull request 323 already carries `8.0.0`, `0.1.0` and `0.1.0`, and merging it puts them on
-`latest` at once.
+   Fixes found here go in as ordinary pull requests and are released with the next release pull
+   request.

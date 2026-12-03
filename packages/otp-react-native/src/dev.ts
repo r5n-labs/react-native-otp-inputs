@@ -7,7 +7,7 @@ const warned = new Set<string>();
 export const warnOnce = (key: string, message: string): void => {
   if (!__DEV__ || warned.has(key)) return;
   warned.add(key);
-  console.warn(`react-native-otp-inputs: ${message}`);
+  console.warn(`@r5n/otp-react-native: ${message}`);
 };
 
 /** The keys of `props` from `forbidden` that are set (not `undefined`). */

@@ -1,6 +1,6 @@
 {
-  "name": "react-native-otp-inputs",
-  "version": "8.0.0",
+  "name": "@r5n/otp-react-native",
+  "version": "7.4.0",
   "description": "One-time code input for React Native: one native TextInput, any number of visual cells, with OS autofill and paste.",
   "keywords": [
     "otp",
@@ -56,7 +56,7 @@
   "source": "./src/index.ts",
   "exports": {
     ".": {
-      "react-native-otp-inputs-source": "./src/index.ts",
+      "@r5n/otp-react-native-source": "./src/index.ts",
       "import": {
         "types": "./lib/typescript/module/src/index.d.ts",
         "default": "./lib/module/index.js"
@@ -97,5 +97,8 @@
     "react": "19.3.0",
     "react-native": "0.88.1",
     "test-renderer": "^1.3.1"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

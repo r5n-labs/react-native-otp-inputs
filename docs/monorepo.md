@@ -377,7 +377,7 @@ inherit it from the generator. Update by hand, in one change, before the next re
   changes only if the organisation does; `ci.yml` and the setup action do not name the repository.
 - **Links.** Absolute GitHub links in the issue forms (`.github/ISSUE_TEMPLATE/*.yml`),
   `.github/RELEASING.md`, the root `README.md`, `CONTRIBUTING.md` (the clone command),
-  `SECURITY.md`, `CODE_OF_CONDUCT.md`, the package READMEs (npm shows them without the rest of the
+  `SECURITY.md`, the package READMEs (npm shows them without the rest of the
   repository), `docs/**`, the first lines of `packages/otp-react-native/CHANGELOG.md` and the
   stones. Find them with
   `grep -rn "r5n-labs" --exclude-dir=node_modules --exclude-dir=.git --exclude-dir=.claude .`.

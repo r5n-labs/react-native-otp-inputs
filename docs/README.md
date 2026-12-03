@@ -32,7 +32,6 @@ Also: [which package to use](otp-inputs/getting-started.md),
 | [Contributing](../CONTRIBUTING.md)          | set-up, scripts, tests, release notes, code style, reporting platform bugs                                                       |
 | [Releasing](../.github/RELEASING.md)        | how a release happens, package metadata, tarball rules, compatibility jobs, owner set-up for npm and GitHub, the v8 release plan |
 | [Package templates](../templates/README.md) | the generator's templates and their placeholders                                                                                 |
-| [Code of conduct](../CODE_OF_CONDUCT.md)    | expected behaviour and reporting                                                                                                 |
 | [Security policy](../SECURITY.md)           | supported versions and private reporting                                                                                         |
 | [API (v7)](API.md)                          | a pointer kept for the npm pages of `react-native-otp-inputs` 7.x, which link here                                               |
 

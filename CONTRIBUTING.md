@@ -1,8 +1,7 @@
 # Contributing
 
 Thank you for helping. Bug reports, results from real devices and keyboards, documentation fixes
-and pull requests are all welcome. By taking part you agree to the
-[code of conduct](CODE_OF_CONDUCT.md). Report security issues privately, as described in
+and pull requests are all welcome. Report security issues privately, as described in
 [SECURITY.md](SECURITY.md).
 
 ## Set-up

@@ -1,5 +1,11 @@
 # @r5n/otp-core
 
+## 0.2.0 (2026-12-05)
+
+### 🪨 Features
+
+- [`88ecc3d`](https://github.com/r5n-labs/react-native-otp-inputs/commit/88ecc3d) feat: v8
+
 ## 0.1.0 (2026-12-03)
 
 ### 🪨 First release: one-time code input logic with no dependencies and no framework.

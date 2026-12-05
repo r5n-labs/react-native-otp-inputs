@@ -1,5 +1,14 @@
 # Changelog
 
+## 8.1.0 (2026-12-05)
+
+### 🪨 Features
+
+- [`88ecc3d`](https://github.com/r5n-labs/react-native-otp-inputs/commit/88ecc3d) feat: v8
+
+### Dependency updates
+- `@r5n/otp-core` 0.1.0 → 0.2.0
+
 ## 8.0.1 (2026-12-03)
 
 ### 🪨 Fix a crash of the deprecated default export when the clipboard has no getString, and document the clipboard baseline on Android 10 and later

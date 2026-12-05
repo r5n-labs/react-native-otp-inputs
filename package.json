@@ -14,6 +14,27 @@
   "workspaces": [
     "packages/*"
   ],
+  "catalog": {
+    "@arethetypeswrong/cli": "^0.18.5",
+    "@biomejs/biome": "2.6.10",
+    "@happy-dom/global-registrator": "^21.0.4",
+    "@r5n/sisyphus": "^0.15.1",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/react-native": "^14.1.1",
+    "@testing-library/user-event": "^14.6.14",
+    "@types/bun": "^1.4.5",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "lefthook": "^2.2.4",
+    "publint": "^0.3.25",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-native": "0.88.1",
+    "test-renderer": "^1.3.2",
+    "typescript": "^7.0.2"
+  },
   "scripts": {
     "check": "bun run check:lint && bun run check:types",
     "check:lint": "bun run --bun biome check .",
@@ -28,18 +49,18 @@
     "check:entries": "bun tools/check-entries.ts --runtime bun",
     "new-package": "bun tools/new-package.ts",
     "ci:matrix": "bun tools/ci-matrix.ts",
-    "changeset": "bun --bun ./node_modules/.bin/changeset",
+    "stone": "sis version",
+    "release:preview": "sis roll --dry-run",
     "verify": "bun run check:lint && bun run build && bun run check:types && bun run test:coverage && bun run check:packages && bun run check:tarballs && bun run check:entries && bun run size"
   },
   "devDependencies": {
-    "@arethetypeswrong/cli": "^0.18.5",
-    "@biomejs/biome": "2.6.9",
-    "@changesets/changelog-github": "^2.0.0",
-    "@changesets/cli": "^3.1.0",
-    "@types/node": "^26.6.11",
-    "lefthook": "^2.2.4",
-    "publint": "^0.3.25",
-    "typescript": "^7.0.2"
+    "@arethetypeswrong/cli": "catalog:",
+    "@biomejs/biome": "catalog:",
+    "@r5n/sisyphus": "catalog:",
+    "@types/node": "catalog:",
+    "lefthook": "catalog:",
+    "publint": "catalog:",
+    "typescript": "catalog:"
   },
   "trustedDependencies": [
     "lefthook"

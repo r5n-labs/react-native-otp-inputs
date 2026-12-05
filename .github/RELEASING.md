@@ -1,60 +1,87 @@
 # Releasing
 
-Releases are automated with [Changesets](https://github.com/changesets/changesets) and
-[`.github/workflows/release.yml`](./workflows/release.yml). Each published package has its own
-version. Which packages exist is read from the workspace (`packages/*`) and from the `r5n` block of
-each `package.json` (see [Package metadata](#package-metadata-that-drives-the-tooling)); no
-workflow or script names a package. Today they are `react-native-otp-inputs`, `@r5n/otp-core` and
-`@r5n/otp-react`. How the repository is laid out and how to add a package:
-[`docs/monorepo.md`](../docs/monorepo.md).
+Releases are automated with [Sisyphus](https://www.npmjs.com/package/@r5n/sisyphus) (`sis`, a
+development dependency) and two workflows: [`release-pr.yml`](./workflows/release-pr.yml) prepares
+a release pull request and [`release.yml`](./workflows/release.yml) publishes it. Each published
+package has its own version. Which packages exist is read from the workspace (`packages/*`) and
+from the `r5n` block of each `package.json` (see
+[Package metadata](#package-metadata-that-drives-the-tooling)); no workflow or script names a
+package. Today they are `@r5n/otp-react-native`, `@r5n/otp-core` and `@r5n/otp-react`. How the
+repository is laid out and how to add a package: [`docs/monorepo.md`](../docs/monorepo.md).
 
 ## How a release happens
 
-1. Every pull request that changes a published package adds a changeset (`bun run changeset`).
-2. On each push to `master` with pending changesets, the workflow opens or updates the
-   **"chore(release): version packages"** pull request from `changeset-release/master`. It runs
-   [`tools/version.ts`](../tools/version.ts): `changeset version`, then
-   `bun install --lockfile-only` (Changesets does not refresh the workspace versions in
-   `bun.lock`), then Biome on the generated files. It then dispatches CI on that branch, because
-   commits pushed with `GITHUB_TOKEN` start no workflows.
-3. Merging that pull request publishes. The `pack` job builds, runs publint and Are the Types Wrong?
-   on every package (`bun run check:packages`), packs each package whose version is not on npm with
-   `bun pm pack`, checks every tarball ([`tools/check-tarballs.ts`](../tools/check-tarballs.ts)
-   rules), and uploads them. Everything up to here runs on Bun. The `publish` job is the one job
-   that needs Node.js (`npm publish` is the only publish path with provenance and trusted
-   publishing), and it installs no dependencies and has no Bun; it runs
-   [`tools/publish.ts`](../tools/publish.ts). For each package, dependencies first, it calls
-   `npm publish <tarball> --provenance` and then creates the `<name>@<version>` tag and GitHub
-   release from the changelog entry. Only stable releases of a package whose `r5n` block says
-   `"flagship": true` are marked "Latest" (today `react-native-otp-inputs`); a repository has one
-   "Latest" badge, so give the flagship flag to one package per product at most, and expect the
-   most recent flagship release to hold it. A prerelease, a maintenance release or a package
-   without the flag never takes it.
+1. **A change is recorded as a stone**: a small JSON file in
+   [`.sisyphus/stones/`](../.sisyphus/stones) with a message and a bump (`major`, `minor`, `patch`)
+   per package. There are two ways to get one.
+   - **From the commit.** Every commit on `develop` since the last release is read. `feat` is a
+     minor bump, `fix` and `perf` a patch, and `!` after the type (or a `BREAKING CHANGE` footer) a
+     major. The packages are the ones whose files the commit touches; the scope in the subject
+     plays no part. A squash merge takes the pull request title as the commit subject, so the title
+     is the release note: write it as a conventional commit. `docs`, `test`, `ci`, `chore`, `style`,
+     `build` and `refactor` commits are skipped (`commits.skip` in
+     [`.sisyphus/config.json`](../.sisyphus/config.json)), so they release nothing, and so does a
+     commit that touches no package (`tools/`, `.github/`, `docs/`). Mark a breaking change of one
+     of those types with `!`: the filter only matches them without it.
+   - **By hand**, with `bun run stone` (`sis version`), when the note needs more than a title: a
+     breaking change with its migration paragraph, a raised support floor, or a release of a
+     package that no commit touched.
+2. **Release pull request.** On each push to `develop`, `release-pr.yml` runs
+   `sis actions release-pr`. It turns the pending stones and the new commits into one pull request,
+   **"chore(release): ..."**, from the branch `sisyphus/release` with the label
+   `sisyphus-release`. The branch holds one commit with every version bump, the changelogs, the
+   archived stones (`.sisyphus/released/<timestamp>/`) and the release plan under `currentRelease`
+   in `.sisyphus/config.json`, so its diff and its description show exactly what will be published.
+   The branch is rebuilt and force-pushed on every run: edit the stones or the commits that feed it,
+   never the branch. The workflow then dispatches CI on the branch, because commits pushed with
+   `GITHUB_TOKEN` start no workflows.
+3. **Merging that pull request publishes.** The squash merge is a commit
+   `chore(release): ...` on `develop`, which starts `release.yml` (and not `release-pr.yml`). One
+   job checks out that commit, installs, sets up Node.js, lints and tests it, and runs
+   `sis roll --publish-only`. That command refuses to run unless the checkout, every package
+   version and the archived stones are what the pull request recorded. It then builds
+   (`release.build` in the config: `bun run build`), packs each package with `npm pack` (it
+   resolves `workspace:` ranges and drops `devDependencies`), and publishes the packages,
+   dependencies first, with `npm publish` and provenance. Last it pushes the
+   `<name>@<version>` tags and creates one GitHub release per package. Nothing is bumped at merge
+   time.
 
-A package that is not on npm and still has the placeholder version `0.0.0` has had no release
-prepared (the usual cause is a missing changeset: the generator creates packages at `0.0.0` and
-writes one, but a package added by hand may not have it). `pack` skips it with a warning ("add a
-changeset for `<name>`"), skips the packages that install it, because npm could not install them
-either, and packs everything else, so one forgotten changeset does not hold back a security fix for
-another package. `publish` never sends `0.0.0` to npm, whatever the plan says.
+A package with no pending stone is never released. A package that is not on npm yet and still has
+the placeholder version `0.0.0` stays at `0.0.0` until a stone releases it: the generator writes
+that stone (`bun run new-package`), but a package added by hand needs one.
 
-Do not run `changeset publish`, `changeset pack` or `npm publish` inside a package folder.
-Changesets 3.1 does not detect Bun and packs with npm, which leaves `"@r5n/otp-core":
-"workspace:^"` in the published manifest. Only `bun pm pack` rewrites it to a real range.
+Not to be run by hand: `npm publish` inside a package folder (it would leave `"@r5n/otp-core":
+"workspace:^"` in the published manifest). The `release` section of `.sisyphus/config.json` keeps
+npm, tags, push and GitHub releases switched off, so a `sis roll` on a developer machine only
+prepares a local release commit; `release.yml` passes `--npm --tags --create-release` itself.
 
-A package that fails to publish does not stop the others: packages that do not depend on it are
-still published and released, its dependants are skipped, and the job fails at the end with a list
-of every failure. A package is held back only by the workspace packages it installs
-(`dependencies`, `peerDependencies`, `optionalDependencies`): for example, a failed
-`@r5n/otp-react` does not hold back `react-native-otp-inputs`, but a failed `@r5n/otp-core` holds
-back both.
+**What this setup trades.** `sis roll` builds and publishes in one job, because it refuses a
+checkout that holds build output it did not make itself. The earlier pipeline built and packed in a
+job without publish rights and published in a job with no dependencies installed; this one cannot.
+What limits the exposure instead: the job runs only for a commit on `develop` that carries the
+prepared release; the install is frozen to `bun.lock`; Bun does not run the install scripts of
+dependencies (only `lefthook` is trusted, and `LEFTHOOK=0` turns it off); third-party actions are
+pinned to a commit; and the `npm` environment can require a reviewer for every publish (see
+[GitHub](#github), step 2).
 
-Every step can be repeated safely: versions already on npm and releases that already exist are
-skipped. After a partial failure (for example, npm succeeded but a GitHub release was not
-created), fix the cause and use "Re-run failed jobs" on that run in the
-[release workflow runs](https://github.com/r5n-labs/react-native-otp-inputs/actions/workflows/release.yml)
-within the 7 days the tarball artefact is kept. A new run (`workflow_dispatch` on `master`) only
-publishes versions that are missing from npm; it does not recreate missing GitHub releases.
+**Tarballs.** The tarballs that are published are packed by `sis roll` with `npm pack`.
+`bun run check:tarballs` packs with `bun pm pack` and applies the rules below to that result. Both
+packers resolve `workspace:` ranges and drop `devDependencies`, but the check is not the published
+artefact. Inspect the first release (`npm pack <package>@<version>`, then list the tarball) before
+relying on the check alone.
+
+**GitHub's "Latest" badge.** `sis roll` creates the releases with `gh release create` and no
+`--latest` option, so GitHub gives the badge to the release created last in a run. A prerelease
+never takes it. Nothing in this repository chooses which package holds it.
+
+**When a run fails.** A release stops where it failed and keeps what it knows about npm, the tags
+and the GitHub releases in a ledger. The workflow saves that ledger as the artifact
+`sisyphus-release-state` (30 days). Use **Re-run failed jobs** on the run, within that time:
+`sis roll --resume` restores the ledger, verifies what is on npm by SHA-512 and what is on GitHub
+by tag and notes, and carries on, so nothing is published twice. A new run of the workflow
+(`workflow_dispatch` on `develop`) has no ledger and starts a fresh `--publish-only`: use it only
+for a failure that stopped the release before anything was published, such as a missing trusted
+publisher.
 
 ## Package metadata that drives the tooling
 
@@ -65,17 +92,15 @@ unknown fields):
 "r5n": {
   "product": "otp-inputs",
   "kind": "react-native",
-  "flagship": true,
   "tarball": { "allow": [{ "path": "src/**", "reason": "..." }] }
 }
 ```
 
-| Field      | Meaning                                                                                                                        |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `product`  | Required. Groups the packages of one product (`docs/<product>/`, one flagship at most).                                        |
-| `kind`     | Required. `headless`, `react` or `react-native`: selects the compatibility jobs, the tarball rules and the generator template. |
-| `flagship` | Optional. Its stable releases get GitHub's "Latest" badge (`tools/publish.ts`).                                                |
-| `tarball`  | Optional. Documented exceptions to the tarball rules (below). Each needs a `reason`.                                           |
+| Field     | Meaning                                                                                                                        |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `product` | Required. Groups the packages of one product (`docs/<product>/`).                                                              |
+| `kind`    | Required. `headless`, `react` or `react-native`: selects the compatibility jobs, the tarball rules and the generator template. |
+| `tarball` | Optional. Documented exceptions to the tarball rules (below). Each needs a `reason`.                                           |
 
 A package without the block, or with an unknown key, fails every script that reads the workspace
 with a message that names the package. The tooling that reads it:
@@ -85,17 +110,15 @@ with a message that names the package. The tooling that reads it:
   latest jobs, a `react-native` package the React Native ones, a `headless` package none. Adding a
   package of a known kind needs no change to `ci.yml`. Print the result with
   `bun run ci:matrix`.
-- [`tools/check-tarballs.ts`](../tools/check-tarballs.ts) and `tools/publish.ts pack` derive
-  the tarball rules from the package itself (below).
-- [`tools/publish.ts`](../tools/publish.ts) publishes every public workspace package in
-  dependency order and reads `flagship`.
+- [`tools/check-tarballs.ts`](../tools/check-tarballs.ts) derives the tarball rules from the
+  package itself (below).
 - [`tools/new-package.ts`](../tools/new-package.ts) writes the block for a new package.
 
 ### Tarball rules
 
-`bun run check:tarballs` (and the `pack` step of the release) packs each package with
-`bun pm pack` and checks the tarball against rules derived from the packed `package.json`; there is
-no per-package table to maintain:
+`bun run check:tarballs` (a step of the `Package checks` job) packs each package with `bun pm pack`
+and checks the tarball against rules derived from the packed `package.json`; there is no
+per-package table to maintain:
 
 - What may ship is what `files` lists (a negated entry excludes), plus `package.json`, the README,
   the licence and `CHANGELOG.md`, and the targets of `main`, `module`, `types`, `bin` and
@@ -142,11 +165,12 @@ bun run new-package -- --product calendar --kind react-native --name calendar-re
 creates `packages/calendar-react-native/` from `templates/react-native/` (manifest with its `r5n`
 block, build, TypeScript and test configuration, a smoke test, a README and a size budget in
 `r5n.size`),
-`docs/calendar/README.md` and the changeset of the first release
-(`.changeset/calendar-react-native-initial-release.md`, a minor bump; edit its line when the first
-release has more to say), refuses to overwrite anything, and prints the steps below that it cannot
-do. `--dry-run` shows what it would do. The package then passes `bun run verify` and the CI
-compatibility jobs with no change to `ci.yml`, `release.yml`, `publish.ts` or `tarball.ts`.
+`docs/calendar/README.md` and the stone of the first release
+(`.sisyphus/stones/calendar-react-native-initial-release.json`, a minor bump: it takes the package
+from the generator's `0.0.0` to `0.1.0`; edit its message when the first release has more to say),
+refuses to overwrite anything, and prints the steps below that it cannot do. `--dry-run` shows what
+it would do. The package then passes `bun run verify` and the CI compatibility jobs with no change
+to `ci.yml`, `release.yml`, `release-pr.yml` or `.sisyphus/config.json`.
 
 What stays manual, and why it matters for releases:
 
@@ -175,15 +199,13 @@ These cannot be done from a pull request. Status as read through the GitHub API 
 
 1. **Scope.** Create or confirm ownership of the npm organisation `r5n`
    ([create an organisation](https://www.npmjs.com/org/create)) and give the publishing
-   maintainers access. The `@r5n` scope is an unverified assumption of the v8 plan. If it changes,
-   rename the packages before the first release.
+   maintainers access. The `@r5n` organisation exists and owns the scope.
 2. **Trusted publishing, per package.** Every published package needs its own trusted publisher.
-   Today `react-native-otp-inputs` is the one that already exists on npm. After this release
-   pipeline is on `master` (npm expects the workflow file in the repository) and no more than two
-   days before merging the version pull request (a new configuration expires unless it publishes
-   within two days), open the package's
-   [settings](https://www.npmjs.com/package/react-native-otp-inputs/access) and add a trusted
-   publisher: GitHub Actions, organisation `r5n-labs`, repository `react-native-otp-inputs`,
+   A trusted publisher can be added only to a package that already exists on npm, so a new package
+   needs the token in step 3 for its first version. Once the package exists and this release
+   pipeline is on `develop` (npm expects the workflow file in the repository), open the package's
+   settings (`https://www.npmjs.com/package/<name>/access`) and add a trusted publisher: GitHub
+   Actions, organisation `r5n-labs`, repository `react-native-otp-inputs`,
    workflow filename `release.yml`, environment `npm`. Every field must match exactly. Under
    **Allowed actions**, tick **`npm publish`**: new configurations allow only `npm stage publish`
    by default, and the release job runs `npm publish`, which would then be refused. The CLI
@@ -191,13 +213,13 @@ These cannot be done from a pull request. Status as read through the GitHub API 
    interactively rather than with a token):
 
    ```sh
-   npm trust github react-native-otp-inputs --file release.yml \
+   npm trust github @r5n/otp-react-native --file release.yml \
      --repo r5n-labs/react-native-otp-inputs --env npm --allow-publish
    ```
 
    A connection's fields cannot be edited later; if one exists without `npm publish`, delete it
    and add a new one.
-3. **First publish of a new package** (today `@r5n/otp-core` and `@r5n/otp-react`). Trusted
+3. **First publish of a new package** (today all three). Trusted
    publishing can only be configured for a package that already exists, so the first version
    needs a token:
    1. On npm, open **Access Tokens** from your profile picture and generate a new granular access
@@ -209,35 +231,35 @@ These cannot be done from a pull request. Status as read through the GitHub API 
       password, which fails in CI (`EOTP`). Choose the shortest expiry that covers the release.
    2. Store it as the **environment secret** `NPM_TOKEN` of the `npm` environment (see GitHub
       step 2 below), not as a repository secret. Only the publish job runs in that environment,
-      and only from `master`; a repository secret would be readable by every workflow. npm tries
-      OIDC first and uses the token only as a fallback, and the script never prints it.
+      and only from `develop`; a repository secret would be readable by every workflow. npm tries
+      OIDC first and uses the token only as a fallback.
    3. Right after the first release, add a trusted publisher for each new package as in step 2
       (`npm trust github <package> ... --allow-publish`).
 
-   Alternatively, publish the first versions by hand, with your own two-factor prompt: run
-   `bun tools/publish.ts pack --out-dir <dir>` on the merged version commit, then
-   `npm publish <dir>/<tarball> --access public --tag <dist-tag>` for each new package in the
-   order of `<dir>/release-plan.json`, with the dist-tags it records. Then re-run the release
-   workflow, which skips them and publishes the rest.
 4. **Lock down tokens.** Once every package has published through trusted publishing, delete
    the token on npm and the `NPM_TOKEN` environment secret, and set each package's publishing
    access to "Require two-factor authentication and disallow tokens".
 
 Trusted publishing needs npm 11.5.1 or newer on a GitHub-hosted runner. Node.js 24 from
-[`.nvmrc`](../.nvmrc) bundles a newer npm, and `tools/publish.ts` checks the version.
-Provenance is generated only when publishing from a public repository.
+[`.nvmrc`](../.nvmrc) bundles a newer npm, and `release.yml` checks the version before it
+publishes. `release.yml` sets `NPM_CONFIG_PROVENANCE=true`; provenance is generated only when
+publishing from a public repository.
 
 ### GitHub
 
 1. [Actions settings](https://github.com/r5n-labs/react-native-otp-inputs/settings/actions):
-   keep "Allow GitHub Actions to create and approve pull requests" enabled; the version pull
-   request needs it [enabled]. Set the default workflow permissions to read-only [currently
-read and write]. Every workflow declares its own permissions.
+   turn **on** "Allow GitHub Actions to create and approve pull requests": the release pull
+   request needs it [disabled: the first run of the release workflow on `develop`, on
+3 December 2026, stopped at "GitHub Actions is not permitted to create or approve pull
+requests"]. Set the default workflow permissions to read-only [currently read-only]. Every
+   workflow declares its own permissions.
 2. [Environments](https://github.com/r5n-labs/react-native-otp-inputs/settings/environments):
    create the `npm` environment before the first release, so that it can hold the `NPM_TOKEN`
-   secret [none yet]. Restrict its deployment branches to `master`, and optionally add required
-   reviewers so that each publish waits for approval.
-3. [Rules](https://github.com/r5n-labs/react-native-otp-inputs/settings/rules): protect `master`
+   secret [none yet]. Restrict its deployment branches to `develop` (the publish job runs only for
+   a push to `develop`), and optionally add required reviewers so that each publish waits for
+   approval: with Sisyphus the job that publishes also builds, so this is the gate that stands
+   between a merged release pull request and npm.
+3. [Rules](https://github.com/r5n-labs/react-native-otp-inputs/settings/rules): protect `develop`
    [not protected]. Require pull requests, block force pushes and deletion, and require one status
    check: **`CI passed`**. It is the last job of [`ci.yml`](./workflows/ci.yml) and fails when
    `Check, build, test`, `Package checks`, `Workflow lint`, the planning job or any
@@ -266,7 +288,7 @@ read and write]. Every workflow declares its own permissions.
    /.github/                <owners>
    /tools/                  <owners>
    /templates/              <owners>
-   /.changeset/config.json  <owners>
+   /.sisyphus/config.json   <owners>
    /package.json            <owners>
    /bun.lock                <owners>
    /packages/*/package.json <owners>
@@ -282,7 +304,7 @@ built and packed from the workspace. They are generated from the manifests (see
 `react` or `react-native` gets a `floor` and a `latest` job, named `React floor`,
 `React Native latest` and so on (`React floor: <package>` when several packages share the kind).
 The floor jobs gate pull requests through `CI passed`; the `latest` jobs are not required, and
-fail a run only on `master` and on the weekly schedule (see the comment in
+fail a run only on `develop` and on the weekly schedule (see the comment in
 [`ci.yml`](./workflows/ci.yml)).
 
 **`react-native` kind** ([`tools/compat-rn.ts`](../tools/compat-rn.ts), `bun test`):
@@ -309,7 +331,7 @@ autofill, the clipboard or a screen reader on a device, or the native renderer o
 Architecture. The built `lib` (ES modules and CommonJS) is checked by the `Package checks` job
 instead (publint, Are the Types Wrong, tarball contents, and the built entries loaded under Bun and
 Node). Check device behaviour by hand before a
-major release, and raise the floor (with a changeset) rather than let it fail.
+major release, and raise the floor (with a stone) rather than let it fail.
 
 **`react` kind** ([`tools/compat-react.ts`](../tools/compat-react.ts), `bun test` with happy-dom):
 
@@ -357,7 +379,7 @@ Policy: the React Native floor of an adapter is the lowest version that
 when the major version is released (the project supports the latest stable release and the previous
 two), with the React version that release itself accepts. The React floor of a web package follows
 React, not React Native. Floors are raised only in a major release, with the reason in the
-changeset; the lower bound of every peer range must stay a version the compatibility floor job can
+stone; the lower bound of every peer range must stay a version the compatibility floor job can
 install.
 
 ## Checking a release locally
@@ -366,70 +388,70 @@ Nothing here writes to npm or GitHub.
 
 ```sh
 bun run build
-bun run check:tarballs                               # tarball rules, derived from each package
-bun tools/publish.ts plan                          # what is unpublished or has no release
-bun tools/publish.ts pack --out-dir <empty dir>    # pack and check what would be published (warns about packages at 0.0.0)
-bun tools/publish.ts publish --from <empty dir>    # npm publish --dry-run, prints gh commands
+bun run check:tarballs        # the tarball rules, derived from each package
+bun sis check                 # the pending stones and the versions they would produce
+bun sis version --from-commits --dry-run   # the stones the commits since the last release give
+bun run release:preview       # sis roll --dry-run: every preflight check and the plan
+bun sis roll --preview        # writes the changelogs, prints them, then reverts them
 ```
 
-`publish --execute` refuses to run outside GitHub Actions on the base branch of the repository in
-the root `package.json`.
+`release:preview` refuses a checkout that has uncommitted release files or ignored files outside
+`node_modules` and the declared build output (local notes, caches), so run it in a fresh clone of
+the branch. It needs `npm` on the path, which resolves the registry. The release workflow itself
+(`--publish-only`) can only run on the release pull request's commit.
 
 ## Prereleases and maintenance releases
 
-- **Prereleases:** run `bun run changeset pre enter next` in a pull request. Versions such as
-  `8.1.0-next.0` are published under their prerelease identifier as the npm dist-tag (`next`)
-  and marked as GitHub prereleases. Leave with `bun run changeset pre exit`. A prerelease never
-  takes `latest`: an identifier that npm or this tooling reserves (`latest`, `latest-<n>`, `x`) or
-  a number (`1.0.0-0`) is published under `next`, and a prerelease never takes GitHub's "Latest"
-  either.
-- **Older stable lines:** a stable version below the registry's `latest` is published under
-  `latest-<major>` (for example `7.4.1` while 8.x is current), never under `latest`.
-- **Security fixes for an older line** (for example `react-native-otp-inputs` 7.x, supported until
-  30 June 2027, see [`SECURITY.md`](../SECURITY.md)): the
-  workflow only publishes from `master`. Branch from the release tag (`react-native-otp-inputs@7.4.0`),
-  fix and bump there, and publish manually with two-factor authentication using
-  `npm publish --tag latest-7`, so that `latest` keeps pointing to 8.x. Then tag and create the
-  GitHub release by hand.
+- **Prereleases:** give the stones a `tag`: `bun sis version --tag next ...`, or `"tag": "next"` in
+  a stone file. Versions such as `8.1.0-next.0` are published under their tag as the npm dist-tag
+  (`next`) and marked as GitHub prereleases; they never take `latest`. Every pending stone must
+  agree on the tag, and one release cannot hold stable and prerelease packages together.
+  `bun sis check` shows the versions before anything is merged.
+- **Leaving a channel:** an untagged stone for a package in `8.0.0-next.0` lands on the stable
+  target, `8.0.0`. Write its message as the release note of the stable version. A tagged
+  `patch` stone gives `8.0.0-next.1`. Both were checked with `sis check` against a manifest at
+  `8.0.0-next.0`; neither has been through a real release yet.
+- **Commits during a channel:** the stones that come from commits have no tag, so a `feat` or
+  `fix` merged while a channel is open would not stay in it. Give a pull request that belongs to
+  the channel a title the commit filter skips (`chore:`) and add its tagged stone by hand, and
+  read the release pull request before merging it.
+- **Older stable lines:** a stable version below the registry's `latest` must not be published
+  under `latest`. The release workflow only publishes from `develop`, so do this by hand.
+- **Security fixes for an older line:** branch from the release tag, fix and bump there, and
+  publish manually with two-factor authentication under a dist-tag such as `latest-1`, so that
+  `latest` keeps pointing to the newest line. Then tag and create the GitHub release by hand. The
+  v7 line cannot be handled this way: it is the package `react-native-otp-inputs`, which this
+  organisation cannot publish to (see [`SECURITY.md`](../SECURITY.md)).
 
-## One-off: releasing react-native-otp-inputs 8
+## One-off: the first release of the OTP packages
 
-This section is the plan for one release and is not part of the generic release flow above.
+This section records one release and is not part of the generic release flow above.
 
-`react-native-otp-inputs` 8 is smoke-tested on the iOS Simulator (iOS 27.1) and on an Android
-emulator (API 35, Pixel 7), both in Expo Go debug builds, and in unit tests; release builds,
-physical devices, Samsung/SwiftKey keyboards, VoiceOver, TalkBack gestures, TalkBack speech
-inside a secure field, the Android notification-shade clipboard pickup and real SMS autofill are
-unverified; please report device results.
-The v8 branch does not enter prerelease mode by itself. The recommended plan is to ship
-`8.0.0-next.0` under the `next` dist-tag first, check it on devices, then release 8.0.0 to
-`latest`.
+**What it is.** `@r5n/otp-react-native` 8.0.0, `@r5n/otp-core` 0.1.0 and `@r5n/otp-react` 0.1.0, the
+first versions of three packages. The old package `react-native-otp-inputs` (7.4.0 is its last
+version) belongs to other npm maintainers, and this organisation cannot publish to it, so the React
+Native package of v8 is published under a new name. It starts at 8.0.0 to continue the version line.
+The stones in [`.sisyphus/stones/`](../.sisyphus/stones) hold the release notes. A first attempt on
+3 December 2026 stopped at the npm step (`ENEEDAUTH`: no `NPM_TOKEN`), after it had pushed tags; it
+was undone and the release prepared again, because `sis roll --publish-only` publishes only the exact
+checkout it prepared.
 
-**Timing.** From the moment the v8 branch is merged, the README on GitHub documents v8, while
-`npm install react-native-otp-inputs` still gives 7.4.0, which has no `OtpInput` export, so the
-quick start fails. Merge the branch and the version pull request it opens on the same day, and
-until 8.0.0 is on `latest`, make the README's install line `react-native-otp-inputs@next`.
+**Verification.** `@r5n/otp-react-native` is smoke-tested on the iOS Simulator (iOS 27.1) and on an
+Android emulator (API 35, Pixel 7), both in Expo Go debug builds, and in unit tests; release builds,
+physical devices, Samsung/SwiftKey keyboards, VoiceOver, TalkBack gestures, TalkBack speech inside
+a secure field, the Android notification-shade clipboard pickup and real SMS autofill are
+unverified; please report device results. The package is new, so nobody receives it by accident and
+`8.0.0` goes to `latest` straight; fixes found on devices ship as 8.0.x.
 
-1. **Before merging the v8 branch**, finish the owner setup above (npm scope, `npm` environment
-   and token, private vulnerability reporting, rules), then enter prerelease mode on the branch:
+**Order.**
 
-   ```sh
-   bun run changeset pre enter next
-   git add .changeset/pre.json
-   git commit -m "chore(release): enter next prerelease mode"
-   git push
-   ```
-
-2. **Merge the v8 branch.** The release workflow opens
-   **"chore(release): version packages (next)"**. Its description starts with a pre-mode warning,
-   and it sets `react-native-otp-inputs` to `8.0.0-next.0` and both `@r5n` packages to
-   `0.1.0-next.0`, with changelog entries. The changeset files stay in `.changeset/`
-   (`pre.json` records them as used) so that the final release lists them again.
-3. **Add the trusted publisher for `react-native-otp-inputs`** (npm step 2), then **merge the
-   version pull request** within two days. The packages are published under the `next`
-   dist-tag and the GitHub releases are marked as prereleases; `latest` stays 7.4.0. Check with
-   `npm view react-native-otp-inputs dist-tags` and `npm view @r5n/otp-core dist-tags`.
-4. **Check on devices** with `npm install react-native-otp-inputs@next`. The Simulator and
+1. **Owner setup** (above): the npm token as the `NPM_TOKEN` secret of the `npm` environment, the
+   deployment branch rule for that environment, and optionally the Actions setting.
+2. **Publish.** Merge the release pull request. `release.yml` builds, tests and publishes the three
+   packages, pushes the tags and creates the GitHub releases.
+3. **Trusted publishing.** Add a trusted publisher to each package (npm step 2), then delete the
+   token and its secret (npm step 4).
+4. **Check on devices.** The Simulator and
    emulator runs covered typing, deletion, paste, the caret, fast typing in debug builds,
    controlled transforms, dark mode, large text, Gboard, rotation on Android and the TalkBack
    reading of the field. What remains:
@@ -457,23 +479,5 @@ until 8.0.0 is on `latest`, make the README's install line `react-native-otp-inp
    - **Props not exercised yet:** `autoFocus` during a navigation transition, `disabled`,
      `blurOnComplete`, `renderCell` and custom layouts with `useOtpInput`.
 
-   Fixes found here go in as ordinary pull requests with changesets; each merge produces
-   `8.0.0-next.1`, `8.0.0-next.2` and so on, through the same version pull request.
-5. **Leave prerelease mode** in a pull request:
-
-   ```sh
-   git switch -c release/exit-next origin/master
-   bun run changeset pre exit
-   git add .changeset/pre.json
-   git commit -m "chore(release): leave next prerelease mode"
-   git push -u origin release/exit-next
-   ```
-
-   After it is merged, the version pull request is titled **"chore(release): version packages"**
-   (no suffix). It sets `8.0.0`, `0.1.0` and `0.1.0`, writes the final changelog entries, and
-   deletes the changeset files and `pre.json`. Merging it publishes to `latest` and marks the
-   `react-native-otp-inputs@8.0.0` GitHub release as "Latest". Then switch the README's install
-   line back to the plain package name.
-
-Without prerelease mode, merging the v8 branch opens that final version pull request directly,
-and merging it puts 8.0.0 on `latest` at once.
+   Fixes found here go in as ordinary pull requests and are released with the next release pull
+   request.

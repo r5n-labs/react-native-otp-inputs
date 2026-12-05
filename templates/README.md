@@ -15,7 +15,6 @@ untouched.
 | `react`        | `react`        | `Bun.build`, ESM and CommonJS, declarations from tsc                               | `bun test`, happy-dom                                         |
 | `react-native` | `react-native` | one module per source file, `lib/module` and `lib/commonjs`, declarations from tsc | `bun test --isolate` on the shared `react-native` test double |
 | `product-docs` | (any)          | none: copied to `docs/<product>/` once                                             | none                                                          |
-| `changeset`    | (any)          | none: written to `.changeset/`                                                     | none                                                          |
 
 ## What a package gets
 
@@ -55,20 +54,21 @@ does it in that order.
 | `{{productTitle}}`         | the product id as a title, for headings                      |
 | `{{description}}`          | `--description`, or a default derived from the kind          |
 | `{{repositoryPath}}`       | `owner/name` of the GitHub repository (root `package.json`)  |
-| `{{baseBranch}}`           | the branch of `.changeset/config.json`                       |
+| `{{baseBranch}}`           | `vcs.defaultBranch` of `biome.json`                          |
 | `{{reactPeer}}`            | the `react` peer range of a `react` package (`FLOORS.react`) |
 | `{{reactNativePeer}}`      | the `react-native` peer range of a `react-native` package    |
 | `{{reactNativeReactPeer}}` | the `react` peer range of a `react-native` package           |
 
 `package.json` also gets `license` (root manifest), `author` and `contributors` (the first public
 package that has them), and its `devDependencies` are pinned to the ranges the workspace already
-uses, so a new package shares one React and one tool chain with the others (a `workspace:` range,
-such as the test double, is left as written). The versions written in the templates are the fallback
-for a dependency no package uses yet.
+uses, so a new package shares one React and one tool chain with the others (a `catalog:` reference
+is copied as it is, and a `workspace:` range, such as the test double, is left as written). The
+versions written in the templates are the fallback for a dependency no package uses yet; add such a
+dependency to the root `catalog` and switch the new package to `"catalog:"`.
 
-`changeset/initial-release.md` becomes `.changeset/<folder>-initial-release.md`: the generator
-creates every package at version `0.0.0`, and this minor changeset releases it as `0.1.0` with the
-next version pull request (without it `publish.ts pack` skips the package with a warning).
+The generator also writes the stone `.sisyphus/stones/<folder>-initial-release.json`: it creates
+every package at version `0.0.0`, and this minor stone releases it as `0.1.0` with the next release
+pull request (a package without a stone is never released, so it stays at `0.0.0`).
 
 A file that keeps an unreplaced token, or the text `TODO`, `FIXME` or `CHANGEME`, makes the
 generator fail before it writes anything. `LICENSE` is copied from the root licence file.

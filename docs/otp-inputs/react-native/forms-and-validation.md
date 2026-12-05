@@ -26,7 +26,7 @@ again while a request is pending, for example when the user corrects the last di
 ```tsx
 import { useRef, useState } from 'react';
 import { Button, View } from 'react-native';
-import { OtpInput } from 'react-native-otp-inputs';
+import { OtpInput } from '@r5n/otp-react-native';
 import { verifyCode } from './api';
 
 export function VerifyWithButton() {
@@ -91,7 +91,7 @@ Hence:
 
 ```tsx
 import { useRef } from 'react';
-import { OtpInput, type OtpInputRef } from 'react-native-otp-inputs';
+import { OtpInput, type OtpInputRef } from '@r5n/otp-react-native';
 import { verifyCode } from './api';
 
 export function UncontrolledWithAsyncState({ save }: { save: (code: string) => Promise<void> }) {
@@ -117,7 +117,7 @@ can type again at once; `onComplete` fires again for the next complete code, eve
 ```tsx
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import { OtpInput } from 'react-native-otp-inputs';
+import { OtpInput } from '@r5n/otp-react-native';
 import { verifyCode } from './api';
 
 export function ClearOnWrongCode() {
@@ -159,7 +159,7 @@ With an uncontrolled input, call `ref.current?.clear()` instead of `setCode('')`
 ```tsx
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { OtpInput, type OtpInputRef } from 'react-native-otp-inputs';
+import { OtpInput, type OtpInputRef } from '@r5n/otp-react-native';
 import { resendCode, verifyCode } from './api';
 
 const RESEND_AFTER_SECONDS = 30;
@@ -203,7 +203,7 @@ Wrap the input in a `Controller`. `field.onChange` updates the form value synchr
 ```tsx
 import { Controller, useForm } from 'react-hook-form';
 import { Button, Text, View } from 'react-native';
-import { OtpInput } from 'react-native-otp-inputs';
+import { OtpInput } from '@r5n/otp-react-native';
 import { verifyCode } from './api';
 
 interface CodeForm {
@@ -263,7 +263,7 @@ button:
 import { useFormik } from 'formik';
 import { useEffect } from 'react';
 import { Button, Text, View } from 'react-native';
-import { OtpInput } from 'react-native-otp-inputs';
+import { OtpInput } from '@r5n/otp-react-native';
 import { verifyCode } from './api';
 
 export function FormikCode() {

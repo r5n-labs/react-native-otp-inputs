@@ -1,7 +1,7 @@
 /**
  * Package generator: renders `templates/<kind>/` into `packages/<product>-<role>/`, plus the
- * product's docs stub (`templates/product-docs/`) and the changeset of the first release
- * (`templates/changeset/`). The size budget starts as the `r5n.size` entry of the template's
+ * product's docs stub (`templates/product-docs/`) and the stone of the first release
+ * (`.sisyphus/stones/`). The size budget starts as the `r5n.size` entry of the template's
  * manifest. Rendering is pure; reading the repository and writing the result are separate steps so
  * each can be tested.
  */
@@ -78,6 +78,9 @@ export interface GeneratedFile {
   readonly content: string;
 }
 
+/** Where Sisyphus keeps the pending change records (`.sisyphus/config.json`: `stonesPath`). */
+const STONES_DIRECTORY = '.sisyphus/stones';
+
 export interface RenderedPackage {
   readonly name: string;
   readonly kind: PackageKind;
@@ -87,8 +90,8 @@ export interface RenderedPackage {
   readonly files: readonly GeneratedFile[];
   /** `docs/<product>/README.md`: written only when the product has no docs folder yet. */
   readonly docs: GeneratedFile;
-  /** `.changeset/<folder>-initial-release.md`: the package starts at 0.0.0, this releases it. */
-  readonly changeset: GeneratedFile;
+  /** `.sisyphus/stones/<folder>-initial-release.json`: the package starts at 0.0.0, this releases it. */
+  readonly stone: GeneratedFile;
 }
 
 const usage = (
@@ -277,7 +280,6 @@ export const renderPackage = (
   facts: RepoFacts,
   template: readonly TemplateFile[],
   docsTemplate: readonly TemplateFile[],
-  changesetTemplate: readonly TemplateFile[],
 ): RenderedPackage => {
   const { fullName, unscopedName, folder } = resolveNames(input);
   const values: Readonly<Record<string, string>> = {
@@ -311,18 +313,20 @@ export const renderPackage = (
   if (docs === undefined) {
     throw scriptError('TemplateInvalid', 'render docs', {}, 'templates/product-docs has no files');
   }
-  const [changeset] = changesetTemplate.map((file) =>
-    render('.changeset', { ...file, path: `${folder}-${file.path}` }),
-  );
-  if (changeset === undefined) {
-    throw scriptError(
-      'TemplateInvalid',
-      'render changeset',
-      {},
-      'templates/changeset has no files',
-    );
-  }
-  for (const { path, content } of [...files, docs, changeset]) {
+  // A minor bump takes the package from the generator's 0.0.0 to 0.1.0 with one honest line.
+  const stone: GeneratedFile = {
+    path: `${STONES_DIRECTORY}/${folder}-initial-release.json`,
+    content: `${JSON.stringify(
+      {
+        id: `${folder}-initial-release`,
+        message: `First release: ${values.description}`,
+        minor: [fullName],
+      },
+      null,
+      2,
+    )}\n`,
+  };
+  for (const { path, content } of [...files, docs, stone]) {
     const leftover = LEFTOVER.exec(content);
     if (leftover !== null) {
       throw scriptError(
@@ -341,7 +345,7 @@ export const renderPackage = (
     directory,
     files,
     docs,
-    changeset,
+    stone,
   };
 };
 
@@ -419,7 +423,6 @@ export const planGeneration = (
     facts,
     readTemplate(templatesDir, input.kind),
     readTemplate(templatesDir, 'product-docs'),
-    readTemplate(templatesDir, 'changeset'),
   );
   if (facts.existingNames.has(rendered.name)) {
     throw usage('generate package', { name: rendered.name }, 'a workspace package has this name');
@@ -431,11 +434,11 @@ export const planGeneration = (
       'the folder exists already; nothing is ever overwritten (move or delete it first)',
     );
   }
-  if (existsSync(join(root, rendered.changeset.path))) {
+  if (existsSync(join(root, rendered.stone.path))) {
     throw usage(
       'generate package',
-      { changeset: rendered.changeset.path },
-      'the changeset exists already; nothing is ever overwritten (move or delete it first)',
+      { stone: rendered.stone.path },
+      'the stone exists already; nothing is ever overwritten (move or delete it first)',
     );
   }
   return { rendered, docsExist: existsSync(join(root, 'docs', input.product)) };
@@ -462,7 +465,7 @@ export const applyPlan = (plan: GenerationPlan, root: string = repoRoot): void =
   const written: string[] = [];
   try {
     const files = plan.docsExist ? rendered.files : [...rendered.files, rendered.docs];
-    for (const file of [...files, rendered.changeset]) {
+    for (const file of [...files, rendered.stone]) {
       const path = join(root, file.path);
       mkdirSync(dirname(path), { recursive: true });
       // `wx` fails when the file exists: a generated file never replaces another.

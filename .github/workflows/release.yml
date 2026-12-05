@@ -1,14 +1,18 @@
 name: Release
 
-# Pushes to master either open/update the "Version Packages" pull request (pending changesets) or,
-# once that pull request is merged, publish every package whose version is not on npm yet.
+# Publishes the release that the merged release pull request (opened by release-pr.yml) prepared:
+# builds, packs every package, publishes it to npm with provenance, pushes the `name@version` tags
+# and creates the GitHub releases. Nothing is bumped here; `sis roll --publish-only` refuses to run
+# when the checkout, a package version or the archived stones differ from what the pull request
+# recorded, so a stray commit with the same subject publishes nothing.
 # Maintainer setup and the manual fallback: .github/RELEASING.md
 
 on:
+  # The squash merge of the release pull request is a commit "chore(release): ..." on develop.
   push:
-    branches: [master]
-  # Publishes versions still missing from npm. To finish a partial run (missing GitHub releases),
-  # use "Re-run failed jobs" on that run instead. Every step skips work that is already done.
+    branches: [develop]
+  # Retries the release recorded on develop, for example after fixing the npm trusted publisher.
+  # For a failed run prefer "Re-run failed jobs": it resumes the release from its saved state.
   workflow_dispatch:
 
 concurrency:
@@ -18,154 +22,142 @@ concurrency:
 permissions: {}
 
 jobs:
-  select-mode:
-    name: Select mode
+  release:
+    name: Publish to npm
     # Never on forks (another owner), and only for the release branch. The repository name is not
     # part of the condition, so renaming the repository does not need a change here.
-    if: github.repository_owner == 'r5n-labs' && github.ref == 'refs/heads/master'
+    if: >-
+      github.repository_owner == 'r5n-labs' && github.ref == 'refs/heads/develop' && (
+        github.event_name == 'workflow_dispatch' ||
+        startsWith(github.event.head_commit.message, 'chore(release):')
+      )
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
+    # Optional protection rules (required reviewers) live on this environment; the npm trusted
+    # publisher may also be restricted to it.
+    environment: npm
     permissions:
-      contents: read
-    outputs:
-      mode: ${{ steps.mode.outputs.mode }}
-    steps:
-      - name: Check out
-        uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - name: Set up toolchain
-        uses: ./.github/actions/setup
-        with:
-          cache: "false"
-
-      - name: Select version or publish mode
-        id: mode
-        # Third-party actions are pinned to a commit (changesets/action has no v2 tag anyway).
-        uses: changesets/action/select-mode@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
-
-  version:
-    name: Version Packages pull request
-    needs: select-mode
-    if: needs.select-mode.outputs.mode == 'version'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: write # push the changeset-release/master branch
-      pull-requests: write # open or update the pull request
-      actions: write # dispatch CI for it
+      actions: read # find the release state saved by an earlier attempt of this run
+      contents: write # push the tags and create the GitHub releases
+      id-token: write # npm trusted publishing (OIDC) and provenance
     env:
-      # The install sets up lefthook; its pre-commit hook must not run on the release commit.
       LEFTHOOK: "0"
     steps:
       - name: Check out
         uses: actions/checkout@v7
         with:
-          # Changesets reads git history to link each change to its commit and pull request.
           fetch-depth: 0
-          persist-credentials: false
+          # The tags are pushed with git, which needs the job token.
+          persist-credentials: true
+
+      - name: Reset release state
+        run: |
+          RELEASE_DIR="$(git rev-parse --git-path sisyphus/release)"
+          echo "SIS_RELEASE_DIR=$RELEASE_DIR" >> "$GITHUB_ENV"
+          rm -rf "$RELEASE_DIR"
+
+      # The run that a merged pull request starts cannot write the Actions cache, so the release
+      # state (what is published, tagged and released so far) travels as an artifact. It lets
+      # "Re-run failed jobs" resume a release instead of starting over.
+      - name: Find the release state of an earlier attempt
+        id: earlier-attempt
+        if: github.run_attempt > 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          ARTIFACTS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts")"
+          SAVED="$(jq '[.artifacts[] | select(.name == "sisyphus-release-state" and (.expired | not))] | length' <<<"$ARTIFACTS")"
+          if [ "$SAVED" != "0" ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Restore the release state
+        if: steps.earlier-attempt.outputs.found == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: sisyphus-release-state
+          path: ${{ env.SIS_RELEASE_DIR }}
+
+      - name: Remove the restored release lock
+        run: rm -f "$SIS_RELEASE_DIR/.write.lock" "$SIS_RELEASE_DIR"/.write.lock.*.owner "$SIS_RELEASE_DIR"/.write.lock.*.claim
 
       - name: Set up toolchain
         uses: ./.github/actions/setup
         with:
           cache: "false"
 
-      - name: Create or update the pull request
-        id: version
-        uses: changesets/action/version@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
-        with:
-          script: bun tools/version.ts
-          commit-message: "chore(release): version packages"
-          pr-title: "chore(release): version packages"
-
-      - name: Run CI on the pull request
-        # Commits pushed with GITHUB_TOKEN start no workflows, so required checks would never
-        # report. workflow_dispatch is the documented exception.
-        if: steps.version.outputs.pr-number != ''
-        env:
-          GH_TOKEN: ${{ github.token }}
-          BRANCH: changeset-release/${{ github.ref_name }}
-        run: gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH"
-
-  pack:
-    name: Build and pack
-    needs: select-mode
-    if: needs.select-mode.outputs.mode == 'publish'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: read # also lets gh check which GitHub releases exist
-    outputs:
-      has-work: ${{ steps.pack.outputs.has-work }}
-    steps:
-      - name: Check out
-        uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - name: Set up toolchain
-        uses: ./.github/actions/setup
-        with:
-          cache: "false"
-
-      - name: Build
-        run: bun run build
-
-      - name: Package lint
-        run: bun run check:packages
-
-      - name: Pack and check the tarballs
-        id: pack
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: bun tools/publish.ts pack --out-dir "$RUNNER_TEMP/release"
-
-      - name: Upload the tarballs
-        uses: actions/upload-artifact@v7
-        with:
-          name: release
-          path: ${{ runner.temp }}/release
-          if-no-files-found: error
-          retention-days: 7
-
-  publish:
-    name: Publish to npm
-    needs: pack
-    if: needs.pack.outputs.has-work == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    # Optional protection rules (required reviewers) live on this environment; the npm trusted
-    # publisher may also be restricted to it.
-    environment: npm
-    permissions:
-      contents: write # create tags and GitHub releases
-      id-token: write # npm trusted publishing (OIDC) and provenance
-    steps:
-      - name: Check out
-        uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      # The only job that needs Node.js: `npm publish` is the one publish path with provenance and
-      # trusted publishing. It installs no dependencies and has no Bun, because it holds the publish
-      # credentials. Node 24 bundles npm 11.5.1 or newer, which trusted publishing needs (the
-      # script checks).
+      # `sis roll` packs and publishes with npm, so this is the one job that needs Node.js. Node 24
+      # bundles npm 11.5.1 or newer, which trusted publishing needs (checked below).
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
+          registry-url: https://registry.npmjs.org
 
-      - name: Download the tarballs
-        uses: actions/download-artifact@v8
-        with:
-          name: release
-          path: ${{ runner.temp }}/release
+      - name: Check the npm version
+        run: |
+          VERSION="$(npm --version)"
+          echo "npm $VERSION"
+          if [ "$(printf '%s\n' 11.5.1 "$VERSION" | sort -V | head -n 1)" != "11.5.1" ]; then
+            echo "::error::npm $VERSION cannot publish with trusted publishing (11.5.1 or newer is needed)"
+            exit 1
+          fi
 
-      - name: Publish and create GitHub releases
+      # What the release PR's CI proved, once more on the exact commit that is published. The
+      # release itself rebuilds and packs the packages (see `release.build` in
+      # .sisyphus/config.json). The tests read the built `@r5n/otp-core`, so they follow a build.
+      # No step here may leave ignored files other than build output (`packages/*/dist` and
+      # `packages/*/lib`): `sis roll` refuses a checkout that has any, which is why the tests run
+      # without coverage.
+      - name: Lint before release
+        run: bun run check:lint
+
+      - name: Build before release
+        run: bun run build
+
+      - name: Test before release
+        run: bun run test
+
+      - name: Publish the prepared release
+        id: roll
         env:
-          GH_TOKEN: ${{ github.token }}
-          # Optional fallback, used only if npm trusted publishing is not configured.
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: node tools/publish.ts publish --from "$RUNNER_TEMP/release" --execute
+          GITHUB_TOKEN: ${{ github.token }}
+          # Optional fallback, used only while npm trusted publishing is not configured (the first
+          # publish of a new package). Without the secret this is empty and npm uses OIDC.
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_CONFIG_PROVENANCE: "true"
+          NPM_CONFIG_REGISTRY: https://registry.npmjs.org/
+        run: |
+          set -eo pipefail
+          REPORT="$RUNNER_TEMP/release.json"
+          STATUS=0
+          if [ -f "$SIS_RELEASE_DIR/active.json" ]; then
+            bun sis roll --resume --json > "$REPORT" || STATUS=$?
+          else
+            bun sis roll --publish-only --npm --tags --create-release --json --yes > "$REPORT" || STATUS=$?
+          fi
+          cat "$REPORT"
+          jq -r '.warnings[]?' "$REPORT" 2>/dev/null | while IFS= read -r warning; do
+            echo "::warning title=Sisyphus release::$warning"
+          done || true
+          exit "$STATUS"
+
+      - name: Inspect the release state
+        id: release-state
+        if: always()
+        run: |
+          if [ -f "$SIS_RELEASE_DIR/active.json" ] || ls "$SIS_RELEASE_DIR"/history/*.json >/dev/null 2>&1; then
+            echo "save=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Save the release state
+        if: always() && steps.release-state.outputs.save == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: sisyphus-release-state
+          path: ${{ env.SIS_RELEASE_DIR }}
+          include-hidden-files: true
+          overwrite: true
+          retention-days: 30

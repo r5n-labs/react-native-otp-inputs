@@ -61,7 +61,7 @@ type Trigger = 'start' | 'focus' | 'foreground' | 'interval' | 'follow-up';
 const warnOnce = (memory: ClipboardMemory, message: string): void => {
   if (memory.warned) return;
   memory.warned = true;
-  console.warn(`react-native-otp-inputs: ${message}`);
+  console.warn(`@r5n/otp-react-native: ${message}`);
 };
 
 /**

@@ -11,13 +11,14 @@ about the repository itself sit at the top level.
 One-time code inputs built from one real text field with cells drawn over it: a headless core and
 adapters for React Native and React. Index: [OTP inputs documentation](otp-inputs/README.md).
 
-| Package                   | For                    | Start here                                                    | Reference                                       |
-| ------------------------- | ---------------------- | ------------------------------------------------------------- | ----------------------------------------------- |
-| `react-native-otp-inputs` | React Native and Expo  | [Getting started](otp-inputs/react-native/getting-started.md) | [API reference](otp-inputs/react-native/api.md) |
-| `@r5n/otp-react`          | React DOM              | [Getting started](otp-inputs/react/getting-started.md)        | [API reference](otp-inputs/react/api.md)        |
-| `@r5n/otp-core`           | Any framework, or none | [Overview](otp-inputs/core/overview.md)                       | [API reference](otp-inputs/core/api.md)         |
+| Package                 | For                    | Start here                                                    | Reference                                       |
+| ----------------------- | ---------------------- | ------------------------------------------------------------- | ----------------------------------------------- |
+| `@r5n/otp-react-native` | React Native and Expo  | [Getting started](otp-inputs/react-native/getting-started.md) | [API reference](otp-inputs/react-native/api.md) |
+| `@r5n/otp-react`        | React DOM              | [Getting started](otp-inputs/react/getting-started.md)        | [API reference](otp-inputs/react/api.md)        |
+| `@r5n/otp-core`         | Any framework, or none | [Overview](otp-inputs/core/overview.md)                       | [API reference](otp-inputs/core/api.md)         |
 
 Also: [which package to use](otp-inputs/getting-started.md),
+[examples with recordings](otp-inputs/examples.md),
 [migrating from v7 to v8](otp-inputs/migration/v7-to-v8.md),
 [recipes for other frameworks](otp-inputs/recipes/README.md),
 [React Native platform notes](otp-inputs/platform-notes/react-native.md),
@@ -28,10 +29,9 @@ Also: [which package to use](otp-inputs/getting-started.md),
 | Page                                        | Covers                                                                                                                           |
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | [Monorepo guide](monorepo.md)               | layout, the toolchain, naming, package kinds, package metadata, adding a package, release flow, conventions                      |
-| [Contributing](../CONTRIBUTING.md)          | set-up, scripts, tests, changesets, code style, reporting platform bugs                                                          |
+| [Contributing](../CONTRIBUTING.md)          | set-up, scripts, tests, release notes, code style, reporting platform bugs                                                       |
 | [Releasing](../.github/RELEASING.md)        | how a release happens, package metadata, tarball rules, compatibility jobs, owner set-up for npm and GitHub, the v8 release plan |
 | [Package templates](../templates/README.md) | the generator's templates and their placeholders                                                                                 |
-| [Code of conduct](../CODE_OF_CONDUCT.md)    | expected behaviour and reporting                                                                                                 |
 | [Security policy](../SECURITY.md)           | supported versions and private reporting                                                                                         |
 | [API (v7)](API.md)                          | a pointer kept for the npm pages of `react-native-otp-inputs` 7.x, which link here                                               |
 

@@ -24,7 +24,7 @@ export type OtpAutoComplete = NonNullable<AttachOptions['autoComplete']>;
 export type OtpInputMode = NonNullable<AttachOptions['inputMode']>;
 
 /**
- * Layout direction of the slots, as in `react-native-otp-inputs`. The value is always in logical
+ * Layout direction of the slots, as in `@r5n/otp-react-native`. The value is always in logical
  * order; only the row is mirrored.
  * - `'ltr'` (default): codes read left to right, also on right-to-left pages.
  * - `'rtl'`: the first character is in the right-most slot.

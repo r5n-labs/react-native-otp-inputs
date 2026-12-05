@@ -1,0 +1,8 @@
+{
+  "description": "**Fixes**\n\n- The deprecated default export no longer throws while rendering when `clipboard` is a value without a `getString` function, for example `{}` or a module that failed to load. It is treated as no clipboard, with the existing development warning when `autofillFromClipboard` is set (#269).\n\n**Documentation**\n\n- Clipboard autofill: an empty first read counts as the baseline, so on Android 10 and later a code copied long before can still be filled in once. The guide now says so, and shows how to switch autofill on from the first focus (#259). This has not been run on an Android 10 device.\n- The migration guide no longer says that the library never dismisses the keyboard: the deprecated default export does, once the code is complete (#304).",
+  "id": "0001-cb4ec94d",
+  "message": "Fix a crash of the deprecated default export when the clipboard has no getString, and document the clipboard baseline on Android 10 and later",
+  "patch": [
+    "@r5n/otp-react-native"
+  ]
+}

@@ -1,4 +1,4 @@
-# react-native-otp-inputs
+# @r5n/otp-react-native
 
 One-time code input for React Native. One invisible `TextInput` lies over the cells, so typing,
 deletion, the long-press Paste menu, iOS and Android one-time-code autofill and screen readers all
@@ -11,31 +11,39 @@ work as on a normal text field; the cells only draw its value. Behaviour comes f
 - Style props for every state, `renderCell` for your own cells, `useOtpInput` for your own layout.
 - No native code: Expo Go works, and the package does not depend on the architecture.
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/r5n-labs/react-native-otp-inputs/develop/docs/assets/rn-basic.gif" alt="Six cells fill one by one as digits are typed, then Verified appears" width="32%" />
+  <img src="https://raw.githubusercontent.com/r5n-labs/react-native-otp-inputs/develop/docs/assets/rn-error.gif" alt="A wrong code turns the cells red, the field clears itself and the right code is accepted" width="32%" />
+  <img src="https://raw.githubusercontent.com/r5n-labs/react-native-otp-inputs/develop/docs/assets/rn-grouped.gif" alt="A masked six digit PIN in two groups of three" width="32%" />
+</p>
+
+<p align="center"><sub>Expo Go on the iOS Simulator. The code for each recording is in the <a href="https://github.com/r5n-labs/react-native-otp-inputs/blob/develop/docs/otp-inputs/examples.md">examples</a>.</sub></p>
+
 **Verification.** v8 was smoke-tested on the iOS Simulator (iOS 27.1) and on an Android emulator
 (API 35, Pixel 7), both in Expo Go (debug builds), and in unit tests. Not verified: release builds,
 physical devices, Samsung Keyboard/SwiftKey, hardware keyboards, TalkBack gestures and focus order,
 TalkBack speech inside a secure field (inconclusive; the field text shows only bullets), VoiceOver,
 real SMS autofill, API levels other than 35, and the Android clipboard read on window focus
 (`AppState` `focus`) outside Expo Go. Details:
-[platform notes](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/platform-notes/react-native.md).
+[platform notes](https://github.com/r5n-labs/react-native-otp-inputs/blob/develop/docs/otp-inputs/platform-notes/react-native.md).
 
 ## Install
 
 ```sh
-npm install react-native-otp-inputs
+npm install @r5n/otp-react-native
 ```
 
 Peer dependencies: `react-native` 0.86 or later and `react` 19.2.3 or later. There is nothing else to
 install and nothing to rebuild: the package has no native code, so `npx expo install` is optional
 and Expo Go runs it. An app on an older React Native or React stays on 7.x; see the
-[migration guide](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/migration/v7-to-v8.md#peer-dependencies-versions-and-expo).
+[migration guide](https://github.com/r5n-labs/react-native-otp-inputs/blob/develop/docs/otp-inputs/migration/v7-to-v8.md#peer-dependencies-versions-and-expo).
 
 ## Usage
 
 **Basic.**
 
 ```tsx
-import { OtpInput } from 'react-native-otp-inputs';
+import { OtpInput } from '@r5n/otp-react-native';
 
 export function VerifyScreen({ verify }: { verify: (code: string) => void }) {
   return <OtpInput length={6} autoFocus onComplete={verify} />;
@@ -50,7 +58,7 @@ asynchronous state, leave the input uncontrolled and call `ref.setValue()` or `r
 
 ```tsx
 import { useState } from 'react';
-import { OtpInput } from 'react-native-otp-inputs';
+import { OtpInput } from '@r5n/otp-react-native';
 
 export function ControlledCode({ verify }: { verify: (code: string) => Promise<boolean> }) {
   const [code, setCode] = useState('');
@@ -79,7 +87,7 @@ and `placeholder` working.
 
 ```tsx
 import { StyleSheet, Text, View } from 'react-native';
-import { OtpInput, type OtpInputCellState } from 'react-native-otp-inputs';
+import { OtpInput, type OtpInputCellState } from '@r5n/otp-react-native';
 
 function renderCell(cell: OtpInputCellState) {
   return (
@@ -112,7 +120,7 @@ const styles = StyleSheet.create({
 
 ```tsx
 import { Text } from 'react-native';
-import { OtpInput } from 'react-native-otp-inputs';
+import { OtpInput } from '@r5n/otp-react-native';
 
 export function GroupedCode() {
   return <OtpInput length={6} groups={[3, 3]} renderSeparator={() => <Text>-</Text>} />;
@@ -127,7 +135,7 @@ text without a code, such as the listener's `'Timeout Error.'`.
 import Clipboard from '@react-native-clipboard/clipboard';
 import { useEffect, useRef } from 'react';
 import { Platform } from 'react-native';
-import { OtpInput, type OtpInputRef } from 'react-native-otp-inputs';
+import { OtpInput, type OtpInputRef } from '@r5n/otp-react-native';
 import { removeListener, startOtpListener } from 'react-native-otp-verify';
 
 export function AutofilledCode({ verify }: { verify: (code: string) => void }) {
@@ -143,7 +151,7 @@ export function AutofilledCode({ verify }: { verify: (code: string) => void }) {
 
 `react-native-otp-verify` (Android SMS Retriever) and `@react-native-clipboard/clipboard` are
 optional native modules; with Expo, use `expo-clipboard`. See
-[autofill and clipboard](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/react-native/autofill-and-clipboard.md).
+[autofill and clipboard](https://github.com/r5n-labs/react-native-otp-inputs/blob/develop/docs/otp-inputs/react-native/autofill-and-clipboard.md).
 
 ## Props
 
@@ -168,16 +176,17 @@ Ref (`OtpInputRef`): `focus()`, `blur()`, `clear()`, `setValue(text)`, `getValue
 and `input`, the native `TextInput` (`null` before mount), as in `@r5n/otp-react`.
 Headless: `useOtpInput(options)` returns the cell states, the hidden input's props, the
 `decorationProps` to spread on your cells and the ref methods. Every prop, default and type:
-[API reference](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/react-native/api.md).
+[API reference](https://github.com/r5n-labs/react-native-otp-inputs/blob/develop/docs/otp-inputs/react-native/api.md).
 
 ## Upgrading from v7
 
-The v7 default export still works and accepts the v7 props, with a deprecation warning in
-development; it will be removed in the next major version:
+The package has a new name: uninstall `react-native-otp-inputs` and install
+`@r5n/otp-react-native`. The v7 default export still works and accepts the v7 props, with a
+deprecation warning in development; it will be removed in the next major version:
 
 ```tsx
 // illustrative: deprecated
-import OtpInputs from 'react-native-otp-inputs';
+import OtpInputs from '@r5n/otp-react-native';
 ```
 
 Clipboard autofill is now off unless you pass a `clipboard` provider, and a few behaviours changed.
@@ -186,9 +195,9 @@ Nine v7 props would break the single input and are ignored with a development wa
 `selection`, `pointerEvents` and `inputMode`. Some screens also render differently without a
 warning (`style` is merged over a base row, `inputStyles` styles a `Text`, the container takes
 taps). Read the
-[migration guide](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/migration/v7-to-v8.md),
+[migration guide](https://github.com/r5n-labs/react-native-otp-inputs/blob/develop/docs/otp-inputs/migration/v7-to-v8.md),
 including
-[things that look different](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/migration/v7-to-v8.md#things-that-look-different-after-upgrading),
+[things that look different](https://github.com/r5n-labs/react-native-otp-inputs/blob/develop/docs/otp-inputs/migration/v7-to-v8.md#things-that-look-different-after-upgrading),
 before upgrading.
 
 ## Jest
@@ -196,24 +205,24 @@ before upgrading.
 The package ships a CommonJS build for Jest next to the ES modules Metro uses, so no
 `transformIgnorePatterns` entry is needed. Use `@react-native/jest-preset` (installed at the
 version of `react-native`), or `jest-expo` on Expo. Examples with React Native Testing Library 14:
-[testing](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/react-native/testing.md).
+[testing](https://github.com/r5n-labs/react-native-otp-inputs/blob/develop/docs/otp-inputs/react-native/testing.md).
 
 ## Documentation
 
-- [Getting started](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/react-native/getting-started.md)
-- [Styling](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/react-native/styling.md)
-- [Forms and validation](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/react-native/forms-and-validation.md)
-- [Headless hook](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/react-native/headless-hook.md)
-- [Accessibility](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/react-native/accessibility.md)
-- [Troubleshooting](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/react-native/troubleshooting.md)
-- [Platform notes](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/platform-notes/react-native.md):
+- [Getting started](https://github.com/r5n-labs/react-native-otp-inputs/blob/develop/docs/otp-inputs/react-native/getting-started.md)
+- [Styling](https://github.com/r5n-labs/react-native-otp-inputs/blob/develop/docs/otp-inputs/react-native/styling.md)
+- [Forms and validation](https://github.com/r5n-labs/react-native-otp-inputs/blob/develop/docs/otp-inputs/react-native/forms-and-validation.md)
+- [Headless hook](https://github.com/r5n-labs/react-native-otp-inputs/blob/develop/docs/otp-inputs/react-native/headless-hook.md)
+- [Accessibility](https://github.com/r5n-labs/react-native-otp-inputs/blob/develop/docs/otp-inputs/react-native/accessibility.md)
+- [Troubleshooting](https://github.com/r5n-labs/react-native-otp-inputs/blob/develop/docs/otp-inputs/react-native/troubleshooting.md)
+- [Platform notes](https://github.com/r5n-labs/react-native-otp-inputs/blob/develop/docs/otp-inputs/platform-notes/react-native.md):
   what has and has not been verified on devices
-- [All documentation](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/docs/otp-inputs/README.md)
+- [All documentation](https://github.com/r5n-labs/react-native-otp-inputs/blob/develop/docs/otp-inputs/README.md)
 
 For the web, use [`@r5n/otp-react`](https://www.npmjs.com/package/@r5n/otp-react).
 
 ## Licence
 
-[MIT](https://github.com/r5n-labs/react-native-otp-inputs/blob/master/packages/otp-react-native/LICENSE).
-Created by Damian Sznajder and Michal Kantor; see the
+[MIT](https://github.com/r5n-labs/react-native-otp-inputs/blob/develop/packages/otp-react-native/LICENSE).
+see the
 [contributors](https://github.com/r5n-labs/react-native-otp-inputs/graphs/contributors).

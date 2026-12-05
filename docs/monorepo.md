@@ -21,16 +21,16 @@ package of a known kind means adding the package and its documentation, not chan
 packages/
   otp-core/              @r5n/otp-core             headless
   otp-react/             @r5n/otp-react            react
-  otp-react-native/      react-native-otp-inputs   react-native
+  otp-react-native/      @r5n/otp-react-native   react-native
   test-react-native/     @r5n/test-react-native    private: the `react-native` test double
 docs/
   README.md              index of products and repository pages
   monorepo.md            this guide
   otp-inputs/            OTP inputs documentation (one folder per product)
   API.md                 v7 pointer, linked from the npm pages of react-native-otp-inputs 7.x
-tools/                   build, size, check, compatibility and release scripts, the generator, their tests
+tools/                   build, size, check and compatibility scripts, the generator, their tests
 templates/               the generator's templates, one per kind, and the product docs stub
-.changeset/              pending changesets
+.sisyphus/               the release configuration and the pending stones (release notes)
 .github/                 CI and release workflows, the setup action, issue forms, RELEASING.md
 ```
 
@@ -64,14 +64,14 @@ with Bun's `--bun` flag; that runs them on Bun and fails when the tool is not in
 | Package lint    | `bun run check:packages`                         | publint `--strict` and Are the Types Wrong? on the tarball from `bun pm pack`             | Bun                                                      | `attw --pack` would run `npm pack`, so the Bun tarball is passed instead.                                                                                                                              |
 | Tarball rules   | `bun run check:tarballs`                         | [`tools/check-tarballs.ts`](../tools/check-tarballs.ts)                                   | Bun                                                      | None.                                                                                                                                                                                                  |
 | Entry points    | `bun run check:entries`; CI also runs it on Node | [`tools/check-entries.ts`](../tools/check-entries.ts)                                     | Bun; Bun and Node in CI                                  | The published entries must load for Node users, so the `Package checks` job sets Node up as a consumer runtime and loads each built entry in ESM and CommonJS. It checks the product, not the tooling. |
-| Changesets      | `bun run changeset`, `tools/version.ts`          | Changesets 3.1                                                                            | Bun                                                      | `changeset publish` is never used: it would publish `workspace:` ranges.                                                                                                                               |
+| Release notes   | `bun run stone`, `bun run release:preview`       | Sisyphus 0.15 (`sis`), configured in `.sisyphus/config.json`                              | Bun                                                      | `changeset publish` is never used: it would publish `workspace:` ranges.                                                                                                                               |
 | Git hooks       | installed by `bun install`                       | Lefthook 2.2, running Biome on staged files                                               | Bun (the hook is a shell script calling a native binary) | None.                                                                                                                                                                                                  |
 | Compatibility   | `tools/compat-react.ts`, `tools/compat-rn.ts`    | Bun install, `bun test` and `tsc` in an isolated project                                  | Bun                                                      | For React Native the real runtime is not loaded, only the real types (see below).                                                                                                                      |
 | Workflow lint   | the `Workflow lint` CI job                       | actionlint, as a pinned Docker image                                                      | Docker                                                   | Not a JavaScript tool.                                                                                                                                                                                 |
-| Publish         | the `publish` job of `release.yml`               | `npm publish <tarball> --provenance`, through [`tools/publish.ts`](../tools/publish.ts)   | **Node 24**                                              | Provenance and trusted publishing exist only in npm. This is the one job that has Node and no Bun.                                                                                                     |
+| Publish         | `release.yml`                                    | `sis roll --publish-only`, which packs and runs `npm publish` with provenance             | **Node 24**                                              | Provenance and trusted publishing exist only in npm. This is the one job that has Node and no Bun.                                                                                                     |
 
-So Node.js appears in exactly two places, both in CI: the publish job, and the package-check job as
-the runtime that loads the built entries. `.nvmrc` (24) feeds only those two.
+So Node.js appears in exactly two places, both in CI: the release job (Sisyphus packs and publishes
+with npm), and the package-check job as the runtime that loads the built entries. `.nvmrc` (24) feeds only those two.
 
 **What the build produces.** `tools/build.ts` reads the entries from each manifest's `exports` and
 dispatches on `r5n.kind`; nothing in it names a package. For `headless` and `react` packages it
@@ -97,6 +97,18 @@ defaults of the real components, and Metro and Babel compiling a consumer's app.
 cover those, not CI (see the
 [platform notes](otp-inputs/platform-notes/react-native.md) for what has been verified).
 
+### Dependency versions
+
+Every third-party version lives once, in the `catalog` of the root `package.json`; the root and the
+packages list their `devDependencies` as `"catalog:"`. To bump one, edit the catalog entry and run
+`bun install` (`bun update <name>` and `bun add <name> --catalog` edit the catalog too). A new
+development dependency joins the catalog first. `peerDependencies` stay literal ranges, because
+they are what consumers see, and `workspace:` ranges stay as they are. `bun pm pack` and
+`bun publish` write the resolved ranges into the packed manifest, and `check:tarballs` rejects a
+`catalog:` that survives. A script that copies a range out of a manifest into a project outside
+the workspace, as the compatibility fixtures do, resolves it with `resolveCatalogRange` in
+[`tools/lib/workspace.ts`](../tools/lib/workspace.ts).
+
 ## Naming
 
 - **Folders** are flat and named `packages/<product>-<role>`. The role follows the kind: `core`
@@ -107,8 +119,8 @@ cover those, not CI (see the
   All three build with `tools/build.ts` and test with `bun test`. The kind selects the build
   layout, the CI compatibility jobs, the tarball rules and the generator template.
 - **npm names** are chosen when a package is created and do not follow the folder. The OTP
-  packages are `@r5n/otp-core`, `@r5n/otp-react` and `react-native-otp-inputs` (the name v7
-  already had). Renaming a folder never renames a package; renaming a package is a breaking change
+  packages are `@r5n/otp-core`, `@r5n/otp-react` and `@r5n/otp-react-native` (v7 was
+  published as `react-native-otp-inputs`, which stays at 7.4.0). Renaming a folder never renames a package; renaming a package is a breaking change
   for its users and needs a major release and a migration note.
 - **Product ids** are lower-case kebab-case. They group packages in the metadata and name the
   documentation folder: `otp-inputs`, so the OTP guides are in
@@ -129,23 +141,21 @@ ignores the block; the scripts read it instead of keeping a list of packages:
   "r5n": {
     "product": "otp-inputs",
     "kind": "react-native",
-    "flagship": true,
     "tarball": { "allow": [{ "path": "src/**", "reason": "why this file must ship" }] }
   }
 }
 ```
 
-| Field      | Required | Meaning                                                                                                                                                         |
-| ---------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `product`  | yes      | The product id, lower-case kebab-case. Groups the packages of one product and names `docs/<product>/`.                                                          |
-| `kind`     | yes      | `headless`, `react` or `react-native`.                                                                                                                          |
-| `flagship` | no       | `true` on the package whose stable releases get GitHub's "Latest" badge (read by `tools/publish.ts`). At most one per product: today `react-native-otp-inputs`. |
-| `tarball`  | no       | Documented exceptions to the [tarball rules](#tarball-rules), each with a `reason`.                                                                             |
+| Field     | Required | Meaning                                                                                                |
+| --------- | -------- | ------------------------------------------------------------------------------------------------------ |
+| `product` | yes      | The product id, lower-case kebab-case. Groups the packages of one product and names `docs/<product>/`. |
+| `kind`    | yes      | `headless`, `react` or `react-native`.                                                                 |
+| `tarball` | no       | Documented exceptions to the [tarball rules](#tarball-rules), each with a `reason`.                    |
 
-Today `@r5n/otp-core` is `headless`, `@r5n/otp-react` is `react` and `react-native-otp-inputs` is
-`react-native` with `"flagship": true`; all three have `"product": "otp-inputs"`. A public package
-without the block, an unknown key, an unknown `kind`, a malformed `product` or two flagships in one
-product make every script that reads the workspace fail with a `WorkspaceInvalid` error that names
+Today `@r5n/otp-core` is `headless`, `@r5n/otp-react` is `react` and `@r5n/otp-react-native` is
+`react-native`; all three have `"product": "otp-inputs"`. A public package without the
+block, an unknown key (including the retired `flagship`), an unknown `kind` or a malformed
+`product` make every script that reads the workspace fail with a `WorkspaceInvalid` error that names
 the package. Private workspace packages may leave the block out; if they have one, it is checked
 too.
 
@@ -181,7 +191,7 @@ once several packages share a kind they are called `React floor: <npm name>`. Be
 change when a package is added, **branch protection should require the single `CI passed` check**
 and none of the compatibility jobs by name ([release guide](../.github/RELEASING.md#github),
 step 3). The `latest` jobs are never required: they test whatever the registry serves that day,
-run with `continue-on-error` on pull requests, and fail a run only on `master` and on the weekly
+run with `continue-on-error` on pull requests, and fail a run only on `develop` and on the weekly
 schedule.
 
 Adding a package of a known kind needs no edit of `ci.yml`. A new kind needs an entry in
@@ -275,7 +285,8 @@ edit. To make a package depend on the core, add `"@r5n/calendar-core": "workspac
 The generator refuses when the folder exists or a workspace package already has the npm name, never
 overwrites a file, and removes what it wrote if a write fails; to regenerate, delete the folder
 first. The new manifest copies `license` from the root, `author` and `contributors` from the first
-public package that has them, and the `devDependencies` ranges the workspace already uses. The
+public package that has them, and the `devDependencies` the workspace already uses (a `catalog:`
+reference is copied as it is, so the new package shares the root catalog). The
 [templates README](../templates/README.md) lists the templates and their `{{token}}` placeholders;
 a leftover token, or `TODO`, `FIXME` or `CHANGEME` in the output, stops the generator before it
 writes anything.
@@ -285,8 +296,9 @@ details added, they are:
 
 1. Run `bun install` and commit the updated `bun.lock` (CI installs with a frozen lockfile).
 2. Add dependencies on other workspace packages as `workspace:^`, then run `bun install` again.
-3. Add a changeset for the first release (`bun run changeset`, a minor bump); see
-   [CONTRIBUTING.md](../CONTRIBUTING.md#changesets).
+3. The generator already wrote the stone of the first release
+   (`.sisyphus/stones/<folder>-initial-release.json`, a minor bump); edit its message when the
+   first release has more to say ([CONTRIBUTING.md](../CONTRIBUTING.md#release-notes)).
 4. Add the package to `.github/CODEOWNERS` once the repository has one
    ([release guide](../.github/RELEASING.md#github), step 5).
 5. Check that the npm name is free and, for a scoped name, that you own the scope (an npm
@@ -307,20 +319,19 @@ details added, they are:
 
 ## Release flow
 
-Releases are automated with [Changesets](https://github.com/changesets/changesets); the
+Releases are automated with [Sisyphus](https://www.npmjs.com/package/@r5n/sisyphus); the
 [release guide](../.github/RELEASING.md) has the details and the owner set-up. In short:
 
-1. A pull request that changes a published package adds a changeset.
-2. On `master`, the release workflow opens or updates a "version packages" pull request that
-   applies the pending changesets to each package's version and changelog.
-3. Merging it publishes every package whose version is not yet on npm, dependencies first. Each
-   tarball is packed with `bun pm pack` (which turns `workspace:` ranges into real ones), checked
-   against the [tarball rules](#tarball-rules) and published with provenance; each release gets a
-   `<name>@<version>` tag and a GitHub release. Stable releases of a `flagship` package get the
-   "Latest" badge.
+1. A change that reaches users becomes a stone: a release note with a bump per package, read from
+   the conventional-commit title of the merged pull request or written by hand
+   ([CONTRIBUTING.md](../CONTRIBUTING.md#release-notes)).
+2. On `develop`, the release workflow opens or updates a release pull request that applies the
+   pending stones to each package's version and changelog.
+3. Merging it publishes the packages it versions, dependencies first. Each package is built and
+   packed by `sis roll` (which turns `workspace:` ranges into real ones) and published with
+   provenance; each release gets a `<name>@<version>` tag and a GitHub release.
 
-Never run `changeset publish`, `changeset pack` or `npm publish` inside a package folder: they
-would publish `workspace:` ranges.
+Never run `npm publish` inside a package folder: it would publish `workspace:` ranges.
 
 ## Conventions
 
@@ -328,7 +339,7 @@ would publish `workspace:` ranges.
   licence).
 - **Support floors.** Each adapter declares the oldest versions it supports in its peer ranges, and
   the [floor jobs](#continuous-integration) test it against them: the newest patch of the minor
-  each peer range starts at (for `react-native-otp-inputs`, React Native 0.86.x with React 19.2.x;
+  each peer range starts at (for `@r5n/otp-react-native`, React Native 0.86.x with React 19.2.x;
   for `@r5n/otp-react`, React 19.0.x). One constant, [`tools/lib/floors.ts`](../tools/lib/floors.ts),
   states them for the generator and its templates, and a test fails when a template or a package
   claims less. The policy: the React Native floor of an adapter is the lowest version that
@@ -336,9 +347,9 @@ would publish `workspace:` ranges.
   Cycle when the major version is released (on 2026-12-02: 0.86 End of Cycle, 0.87 and 0.88 Active),
   with the React version that
   release itself accepts; the React floor of a web package follows React, not React Native. A floor
-  is raised only in a major release, with the reason in the changeset. Headless packages have no
+  is raised only in a major release, with the reason in the stone. Headless packages have no
   peers; they state their language target (ES2021 for `@r5n/otp-core`, because Bun does not lower
-  syntax). Raising a floor changes the manifest, so it needs a changeset that says so.
+  syntax). Raising a floor changes the manifest, so it needs a stone that says so.
 - **Size budgets.** Every package lists its budgets in `r5n.size` in its manifest (gzipped size of
   the minified entry, peers external), set about 10% above the size measured when the limit was
   set, and `bun run size` enforces them. Raise a limit only on purpose, in the change that grows
@@ -374,14 +385,14 @@ inherit it from the generator. Update by hand, in one change, before the next re
 - **Manifests.** `repository.url`, `homepage` and `bugs.url` in the root `package.json` and in
   every `packages/*/package.json`. The tarball check and npm provenance compare `repository` with
   the repository that publishes.
-- **Changesets.** The `repo` option of `@changesets/changelog-github` in `.changeset/config.json`.
+- **Release notes.** Nothing: Sisyphus reads the repository from `origin`.
 - **Workflows.** `release.yml` checks only the organisation (`github.repository_owner`), so it
   changes only if the organisation does; `ci.yml` and the setup action do not name the repository.
 - **Links.** Absolute GitHub links in the issue forms (`.github/ISSUE_TEMPLATE/*.yml`),
   `.github/RELEASING.md`, the root `README.md`, `CONTRIBUTING.md` (the clone command),
-  `SECURITY.md`, `CODE_OF_CONDUCT.md`, the package READMEs (npm shows them without the rest of the
+  `SECURITY.md`, the package READMEs (npm shows them without the rest of the
   repository), `docs/**`, the first lines of `packages/otp-react-native/CHANGELOG.md` and the
-  changesets. Find them with
+  stones. Find them with
   `grep -rn "r5n-labs" --exclude-dir=node_modules --exclude-dir=.git --exclude-dir=.claude .`.
 - **Outside the repository.** The npm trusted publisher of every package: its repository and
   workflow fields must match exactly, and a connection cannot be edited, so delete it and add a new

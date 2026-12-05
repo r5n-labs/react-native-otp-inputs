@@ -5,7 +5,6 @@
  *   "r5n": {
  *     "product": "calendar",                     // groups the packages of one product
  *     "kind": "headless | react | react-native", // selects compatibility jobs and tarball rules
- *     "flagship": true,                          // optional: its releases get GitHub's "Latest" badge
  *     "tarball": { "allow": [{ "path": "src/**", "reason": "..." }] }, // optional exceptions
  *     "size": [{ "name": "...", "entry": "dist/index.js", "limit": "4 kB" }] // optional budgets
  *   }
@@ -28,13 +27,12 @@ export interface TarballException {
 export interface R5nMetadata {
   readonly product: string;
   readonly kind: PackageKind;
-  readonly flagship: boolean;
   readonly tarballAllow: readonly TarballException[];
   /** Size budgets; absent when the manifest declares none. */
   readonly size?: readonly SizeBudget[];
 }
 
-const KEYS: ReadonlySet<string> = new Set(['product', 'kind', 'flagship', 'tarball', 'size']);
+const KEYS: ReadonlySet<string> = new Set(['product', 'kind', 'tarball', 'size']);
 const PRODUCT = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -97,21 +95,17 @@ export const parseR5n = (packageName: string, value: unknown): R5nMetadata => {
   if (unknown.length > 0) {
     throw invalid(packageName, `unknown keys in "r5n": ${unknown.join(', ')}`);
   }
-  const { product, kind, flagship } = value;
+  const { product, kind } = value;
   if (typeof product !== 'string' || !PRODUCT.test(product)) {
     throw invalid(packageName, 'r5n.product must be a lower-case kebab-case name');
   }
   if (!isKind(kind)) {
     throw invalid(packageName, `r5n.kind must be one of ${KINDS.join(', ')}`);
   }
-  if (flagship !== undefined && typeof flagship !== 'boolean') {
-    throw invalid(packageName, 'r5n.flagship must be true or false');
-  }
   const size = parseSizeBudgets(packageName, value.size);
   return {
     product,
     kind,
-    flagship: flagship === true,
     tarballAllow: parseTarballBlock(packageName, value.tarball),
     ...(value.size === undefined ? {} : { size }),
   };

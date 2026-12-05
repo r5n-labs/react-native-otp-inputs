@@ -98,7 +98,7 @@ const fixture = (
     dir,
     relativeDir: name,
     manifest: { name, version: '1.0.0', type: 'module', ...manifest },
-    r5n: { product: 'fixture', kind, flagship: false, tarballAllow: [] },
+    r5n: { product: 'fixture', kind, tarballAllow: [] },
   };
 };
 

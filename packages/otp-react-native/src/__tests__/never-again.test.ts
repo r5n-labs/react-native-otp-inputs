@@ -37,6 +37,7 @@ test.each([
   ['deep react-native imports', /from ['"]react-native\//],
   ['onKeyPress logic', /\bonKeyPress\b/],
   ['clipboard writes', /\bsetString\b/],
+  ['import of a clipboard package (#321)', /from ['"][^.'"][^'"]*clipboard/i],
   ['console.log', /\bconsole\.log\b/],
 ])('no %s in the sources (G10, C:S4-7)', (_, pattern) => {
   expect(files.filter(({ code }) => pattern.test(code)).map(({ name }) => name)).toEqual([]);

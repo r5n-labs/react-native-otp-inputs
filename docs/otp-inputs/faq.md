@@ -1,6 +1,6 @@
 # FAQ
 
-Short answers with links to the full pages. "RN" means `react-native-otp-inputs`, "web" means
+Short answers with links to the full pages. "RN" means `@r5n/otp-react-native`, "web" means
 `@r5n/otp-react`.
 
 ## How do I style the focused box?
@@ -9,7 +9,7 @@ RN: `focusedCellStyle`, applied to the active cell while the input has focus. Fo
 `renderCell` receives `isActive`.
 
 ```tsx
-import { OtpInput } from 'react-native-otp-inputs';
+import { OtpInput } from '@r5n/otp-react-native';
 
 export function FocusedBox() {
   return <OtpInput length={6} focusedCellStyle={{ borderColor: '#0A84FF', borderWidth: 2 }} />;
@@ -69,7 +69,7 @@ hook.
 
 ## Does it work with Expo?
 
-Yes, including Expo Go: the package has no native code. `npx expo install react-native-otp-inputs`
+Yes, including Expo Go: the package has no native code. `npx expo install @r5n/otp-react-native`
 or your package manager both work. For clipboard autofill in Expo Go, use `expo-clipboard`. The
 Android SMS modules need a development build. See
 [getting started](react-native/getting-started.md#install).
@@ -126,7 +126,7 @@ field when one is complete, focus it from `onComplete`:
 ```tsx
 import { useRef } from 'react';
 import { View } from 'react-native';
-import { OtpInput, type OtpInputRef } from 'react-native-otp-inputs';
+import { OtpInput, type OtpInputRef } from '@r5n/otp-react-native';
 
 export function TwoCodes() {
   const second = useRef<OtpInputRef>(null);
@@ -142,7 +142,7 @@ export function TwoCodes() {
 ## Does it work on the web?
 
 Use [`@r5n/otp-react`](react/getting-started.md) for React DOM; it is built for browsers (paste
-events, form fields, `autocomplete`, server rendering). `react-native-otp-inputs` is not tested
+events, form fields, `autocomplete`, server rendering). `@r5n/otp-react-native` is not tested
 on React Native Web. Other frameworks use [`@r5n/otp-core`](core/overview.md) and a
 [recipe](recipes/README.md).
 
@@ -150,7 +150,7 @@ on React Native Web. Other frameworks use [`@r5n/otp-core`](core/overview.md) an
 
 Import, do not `require`, in a bundler app that mixes both. Each package ships an ES module build
 and a CommonJS build (for Jest and Node). Metro with package exports enabled (the default since
-React Native 0.79, so on every supported version) bundles both builds of `react-native-otp-inputs` and `@r5n/otp-core` when the
+React Native 0.79, so on every supported version) bundles both builds of `@r5n/otp-react-native` and `@r5n/otp-core` when the
 app imports the package in one file and requires it in another: a larger bundle and two copies of
 the module state. Jest, which uses `require`, is fine.
 

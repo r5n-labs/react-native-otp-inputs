@@ -21,7 +21,7 @@ still does.
 
 ```tsx
 import { useRef } from 'react';
-import { OtpInput, type OtpInputRef } from 'react-native-otp-inputs';
+import { OtpInput, type OtpInputRef } from '@r5n/otp-react-native';
 import { verifyCode } from './api';
 
 export function CloseKeyboardOnComplete() {
@@ -124,7 +124,7 @@ type turns composition off; its effect on autofill suggestions has not been veri
 
 ```tsx
 import { Platform } from 'react-native';
-import { OtpInput } from 'react-native-otp-inputs';
+import { OtpInput } from '@r5n/otp-react-native';
 
 export function AlphanumericCode() {
   return (
@@ -234,7 +234,9 @@ implemented and unit-tested but not yet verified on a device: Expo Go does not d
 **Cause.** v7 read the clipboard every second and applied whatever was there.
 
 **Fix.** Upgrade to v8. Clipboard autofill takes a baseline when it starts and never applies it,
-and applies each clipboard text at most once.
+and applies each clipboard text at most once. If an old code still fills in on v8 (Android 10 and
+later, when the first read came back empty), switch autofill on from the first focus: see
+[an old code still fills in](autofill-and-clipboard.md#an-old-code-still-fills-in).
 
 ## `onComplete` does not fire for a controlled input
 
@@ -337,17 +339,17 @@ container that takes taps) with remedies:
 
 ## Warnings in development
 
-| Warning starts with                                                                    | Meaning                                                                                                       |
-| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `` react-native-otp-inputs: `value` was passed without `onChange` ``                   | Every edit is reverted. Pass `onChange`, use `defaultValue`, or set `disabled`.                               |
-| `react-native-otp-inputs: an input switched from controlled to uncontrolled` (or back) | `value` changed between a string and `undefined`. Keep it always defined or always `undefined`.               |
-| `react-native-otp-inputs: textInputProps.<name> ignored`                               | A managed prop such as `maxLength` or `editable` in `textInputProps`; it was dropped. Use the component prop. |
-| `react-native-otp-inputs: cellProps.<name> ignored`                                    | A prop that would expose the cells to touches or screen readers; it was dropped.                              |
-| `react-native-otp-inputs: a clipboardAutofill read did not settle within`              | Your provider's read hung for 5 seconds (or `intervalMs`, if longer); the next read starts a new one.         |
-| `react-native-otp-inputs: clipboardAutofill could not read the clipboard`              | Your provider threw or rejected; that read is skipped.                                                        |
-| `react-native-otp-inputs: the default export (the v7 API) is deprecated`               | You use `import OtpInputs from ...`. Move to `OtpInput`.                                                      |
-| `react-native-otp-inputs: autofillFromClipboard needs a clipboard provider`            | v7 clipboard props without the new `clipboard` prop.                                                          |
-| `react-native-otp-inputs: ignored v7 props (no effect in v8)`                          | Props such as `selectTextOnFocus` or `maxLength` that v8 ignores.                                             |
+| Warning starts with                                                                  | Meaning                                                                                                       |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `` @r5n/otp-react-native: `value` was passed without `onChange` ``                   | Every edit is reverted. Pass `onChange`, use `defaultValue`, or set `disabled`.                               |
+| `@r5n/otp-react-native: an input switched from controlled to uncontrolled` (or back) | `value` changed between a string and `undefined`. Keep it always defined or always `undefined`.               |
+| `@r5n/otp-react-native: textInputProps.<name> ignored`                               | A managed prop such as `maxLength` or `editable` in `textInputProps`; it was dropped. Use the component prop. |
+| `@r5n/otp-react-native: cellProps.<name> ignored`                                    | A prop that would expose the cells to touches or screen readers; it was dropped.                              |
+| `@r5n/otp-react-native: a clipboardAutofill read did not settle within`              | Your provider's read hung for 5 seconds (or `intervalMs`, if longer); the next read starts a new one.         |
+| `@r5n/otp-react-native: clipboardAutofill could not read the clipboard`              | Your provider threw or rejected; that read is skipped.                                                        |
+| `@r5n/otp-react-native: the default export (the v7 API) is deprecated`               | You use `import OtpInputs from ...`. Move to `OtpInput`.                                                      |
+| `@r5n/otp-react-native: autofillFromClipboard needs a clipboard provider`            | v7 clipboard props without the new `clipboard` prop.                                                          |
+| `@r5n/otp-react-native: ignored v7 props (no effect in v8)`                          | Props such as `selectTextOnFocus` or `maxLength` that v8 ignores.                                             |
 
 Each warning is printed once per app session (the "ignored" ones once per distinct list of props),
 except the two clipboard warnings: at most one of them each time clipboard autofill is switched on.

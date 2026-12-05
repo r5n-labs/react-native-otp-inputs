@@ -29,7 +29,7 @@ import { compilesConformance, fixtureTsconfig, rnMatrix } from './lib/compat-rn.
 import { runMain, scriptError } from './lib/errors.ts';
 import { run } from './lib/exec.ts';
 import { fetchRegistryPackage } from './lib/registry.ts';
-import { publicPackages, repoRoot, rootManifest } from './lib/workspace.ts';
+import { publicPackages, repoRoot, resolveCatalogRange, rootManifest } from './lib/workspace.ts';
 
 const USAGE =
   'Usage: bun tools/compat-rn.ts --target floor|latest [--package-dir <dir>] [--work-dir <dir>] [--keep] [-- <bun test args>]';
@@ -45,7 +45,8 @@ const REPORTED_PACKAGES = [
 
 /** The compiler the fixture type-checks with: the workspace's own, so a failure is not a version skew. */
 const typescriptRange = (): string => {
-  const range = rootManifest().devDependencies?.typescript;
+  const root = rootManifest();
+  const range = root.devDependencies?.typescript;
   if (range === undefined) {
     throw scriptError(
       'WorkspaceInvalid',
@@ -54,7 +55,7 @@ const typescriptRange = (): string => {
       'missing from the root devDependencies',
     );
   }
-  return range;
+  return resolveCatalogRange(root, 'typescript', range);
 };
 
 runMain('React Native compatibility', async () => {

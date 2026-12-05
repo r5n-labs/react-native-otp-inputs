@@ -99,7 +99,7 @@ export interface OtpInputProps extends UseOtpOptions {
   required?: boolean | undefined;
   /**
    * Hides the characters on screen: `true` shows `•` in filled slots, a non-empty string shows
-   * that string (`''` means not masked, as in `react-native-otp-inputs`). The native input stays
+   * that string (`''` means not masked, as in `@r5n/otp-react-native`). The native input stays
    * `type="text"`, so screen readers still read the value; see `type`.
    */
   mask?: boolean | string | undefined;

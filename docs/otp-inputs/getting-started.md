@@ -5,11 +5,11 @@ thin layers over [`@r5n/otp-core`](core/overview.md).
 
 | You build with                                       | Install                            | Start here                                                             |
 | ---------------------------------------------------- | ---------------------------------- | ---------------------------------------------------------------------- |
-| React Native or Expo (iOS, Android)                  | `react-native-otp-inputs`          | [React Native](react-native/getting-started.md)                        |
+| React Native or Expo (iOS, Android)                  | `@r5n/otp-react-native`            | [React Native](react-native/getting-started.md)                        |
 | React DOM: Vite, Next.js, Remix, React Router, Astro | `@r5n/otp-react`                   | [React (web)](react/getting-started.md)                                |
 | Vue, Svelte, Solid, Angular, Lit or no framework     | `@r5n/otp-core`                    | [Core overview](core/overview.md) and the [recipes](recipes/README.md) |
 | React Native Web                                     | `@r5n/otp-react` for the web build | [Platform notes](platform-notes/react-native.md#react-native-web)      |
-| Upgrading from `react-native-otp-inputs` v7          | `react-native-otp-inputs`          | [Migration guide](migration/v7-to-v8.md)                               |
+| Upgrading from `react-native-otp-inputs` v7          | `@r5n/otp-react-native`            | [Migration guide](migration/v7-to-v8.md)                               |
 
 ## How it works, in one paragraph
 
@@ -25,7 +25,7 @@ the reasons are in the [architecture](architecture.md) page.
 React Native:
 
 ```tsx
-import { OtpInput } from 'react-native-otp-inputs';
+import { OtpInput } from '@r5n/otp-react-native';
 import { verifyCode } from './api';
 
 export function NativeCode() {

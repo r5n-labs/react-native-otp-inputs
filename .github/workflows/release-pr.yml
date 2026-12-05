@@ -1,0 +1,80 @@
+name: Release PR
+
+# Every push to develop opens or updates the "chore(release): ..." pull request from the pending
+# stones (.sisyphus/stones/) and from the conventional commits since the last release. That pull
+# request already holds every version bump and changelog, so its diff is the release plan.
+# Merging it starts release.yml, which publishes. Nothing is published from this workflow.
+# Maintainer setup and the manual fallback: .github/RELEASING.md
+
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+concurrency:
+  group: sisyphus-release-pr
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  release-pr:
+    name: Release pull request
+    # Never on forks (another owner), never for the release commit itself (the squash merge of the
+    # release pull request), and only for the release branch. The repository name is not part of
+    # the condition, so renaming the repository does not need a change here.
+    if: >-
+      github.repository_owner == 'r5n-labs' && github.ref == 'refs/heads/develop' &&
+      !startsWith(github.event.head_commit.message, 'chore(release):')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # push the sisyphus/release branch
+      pull-requests: write # open or update the pull request and its label
+      actions: write # dispatch CI for it
+    env:
+      # The install sets up lefthook; its hooks must not run on the release commit.
+      LEFTHOOK: "0"
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          # Stones are generated from the commits since the last release, so the history is needed.
+          fetch-depth: 0
+          # The release branch is pushed with git, which needs the job token.
+          persist-credentials: true
+
+      - name: Set up toolchain
+        uses: ./.github/actions/setup
+        with:
+          cache: "false"
+
+      - name: Configure git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Create or update the release pull request
+        id: release-pr
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          REPORT="$RUNNER_TEMP/release-pr.json"
+          bun sis actions release-pr --json > "$REPORT"
+          cat "$REPORT"
+          STATUS=$(jq -r '.status' "$REPORT")
+          echo "status=$STATUS" >> "$GITHUB_OUTPUT"
+          {
+            echo "## Release pull request: $STATUS"
+            jq -r '.pr.url // empty' "$REPORT"
+            jq -r '.packages[]? | "- `\(.name)` \(.version) → \(.newVersion // .version)"' "$REPORT"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Run CI on the pull request
+        # Commits pushed with GITHUB_TOKEN start no workflows, so required checks would never
+        # report. workflow_dispatch is the documented exception.
+        if: steps.release-pr.outputs.status == 'created' || steps.release-pr.outputs.status == 'updated'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref sisyphus/release

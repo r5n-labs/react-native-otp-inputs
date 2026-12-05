@@ -1,0 +1,125 @@
+{
+  "$schema": "https://raw.githubusercontent.com/r5n-labs/clis/refs/heads/develop/packages/sisyphus/schema.json",
+  "changelog": {
+    "append": false,
+    "filename": "CHANGELOG.md",
+    "generate": true,
+    "packageHeader": "{version} ({date})",
+    "root": false,
+    "rootHeader": "{date} - {packages}",
+    "sections": {
+      "breaking": "Breaking changes",
+      "build": "Build",
+      "chore": "Chores",
+      "ci": "CI",
+      "dependencies": "Dependency updates",
+      "docs": "Documentation",
+      "feat": "Features",
+      "fix": "Bug fixes",
+      "other": "Other changes",
+      "perf": "Performance",
+      "refactor": "Refactoring",
+      "style": "Styling",
+      "test": "Tests"
+    }
+  },
+  "commit": {
+    "author": "r5n-bot",
+    "email": "r5n-bot@users.noreply.github.com",
+    "message": "chore(release): {versions}"
+  },
+  "commits": {
+    "skip": {
+      "authors": [
+        "r5n-bot[bot]"
+      ],
+      "messagePatterns": [
+        "^chore\\(release\\):",
+        "^chore: add stone",
+        "^(docs|test|ci|chore|style|build|refactor)(\\([^)]*\\))?:"
+      ]
+    }
+  },
+  "dependents": {
+    "kinds": [
+      "dependencies",
+      "optionalDependencies",
+      "peerDependencies"
+    ],
+    "updateInternal": "always"
+  },
+  "ignore": [],
+  "lastStone": {
+    "commit": "57648ec2eda8ce3bd7747412435c6b05e7cb2e2d",
+    "date": "2026-12-03T18:35:57.549Z"
+  },
+  "plugins": [],
+  "pr": {
+    "labelMapping": {
+      "breaking": "major",
+      "breaking-change": "major",
+      "bug": "patch",
+      "chore": "patch",
+      "docs": "patch",
+      "enhancement": "minor",
+      "feature": "minor",
+      "fix": "patch"
+    },
+    "skip": {
+      "authors": [
+        "r5n-bot[bot]"
+      ],
+      "labels": [
+        "sisyphus-release",
+        "skip-stone"
+      ],
+      "titlePatterns": [
+        "^chore\\(release\\):"
+      ]
+    }
+  },
+  "release": {
+    "build": {
+      "command": [],
+      "root": [
+        [
+          "bun",
+          "run",
+          "build"
+        ]
+      ],
+      "outputs": [
+        "packages/*/dist/**",
+        "packages/*/lib/**"
+      ]
+    },
+    "createRelease": false,
+    "npm": false,
+    "npmVisibilityTimeout": 180,
+    "push": false,
+    "tags": false
+  },
+  "scripts": {
+    "post": {},
+    "pre": {}
+  },
+  "single": false,
+  "sisyphusDir": ".sisyphus",
+  "stones": [],
+  "tag": "latest",
+  "currentRelease": {
+    "packages": {
+      "@r5n/otp-react-native": {
+        "newVersion": "8.0.1",
+        "oldVersion": "8.0.0"
+      }
+    },
+    "sourceHash": "626fa71d493ab4de3cb64039ddc917e75fd53e6b37743f09ac6c9d0230dcef58",
+    "stoneIds": [
+      "0001-cb4ec94d",
+      "0002-0d827de9"
+    ],
+    "timestamp": "2026-12-03T18-35-57-466Z",
+    "planHash": "86d35ef6e812039c25f54a5bbd4d4df83a0f273480e4a32eef6f98601e2f1d23"
+  }
+}

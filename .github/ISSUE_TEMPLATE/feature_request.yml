@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Please search the existing issues and the [documentation](https://github.com/r5n-labs/react-native-otp-inputs/tree/master/docs) first: many layouts are possible with `renderCell` or the headless hooks.
+        Please search the existing issues and the [documentation](https://github.com/r5n-labs/react-native-otp-inputs/tree/develop/docs) first: many layouts are possible with `renderCell` or the headless hooks.
 
   - type: dropdown
     id: package
@@ -13,7 +13,7 @@ body:
       label: Package
       multiple: true
       options:
-        - react-native-otp-inputs
+        - "@r5n/otp-react-native"
         - "@r5n/otp-react"
         - "@r5n/otp-core"
     validations:

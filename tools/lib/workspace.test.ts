@@ -8,6 +8,7 @@ import {
   publicPackagesOf,
   repositoryUrl,
   requirePublicMetadata,
+  resolveCatalogRange,
   selectPackages,
   sortByDependencies,
   type WorkspacePackage,
@@ -135,29 +136,6 @@ describe('requirePublicMetadata', () => {
         error.message.includes('widgets-a'),
     );
   });
-
-  it('allows one flagship per product', () => {
-    const packages = [
-      publicPackage({ name: 'a', kind: 'react', product: 'one', flagship: true }),
-      publicPackage({ name: 'b', kind: 'react', product: 'two', flagship: true }),
-      publicPackage({ name: 'c', kind: 'react', product: 'one' }),
-    ];
-    assert.equal(requirePublicMetadata(packages, new Set()).length, 3);
-  });
-
-  it('rejects two flagships in one product', () => {
-    const packages = [
-      publicPackage({ name: 'a', kind: 'react', product: 'one', flagship: true }),
-      publicPackage({ name: 'b', kind: 'react-native', product: 'one', flagship: true }),
-    ];
-    assert.throws(
-      () => requirePublicMetadata(packages, new Set()),
-      (error: unknown) =>
-        isScriptError(error) &&
-        error.message.includes('only one flagship') &&
-        error.message.includes('product=one'),
-    );
-  });
 });
 
 describe('a public package may not install a private workspace package', () => {
@@ -253,4 +231,39 @@ describe('GitHub repository parsing', () => {
     );
     assert.equal(repositoryUrl({}), undefined);
   });
+});
+
+describe('resolveCatalogRange', () => {
+  const root = {
+    catalog: { react: '19.3.1' },
+    catalogs: { testing: { jest: '^30.0.0' } },
+  };
+
+  it('resolves the default catalog and a named one', () => {
+    assert.equal(resolveCatalogRange(root, 'react', 'catalog:'), '19.3.1');
+    assert.equal(resolveCatalogRange(root, 'jest', 'catalog:testing'), '^30.0.0');
+  });
+
+  it('returns any other range unchanged', () => {
+    assert.equal(resolveCatalogRange(root, 'zod', '^4.0.0'), '^4.0.0');
+    assert.equal(resolveCatalogRange(root, 'react', 'workspace:^'), 'workspace:^');
+  });
+
+  for (const [name, range, where] of [
+    ['vue', 'catalog:', '"catalog"'],
+    ['jest', 'catalog:', '"catalog"'],
+    ['react', 'catalog:testing', '"catalogs.testing"'],
+    ['react', 'catalog:missing', '"catalogs.missing"'],
+  ] as const) {
+    it(`names the missing entry for ${name} in ${range}`, () => {
+      assert.throws(
+        () => resolveCatalogRange(root, name, range),
+        (error: unknown) =>
+          isScriptError(error) &&
+          error._tag === 'WorkspaceInvalid' &&
+          error.message.includes(`name=${name}`) &&
+          error.message.includes(where),
+      );
+    });
+  }
 });

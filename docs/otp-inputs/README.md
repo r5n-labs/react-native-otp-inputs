@@ -4,13 +4,14 @@ One-time code inputs that behave like a single text field. Each input is **one r
 with N cells drawn over it**: the platform keeps typing, deletion, paste, SMS autofill and
 accessibility, and the cells only show the value. The behaviour lives in a headless,
 framework-independent core, with adapters for React Native and React on the web. Start with
-[getting started](getting-started.md) to pick a package.
+[getting started](getting-started.md) to pick a package, or see it work in the
+[examples](examples.md).
 
-| Package                                                                | Folder                      | For                                                |
-| ---------------------------------------------------------------------- | --------------------------- | -------------------------------------------------- |
-| [`react-native-otp-inputs`](../../packages/otp-react-native/README.md) | `packages/otp-react-native` | React Native and Expo                              |
-| [`@r5n/otp-react`](../../packages/otp-react/README.md)                 | `packages/otp-react`        | React DOM: Vite, Next.js, Remix and React Router   |
-| [`@r5n/otp-core`](../../packages/otp-core/README.md)                   | `packages/otp-core`         | Any framework, or none: the logic and a DOM binder |
+| Package                                                              | Folder                      | For                                                |
+| -------------------------------------------------------------------- | --------------------------- | -------------------------------------------------- |
+| [`@r5n/otp-react-native`](../../packages/otp-react-native/README.md) | `packages/otp-react-native` | React Native and Expo                              |
+| [`@r5n/otp-react`](../../packages/otp-react/README.md)               | `packages/otp-react`        | React DOM: Vite, Next.js, Remix and React Router   |
+| [`@r5n/otp-core`](../../packages/otp-core/README.md)                 | `packages/otp-core`         | Any framework, or none: the logic and a DOM binder |
 
 ## Features
 
@@ -42,11 +43,11 @@ framework-independent core, with adapters for React Native and React on the web.
 
 ## Supported versions
 
-| Package                   | Declared peer range                       | Tested                                                                                                                                                                                                                                                                                                                                                |
-| ------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `react-native-otp-inputs` | `react-native` >= 0.86, `react` >= 19.2.3 | `bun test` suite on a `react-native` test double, plus a type check against the real React Native types, in CI against the newest React Native 0.86.x with React 19.2.x (the floor: 0.86.3 with React 19.2.9 on 2026-12-02) and against the latest (0.88.1 with React 19.3.0 on 2026-12-02); smoke tests on the iOS Simulator and an Android emulator |
-| `@r5n/otp-react`          | `react` >= 19                             | `bun test` suite (client, server rendering, hydration) in happy-dom on React 19.3.0, and in CI against the floor (React 19.0.9 on 2026-12-02) and the latest React (19.3.1)                                                                                                                                                                           |
-| `@r5n/otp-core`           | none                                      | `bun test` suite, with happy-dom for the DOM binder; CI also loads the built entries under Node and Bun. The published JavaScript is ES2021                                                                                                                                                                                                           |
+| Package                 | Declared peer range                       | Tested                                                                                                                                                                                                                                                                                                                                                |
+| ----------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@r5n/otp-react-native` | `react-native` >= 0.86, `react` >= 19.2.3 | `bun test` suite on a `react-native` test double, plus a type check against the real React Native types, in CI against the newest React Native 0.86.x with React 19.2.x (the floor: 0.86.3 with React 19.2.9 on 2026-12-02) and against the latest (0.88.1 with React 19.3.0 on 2026-12-02); smoke tests on the iOS Simulator and an Android emulator |
+| `@r5n/otp-react`        | `react` >= 19                             | `bun test` suite (client, server rendering, hydration) in happy-dom on React 19.3.0, and in CI against the floor (React 19.0.9 on 2026-12-02) and the latest React (19.3.1)                                                                                                                                                                           |
+| `@r5n/otp-core`         | none                                      | `bun test` suite, with happy-dom for the DOM binder; CI also loads the built entries under Node and Bun. The published JavaScript is ES2021                                                                                                                                                                                                           |
 
 The floor and latest runs are separate CI jobs. All automated tests run in JavaScript test
 environments, and the React Native suites run on a thin test double of `react-native`, not on the
@@ -55,7 +56,7 @@ described in
 [status and verification](../../README.md#status-and-verification) and the
 [React Native platform notes](platform-notes/react-native.md).
 
-## React Native: `react-native-otp-inputs`
+## React Native: `@r5n/otp-react-native`
 
 | Page                                                                         | Covers                                                                          |
 | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |

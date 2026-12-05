@@ -1,6 +1,6 @@
 {
-  "name": "react-native-otp-inputs",
-  "version": "7.4.0",
+  "name": "@r5n/otp-react-native",
+  "version": "8.0.1",
   "description": "One-time code input for React Native: one native TextInput, any number of visual cells, with OS autofill and paste.",
   "keywords": [
     "otp",
@@ -14,7 +14,7 @@
     "expo",
     "inputs"
   ],
-  "homepage": "https://github.com/r5n-labs/react-native-otp-inputs/tree/master/packages/otp-react-native#readme",
+  "homepage": "https://github.com/r5n-labs/react-native-otp-inputs/tree/develop/packages/otp-react-native#readme",
   "bugs": {
     "url": "https://github.com/r5n-labs/react-native-otp-inputs/issues"
   },
@@ -24,14 +24,12 @@
     "directory": "packages/otp-react-native"
   },
   "license": "MIT",
-  "author": "Damian Sznajder <damsznajder@gmail.com>",
   "contributors": [
     "Michal Kantor <kantorm96@gmail.com>"
   ],
   "r5n": {
     "product": "otp-inputs",
     "kind": "react-native",
-    "flagship": true,
     "size": [
       {
         "name": "with @r5n/otp-core (production)",
@@ -57,7 +55,7 @@
   "source": "./src/index.ts",
   "exports": {
     ".": {
-      "react-native-otp-inputs-source": "./src/index.ts",
+      "@r5n/otp-react-native-source": "./src/index.ts",
       "import": {
         "types": "./lib/typescript/module/src/index.d.ts",
         "default": "./lib/module/index.js"
@@ -92,11 +90,14 @@
   },
   "devDependencies": {
     "@r5n/test-react-native": "workspace:*",
-    "@testing-library/react-native": "^14.1.1",
-    "@types/bun": "^1.4.5",
-    "@types/react": "^19.3.3",
-    "react": "19.3.0",
-    "react-native": "0.88.1",
-    "test-renderer": "^1.3.1"
+    "@testing-library/react-native": "catalog:",
+    "@types/bun": "catalog:",
+    "@types/react": "catalog:",
+    "react": "catalog:",
+    "react-native": "catalog:",
+    "test-renderer": "catalog:"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

@@ -1,6 +1,6 @@
 {
   "name": "@r5n/otp-core",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Framework-agnostic, zero-dependency one-time-code input logic: filtering, paste and SMS code extraction, caret mapping and a tiny store, plus a DOM binder.",
   "keywords": [
     "otp",
@@ -14,7 +14,7 @@
     "framework-agnostic",
     "input"
   ],
-  "homepage": "https://github.com/r5n-labs/react-native-otp-inputs/tree/master/packages/otp-core#readme",
+  "homepage": "https://github.com/r5n-labs/react-native-otp-inputs/tree/develop/packages/otp-core#readme",
   "bugs": {
     "url": "https://github.com/r5n-labs/react-native-otp-inputs/issues"
   },
@@ -24,7 +24,6 @@
     "directory": "packages/otp-core"
   },
   "license": "MIT",
-  "author": "Damian Sznajder <damsznajder@gmail.com>",
   "contributors": [
     "Michal Kantor <kantorm96@gmail.com>"
   ],
@@ -109,8 +108,8 @@
     "test:coverage": "bun test --coverage"
   },
   "devDependencies": {
-    "@happy-dom/global-registrator": "^21.0.4",
-    "@types/bun": "^1.4.5"
+    "@happy-dom/global-registrator": "catalog:",
+    "@types/bun": "catalog:"
   },
   "publishConfig": {
     "access": "public"

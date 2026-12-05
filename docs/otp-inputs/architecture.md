@@ -10,7 +10,7 @@ what it is. For contributors and for anyone writing an adapter for another frame
                     |
    +----------------+-----------------+----------------------+
    |                                  |                      |
-react-native-otp-inputs        @r5n/otp-react          recipes (Vue, Svelte,
+@r5n/otp-react-native        @r5n/otp-react          recipes (Vue, Svelte,
   OtpInput, useOtpInput          OtpInput, useOtp        Solid, Angular, Lit,
   default export (v7, deprecated)                        vanilla): your code
    |  TextInput events                |                      |
@@ -27,12 +27,12 @@ react-native-otp-inputs        @r5n/otp-react          recipes (Vue, Svelte,
    pure functions: sanitize, extractCode, applyInput, getSlots, resolveOptions
 ```
 
-| Package                   | Owns                                                                                                                                    | Depends on                           |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| `@r5n/otp-core`           | what an edit means, the value, the selection, completion, cell state, callbacks                                                         | nothing                              |
-| `@r5n/otp-core/dom`       | wiring one `<input>` to a controller: events, attributes, writing value and caret back, form reset                                      | the core, the DOM                    |
-| `@r5n/otp-react`          | React lifecycle (StrictMode, `<Activity>`, SSR), slot markup and data attributes, forms, the ref                                        | the core and its DOM binder; `react` |
-| `react-native-otp-inputs` | the hidden `TextInput` and its platform props, default cells, accessibility value and announcements, clipboard autofill, the v7 wrapper | the core; `react`, `react-native`    |
+| Package                 | Owns                                                                                                                                    | Depends on                           |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| `@r5n/otp-core`         | what an edit means, the value, the selection, completion, cell state, callbacks                                                         | nothing                              |
+| `@r5n/otp-core/dom`     | wiring one `<input>` to a controller: events, attributes, writing value and caret back, form reset                                      | the core, the DOM                    |
+| `@r5n/otp-react`        | React lifecycle (StrictMode, `<Activity>`, SSR), slot markup and data attributes, forms, the ref                                        | the core and its DOM binder; `react` |
+| `@r5n/otp-react-native` | the hidden `TextInput` and its platform props, default cells, accessibility value and announcements, clipboard autofill, the v7 wrapper | the core; `react`, `react-native`    |
 
 Nothing above the core decides what a character, a paste or a deletion means; nothing in the core
 knows about rendering.
@@ -196,18 +196,18 @@ no test here covers: real browsers, iOS and Android devices, keyboards and scree
 ## Versioning and releases
 
 The three packages are versioned independently with
-[Changesets](https://github.com/changesets/changesets), like every package in the repository:
+[Sisyphus](https://www.npmjs.com/package/@r5n/sisyphus), like every package in the repository:
 
-1. A pull request that changes a published package adds a changeset (`bun run changeset`): which
-   packages, which bump (patch, minor, major), and a summary for the changelog.
-2. On `master`, the release workflow keeps a "version packages" pull request up to date: it applies
-   the pending changesets, bumps versions, writes the changelogs and updates internal dependency
-   ranges.
+1. A change that reaches users becomes a stone: a release note with a bump per package. Most are
+   read from the conventional-commit title of the merged pull request; a stone written by hand
+   (`bun run stone`) carries a longer note.
+2. On `develop`, the release workflow keeps a release pull request up to date: it applies the
+   pending stones, bumps versions, writes the changelogs and updates internal dependency ranges.
 3. Merging that pull request publishes the changed packages to npm with provenance, tags them and
    creates GitHub releases.
 
-`react-native-otp-inputs` keeps its name and major version line (v8); the scoped packages start
-their own. The maintainer guide is [`.github/RELEASING.md`](../../.github/RELEASING.md); the
+`@r5n/otp-react-native` continues the version line of `react-native-otp-inputs` (v7, which stays
+on npm), so it starts at v8; the other scoped packages start their own. The maintainer guide is [`.github/RELEASING.md`](../../.github/RELEASING.md); the
 [monorepo guide](../monorepo.md) covers the repository as a whole.
 
 ## Design decisions

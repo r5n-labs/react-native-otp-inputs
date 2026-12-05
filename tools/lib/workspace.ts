@@ -12,6 +12,10 @@ export interface PackageManifest {
   readonly version?: string;
   readonly private?: boolean;
   readonly workspaces?: readonly string[];
+  /** The default catalog, referenced as `catalog:`; Bun reads it from the root manifest. */
+  readonly catalog?: DependencyMap;
+  /** Named catalogs, referenced as `catalog:<name>`. */
+  readonly catalogs?: Readonly<Record<string, DependencyMap>>;
   readonly scripts?: Readonly<Record<string, string>> | undefined;
   readonly repository?: string | { readonly url?: string; readonly directory?: string };
   readonly dependencies?: DependencyMap;
@@ -70,6 +74,31 @@ export const readManifest = (path: string, operation: string): PackageManifest =
 export const rootManifest = (): PackageManifest =>
   readManifest(join(repoRoot, 'package.json'), 'read root manifest');
 
+const CATALOG_PREFIX = 'catalog:';
+
+/**
+ * The version range a `catalog:` or `catalog:<name>` reference stands for, looked up in the
+ * catalogs of the root manifest; any other range is returned unchanged. Scripts that copy ranges
+ * out of the workspace need it, because a copy (a compatibility fixture, for one) is not a
+ * workspace member and has no catalog of its own.
+ */
+export const resolveCatalogRange = (root: PackageManifest, name: string, range: string): string => {
+  if (!range.startsWith(CATALOG_PREFIX)) {
+    return range;
+  }
+  const catalogName = range.slice(CATALOG_PREFIX.length);
+  const resolved = (catalogName === '' ? root.catalog : root.catalogs?.[catalogName])?.[name];
+  if (resolved === undefined) {
+    throw scriptError(
+      'WorkspaceInvalid',
+      'resolve catalog range',
+      { name, range },
+      `the root package.json has no ${catalogName === '' ? '"catalog"' : `"catalogs.${catalogName}"`} entry for it`,
+    );
+  }
+  return resolved;
+};
+
 /** `owner/name` of a GitHub repository URL (`git+https://github.com/owner/name.git`), or undefined. */
 export const parseGithubRepository = (url: string | undefined): string | undefined =>
   url?.match(/github\.com[/:]([^/]+\/[^/.]+?)(?:\.git)?$/)?.[1];
@@ -93,12 +122,16 @@ export const githubRepository = (): string => {
   return repository;
 };
 
-/** The branch releases come from, `baseBranch` of the Changesets config (its default is `main`). */
+/**
+ * The branch releases come from: `vcs.defaultBranch` of `biome.json`, the one place the repository
+ * already names it for its tools (the release workflows list it in their triggers).
+ */
 export const baseBranch = (): string => {
-  const config = readJson(join(repoRoot, '.changeset', 'config.json'), 'read Changesets config');
+  const config = readJson(join(repoRoot, 'biome.json'), 'read Biome config');
+  const vcs = typeof config === 'object' && config !== null && 'vcs' in config ? config.vcs : null;
   const branch =
-    typeof config === 'object' && config !== null && 'baseBranch' in config
-      ? config.baseBranch
+    typeof vcs === 'object' && vcs !== null && 'defaultBranch' in vcs
+      ? vcs.defaultBranch
       : undefined;
   return typeof branch === 'string' ? branch : 'main';
 };
@@ -228,9 +261,8 @@ export const privateDependencies = (
   );
 
 /**
- * Every public package must declare its `r5n` block, may not install a private workspace package
- * (it would never be on npm), and a product has at most one flagship (the package whose releases
- * take GitHub's "Latest" badge).
+ * Every public package must declare its `r5n` block and may not install a private workspace
+ * package (it would never be on npm).
  */
 export const requirePublicMetadata = (
   packages: readonly WorkspacePackage[],
@@ -256,21 +288,7 @@ export const requirePublicMetadata = (
       );
     }
   }
-  const typed = packages.filter((pkg): pkg is PublicPackage => pkg.r5n !== undefined);
-  const flagships = new Map<string, string>();
-  for (const pkg of typed.filter((candidate) => candidate.r5n.flagship)) {
-    const other = flagships.get(pkg.r5n.product);
-    if (other !== undefined) {
-      throw scriptError(
-        'WorkspaceInvalid',
-        'read public packages',
-        { product: pkg.r5n.product, flagships: [other, pkg.name] },
-        'a product can have only one flagship package',
-      );
-    }
-    flagships.set(pkg.r5n.product, pkg.name);
-  }
-  return typed;
+  return packages.filter((pkg): pkg is PublicPackage => pkg.r5n !== undefined);
 };
 
 /** The public packages among `packages`, validated, in publish order (dependencies first). */

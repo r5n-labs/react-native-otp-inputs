@@ -38,7 +38,13 @@ import {
 import { runMain, scriptError } from './lib/errors.ts';
 import { run } from './lib/exec.ts';
 import { fetchRegistryPackage } from './lib/registry.ts';
-import { type PublicPackage, publicPackages, repoRoot, rootManifest } from './lib/workspace.ts';
+import {
+  type PublicPackage,
+  publicPackages,
+  repoRoot,
+  resolveCatalogRange,
+  rootManifest,
+} from './lib/workspace.ts';
 
 interface Matrix {
   readonly react: string;
@@ -97,10 +103,10 @@ const resolveMatrix = async (
       'no latest dist-tag',
     );
   }
-  const root = rootManifest().devDependencies ?? {};
+  const root = rootManifest();
   const tooling = Object.fromEntries(
     TOOLING.map((name) => {
-      const range = root[name];
+      const range = root.devDependencies?.[name];
       if (range === undefined) {
         throw scriptError(
           'WorkspaceInvalid',
@@ -109,7 +115,7 @@ const resolveMatrix = async (
           'missing from the root devDependencies',
         );
       }
-      return [name, range];
+      return [name, resolveCatalogRange(root, name, range)];
     }),
   );
   return {

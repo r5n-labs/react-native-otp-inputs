@@ -3,12 +3,12 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [master]
-  # Also dispatched by the release workflow for the "Version Packages" pull request, whose commits
-  # (pushed with GITHUB_TOKEN) do not trigger workflows themselves.
+    branches: [develop]
+  # Also dispatched by release-pr.yml for the release pull request, whose commits (pushed with
+  # GITHUB_TOKEN) do not trigger workflows themselves.
   workflow_dispatch:
   # Weekly, so a new React Native or React release that breaks the `latest` compatibility jobs
-  # turns master red even when nobody opens a pull request (see the compatibility jobs).
+  # turns develop red even when nobody opens a pull request (see the compatibility jobs).
   schedule:
     - cron: "17 5 * * 1"
 
@@ -139,7 +139,7 @@ jobs:
   # The floor jobs are pinned by the peer ranges, so they gate pull requests (through the `ci` job
   # below). The latest jobs resolve whatever the registry serves today, so a React Native or React
   # release could turn an unrelated pull request red. They are therefore not required, and on pull
-  # requests a failure is reported without failing the run (continue-on-error). On pushes to master
+  # requests a failure is reported without failing the run (continue-on-error). On pushes to develop
   # and on the weekly schedule a failure fails the run, so new releases are still noticed. Pinning
   # them by a lockfile instead would only test what Dependabot already brings, which excludes React
   # (ignored there).

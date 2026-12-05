@@ -52,7 +52,7 @@ expectTypeOf<OtpSlot>().toEqualTypeOf<CoreSlot>();
 expectTypeOf<OtpSnapshot>().toEqualTypeOf<CoreSnapshot>();
 expectTypeOf<OtpAutoComplete>().toEqualTypeOf<'one-time-code' | 'off'>();
 expectTypeOf<OtpInputMode>().toEqualTypeOf<'numeric' | 'text' | 'none'>();
-// W:#3: the same values as `direction` in react-native-otp-inputs.
+// W:#3: the same values as `direction` in @r5n/otp-react-native.
 expectTypeOf<OtpInputDirection>().toEqualTypeOf<'ltr' | 'rtl' | 'auto'>();
 expectTypeOf<OtpRootProps['dir']>().toEqualTypeOf<'ltr' | 'rtl' | undefined>();
 

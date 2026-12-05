@@ -101,7 +101,7 @@ module's `getHash()` returns. The module calls the listener with the whole messa
 ```tsx
 import { useEffect, useRef } from 'react';
 import { Platform } from 'react-native';
-import { OtpInput, type OtpInputRef } from 'react-native-otp-inputs';
+import { OtpInput, type OtpInputRef } from '@r5n/otp-react-native';
 import { removeListener, startOtpListener } from 'react-native-otp-verify';
 import { verifyCode } from './api';
 
@@ -138,7 +138,7 @@ returns the code it found (6 digits by default), or `''`, and always `''` on iOS
 ```tsx
 import { useSmsUserConsent } from '@eabdullazyanov/react-native-sms-user-consent';
 import { useEffect, useRef } from 'react';
-import { OtpInput, type OtpInputRef } from 'react-native-otp-inputs';
+import { OtpInput, type OtpInputRef } from '@r5n/otp-react-native';
 import { verifyCode } from './api';
 
 export function SmsConsentCode() {
@@ -186,8 +186,9 @@ own app:
 How it works:
 
 1. **Baseline.** When autofill starts (on mount, or when you turn it on), the component reads the
-   clipboard once and ignores what it finds. The previous code that is still on the clipboard is
-   therefore never filled in. StrictMode and a screen hidden and shown again by `<Activity>` keep
+   clipboard once and ignores what it finds (an empty answer counts too, see
+   [an old code still fills in](#an-old-code-still-fills-in)). The previous code that is still on
+   the clipboard is therefore never filled in. StrictMode and a screen hidden and shown again by `<Activity>` keep
    the baseline and the texts already seen: they do not read again.
 2. **When it reads.** On focus, when the app returns to the foreground, on Android also when the
    app window regains focus (see the notification shade below), and every `intervalMs`
@@ -204,7 +205,7 @@ How it works:
    error thrown by your callback is reported like one thrown in an event handler (the red box in
    development), not as an unhandled promise rejection.
 5. **Failures.** A provider that throws or rejects is ignored, with one warning in development:
-   `react-native-otp-inputs: clipboardAutofill could not read the clipboard (...); this check is
+   `@r5n/otp-react-native: clipboardAutofill could not read the clipboard (...); this check is
    skipped and the next one reads again.` A read that has not settled after 5 seconds (or
    `intervalMs`, if longer) is abandoned with a similar warning, and the next trigger reads again;
    a late answer from it is ignored. A provider without a `getString` function disables the
@@ -218,13 +219,43 @@ Expo Go does not deliver that event. If a code copied from the notification does
 `intervalMs` (for example 1000) as the fallback, or tap the field again; please report results from
 a development build.
 
+### An old code still fills in
+
+The baseline is the first read that settles, and an empty answer counts: the package cannot tell an
+empty clipboard from one that the system is withholding. Android 10 and later give the clipboard
+only to the app that has focus, so a first read made before the app window has focus can come back
+empty. A code copied long before is then read at the first focus and applied once (#259). This has
+not been run on an Android 10 device.
+
+To make the first read happen when the system allows it, switch autofill on from the first focus
+instead of at mount:
+
+```tsx
+function CodeInput() {
+  const [armed, setArmed] = useState(false);
+
+  return (
+    <OtpInput
+      length={6}
+      onFocus={() => setArmed(true)}
+      clipboardAutofill={armed ? Clipboard : false}
+    />
+  );
+}
+```
+
+The baseline is then taken once the input has focus, and autofill stays on from there. The cost is
+that a code copied before the first focus is ignored, as with any baseline. Turning autofill on
+takes a new baseline, which the package's tests cover; the effect on an Android 10 device is not
+verified.
+
 ### With `@react-native-clipboard/clipboard`
 
 The module's default export fits the provider type as it is:
 
 ```tsx
 import Clipboard from '@react-native-clipboard/clipboard';
-import { OtpInput } from 'react-native-otp-inputs';
+import { OtpInput } from '@r5n/otp-react-native';
 
 export function ClipboardCode() {
   return <OtpInput length={6} clipboardAutofill={Clipboard} />;
@@ -237,7 +268,7 @@ the `hasString` check skips the read when there is no number to find:
 ```tsx
 import Clipboard from '@react-native-clipboard/clipboard';
 import { Platform } from 'react-native';
-import { OtpInput, type OtpClipboardProvider } from 'react-native-otp-inputs';
+import { OtpInput, type OtpClipboardProvider } from '@r5n/otp-react-native';
 
 const clipboard: OtpClipboardProvider = {
   getString: () => Clipboard.getString(),
@@ -259,7 +290,7 @@ Tested types: `@react-native-clipboard/clipboard` 1.17.2. It is a native module:
 
 ```tsx
 import * as Clipboard from 'expo-clipboard';
-import { OtpInput, type OtpClipboardProvider } from 'react-native-otp-inputs';
+import { OtpInput, type OtpClipboardProvider } from '@r5n/otp-react-native';
 
 const clipboard: OtpClipboardProvider = {
   getString: () => Clipboard.getStringAsync(),
@@ -306,7 +337,7 @@ pastes without a prompt because the user tapped it:
 import * as Clipboard from 'expo-clipboard';
 import { useRef } from 'react';
 import { View } from 'react-native';
-import { OtpInput, type OtpInputRef } from 'react-native-otp-inputs';
+import { OtpInput, type OtpInputRef } from '@r5n/otp-react-native';
 
 export function PasteButtonCode() {
   const ref = useRef<OtpInputRef>(null);

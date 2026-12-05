@@ -351,7 +351,7 @@ describe('renderPackage', () => {
   it('pins devDependencies to the versions the workspace already uses, and keeps the rest', () => {
     const react = manifestOf(render(inputFor('react'))).devDependencies as Record<string, string>;
     assert.equal(react.react, '19.9.9');
-    assert.equal(react['react-dom'], '19.3.0');
+    assert.equal(react['react-dom'], '19.3.1');
     const native = manifestOf(render(inputFor('react-native'))).devDependencies as Record<
       string,
       string

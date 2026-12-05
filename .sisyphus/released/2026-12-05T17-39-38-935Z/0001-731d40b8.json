@@ -1,0 +1,24 @@
+{
+  "commits": [
+    {
+      "hash": "88ecc3d",
+      "message": "v8",
+      "packages": [
+        "@r5n/otp-core",
+        "@r5n/otp-react-native",
+        "@r5n/otp-react",
+        "@r5n/test-react-native"
+      ],
+      "subject": "feat: v8",
+      "type": "feat"
+    }
+  ],
+  "id": "0001-731d40b8",
+  "message": "Features",
+  "minor": [
+    "@r5n/otp-core",
+    "@r5n/otp-react-native",
+    "@r5n/otp-react",
+    "@r5n/test-react-native"
+  ]
+}

@@ -50,8 +50,8 @@
   },
   "ignore": [],
   "lastStone": {
-    "commit": "57648ec2eda8ce3bd7747412435c6b05e7cb2e2d",
-    "date": "2026-12-03T18:35:57.549Z"
+    "commit": "88ecc3d87f4667ce8d4ccd2a66f4491d538eaad4",
+    "date": "2026-12-05T17:39:38.992Z"
   },
   "plugins": [],
   "pr": {
@@ -110,16 +110,27 @@
   "currentRelease": {
     "packages": {
       "@r5n/otp-react-native": {
-        "newVersion": "8.0.1",
-        "oldVersion": "8.0.0"
+        "newVersion": "8.1.0",
+        "oldVersion": "8.0.1"
+      },
+      "@r5n/otp-core": {
+        "newVersion": "0.2.0",
+        "oldVersion": "0.1.0"
+      },
+      "@r5n/otp-react": {
+        "newVersion": "0.2.0",
+        "oldVersion": "0.1.0"
+      },
+      "@r5n/test-react-native": {
+        "newVersion": "0.1.0",
+        "oldVersion": "0.0.0"
       }
     },
-    "sourceHash": "626fa71d493ab4de3cb64039ddc917e75fd53e6b37743f09ac6c9d0230dcef58",
+    "sourceHash": "3dc016438616b53a3b0bb23c8ab506376cd2c77fea07ce6ec8acc7371f116c49",
     "stoneIds": [
-      "0001-cb4ec94d",
-      "0002-0d827de9"
+      "0001-731d40b8"
     ],
-    "timestamp": "2026-12-03T18-35-57-466Z",
-    "planHash": "86d35ef6e812039c25f54a5bbd4d4df83a0f273480e4a32eef6f98601e2f1d23"
+    "timestamp": "2026-12-05T17-39-38-935Z",
+    "planHash": "e9f41dbaabd1c450732d833745118f7bace80a4de43ec8b3c159eb5f2b111e6b"
   }
 }

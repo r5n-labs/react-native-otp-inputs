@@ -1,6 +1,6 @@
 {
   "name": "@r5n/test-react-native",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "Test support for the React Native packages of this repository: a `react-native` test double for `bun test`, Testing Library helpers and a type-level conformance guard. Never published.",
   "license": "MIT",
